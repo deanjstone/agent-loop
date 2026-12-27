@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config.js'
 import { AFK_THREAD, AQUILA_THREAD, MINUTE, TOKENS, text, world } from './helpers.js'
 
-// argus#228 item 2: the failover script registers the exhosta owner chat. The script is not a
+// argus#228 item 2: the failover script registers the homelab owner chat. The script is not a
 // registered chat and holds no lease, and the owner may be absent (that is the takeover), so
-// owner_thread_set with failover: true is allowed for exhosta only once the direction holder
+// owner_thread_set with failover: true is allowed for homelab only once the direction holder
 // has been silent 20 minutes (owner decision 2), with no fresh wake outstanding for it.
 
 const SCRIPT = 'thread-failover-script'
-const CHAT = 'thread-owner-chat-exhosta'
+const CHAT = 'thread-owner-chat-homelab'
 const modelTick = (thread_id: string) => ({ thread_id, directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20 })
-const register = (extra: Record<string, unknown> = {}) => ({ host: 'exhosta', thread_id: CHAT, caller_thread_id: SCRIPT, failover: true, ...extra })
+const register = (extra: Record<string, unknown> = {}) => ({ host: 'homelab', thread_id: CHAT, caller_thread_id: SCRIPT, failover: true, ...extra })
 
 describe('owner_thread_set by the failover script (argus#228)', () => {
-  it('registers the exhosta chat once the direction holder has been silent 20 minutes, with no owner turn', async () => {
+  it('registers the homelab chat once the direction holder has been silent 20 minutes, with no owner turn', async () => {
     const { as, clock } = world()
     const aquila = await as('direction', AQUILA_THREAD)
     await aquila.ok('status_tick', modelTick(AQUILA_THREAD))
@@ -23,7 +23,7 @@ describe('owner_thread_set by the failover script (argus#228)', () => {
     clock.advance(21 * MINUTE)
     const result = await script.ok('owner_thread_set', register())
 
-    expect(result.owner_threads).toEqual({ hstb: null, exhosta: CHAT })
+    expect(result.owner_threads).toEqual({ wsl2: null, homelab: CHAT })
     // And the chat it registered can take over presence at once.
     const chat = await as('direction', CHAT)
     await chat.ok('owner_turn', { caller_thread_id: CHAT })
@@ -34,7 +34,7 @@ describe('owner_thread_set by the failover script (argus#228)', () => {
     const { as } = world({ leases: {} })
     const script = await as('direction', SCRIPT)
     const result = await script.ok('owner_thread_set', register())
-    expect(result.owner_threads.exhosta).toBe(CHAT)
+    expect(result.owner_threads.homelab).toBe(CHAT)
   })
 
   it('refuses while the holder was seen recently, naming it and when it was last seen', async () => {
@@ -62,7 +62,7 @@ describe('owner_thread_set by the failover script (argus#228)', () => {
     // The holder's own poller wakes it (a directives change): the thread is starting, not gone.
     await post(
       '/wake/check',
-      { role: 'direction', host: 'hstb', thread_id: AQUILA_THREAD, directives_version: 'v2', needs_owner: [], window_used_percent: 20 },
+      { role: 'direction', host: 'wsl2', thread_id: AQUILA_THREAD, directives_version: 'v2', needs_owner: [], window_used_percent: 20 },
       TOKENS.direction,
     )
     clock.advance(3 * MINUTE)
@@ -73,19 +73,19 @@ describe('owner_thread_set by the failover script (argus#228)', () => {
 
     // Past the ack window the wake has gone unanswered, so registration proceeds.
     clock.advance(11 * MINUTE)
-    expect((await script.ok('owner_thread_set', register())).owner_threads.exhosta).toBe(CHAT)
+    expect((await script.ok('owner_thread_set', register())).owner_threads.homelab).toBe(CHAT)
   })
 
-  it('is for the exhosta chat only: the hstb chat still needs the holder and the owner present', async () => {
+  it('is for the homelab chat only: the wsl2 chat still needs the holder and the owner present', async () => {
     const { as, clock } = world()
     const aquila = await as('direction', AQUILA_THREAD)
     await aquila.ok('status_tick', modelTick(AQUILA_THREAD))
     const script = await as('direction', SCRIPT)
     clock.advance(30 * MINUTE)
 
-    const result = await script.call('owner_thread_set', register({ host: 'hstb' }))
+    const result = await script.call('owner_thread_set', register({ host: 'wsl2' }))
     expect(result.isError).toBe(true)
-    expect(text(result)).toMatch(/exhosta/)
+    expect(text(result)).toMatch(/homelab/)
     expect((await aquila.ok('lease_read')).owner_threads).toBeUndefined()
   })
 
@@ -96,7 +96,7 @@ describe('owner_thread_set by the failover script (argus#228)', () => {
     const script = await as('direction', SCRIPT)
     clock.advance(60 * MINUTE)
 
-    const result = await script.call('owner_thread_set', { host: 'exhosta', thread_id: CHAT, caller_thread_id: SCRIPT })
+    const result = await script.call('owner_thread_set', { host: 'homelab', thread_id: CHAT, caller_thread_id: SCRIPT })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(AQUILA_THREAD)
     expect((await aquila.ok('lease_read')).owner_threads).toBeUndefined()
@@ -108,18 +108,18 @@ describe('owner_thread_set by the failover script (argus#228)', () => {
     await aquila.ok('owner_turn', { caller_thread_id: AQUILA_THREAD })
     const script = await as('direction', SCRIPT)
     expect((await script.call('owner_thread_set', register())).isError).toBe(true)
-    await aquila.ok('owner_thread_set', { host: 'exhosta', thread_id: CHAT, caller_thread_id: AQUILA_THREAD })
-    expect((await aquila.ok('lease_read')).owner_threads.exhosta).toBe(CHAT)
+    await aquila.ok('owner_thread_set', { host: 'homelab', thread_id: CHAT, caller_thread_id: AQUILA_THREAD })
+    expect((await aquila.ok('lease_read')).owner_threads.homelab).toBe(CHAT)
   })
 })
 
-// argus#228 item 3, shipped opt-in: with LOOP_STATE_REQUIRE_FAILOVER_OVERRIDE the exhosta chat
+// argus#228 item 3, shipped opt-in: with LOOP_STATE_REQUIRE_FAILOVER_OVERRIDE the homelab chat
 // takeover above replaces lease failover, so a failover is refused unless a live
 // allow_lease_failover override is on the directives record. Off (the default) nothing changes,
 // which is deliberate: the gate is turned on at the cutover that retires the standby tick, when
-// the probe that registers the exhosta chat is live, not before.
+// the probe that registers the homelab chat is live, not before.
 
-const STANDBY = 'thread-afk-exhosta'
+const STANDBY = 'thread-afk-homelab'
 const MINIMAL = { cadence_minutes: 30, max_slots: 2, repo_holds: [], take_next: [], ordering: [] }
 const failoverAttempt = (afk: { call: (name: string, args?: Record<string, unknown>) => Promise<any> }) =>
   afk.call('lease_failover', { role: 'afk', to_thread_id: STANDBY, from_thread_id: AFK_THREAD })

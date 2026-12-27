@@ -104,11 +104,11 @@ describe('slot_await_ci', () => {
 
   it('leaves the awaiting slot out of used and every cap, and counts it in status_read', async () => {
     const { afk, worker } = await started([A])
-    await afk.ok('status_tick', tick({ total_cap: 1, host_caps: { hstb: 1 } }))
+    await afk.ok('status_tick', tick({ total_cap: 1, host_caps: { wsl2: 1 } }))
     await worker.ok('slot_await_ci', { issue: A, thread_id: 'worker-1', ref: PR })
 
     const { slots } = await afk.ok('status_read')
-    expect(slots).toMatchObject({ cap: 1, used: 0, free: 1, awaiting_ci: 1, awaiting_ci_cap: 3, hosts: { hstb: { used: 0, cap: 1 } } })
+    expect(slots).toMatchObject({ cap: 1, used: 0, free: 1, awaiting_ci: 1, awaiting_ci_cap: 3, hosts: { wsl2: { used: 0, cap: 1 } } })
 
     expect((await afk.call('slot_start', { issue: B, thread_id: 'worker-2' })).isError).toBeFalsy()
   })
@@ -198,13 +198,13 @@ describe('slot_resume_ci', () => {
 
   it('moves the slot to ready when its host cap is full', async () => {
     const { worker, aquila, afk } = await started([A])
-    await afk.ok('status_tick', tick({ total_cap: 3, host_caps: { hstb: 1 } }))
+    await afk.ok('status_tick', tick({ total_cap: 3, host_caps: { wsl2: 1 } }))
     await worker.ok('slot_await_ci', { issue: A, thread_id: 'worker-1', ref: PR })
     await afk.ok('slot_start', { issue: B, thread_id: 'worker-2' })
 
     const result = await aquila.ok('slot_resume_ci', { issue: A })
     expect(result).toMatchObject({ resumed: false, slot: { state: 'ready' } })
-    expect(result.reason).toMatch(/hstb slot cap 1 is reached/)
+    expect(result.reason).toMatch(/wsl2 slot cap 1 is reached/)
   })
 
   it('is not held back by pressure: the worker is already running work', async () => {
@@ -247,10 +247,10 @@ describe('slot_resume_ci', () => {
 describe('slot_resume_ci with report_only', () => {
   const SHA = '0a69f4f0d1c2b3a4958677665544332211009988'
 
-  // A awaits CI on a trunk push while B fills the one total slot and the one hstb slot.
+  // A awaits CI on a trunk push while B fills the one total slot and the one wsl2 slot.
   async function fullCaps() {
     const world = await started([A, B])
-    await world.afk.ok('status_tick', tick({ total_cap: 1, host_caps: { hstb: 1 } }))
+    await world.afk.ok('status_tick', tick({ total_cap: 1, host_caps: { wsl2: 1 } }))
     await world.worker.ok('slot_await_ci', { issue: A, thread_id: 'worker-1', ref: SHA })
     return world
   }
@@ -335,7 +335,7 @@ describe('the awaiting_ci migration', { timeout: MIGRATION_TEST_TIMEOUT_MS }, ()
     before.exec(`PRAGMA user_version = ${previous}`)
     before.prepare(
       `INSERT INTO slots (issue, thread_id, state, host, started_at, updated_at, pending_approvals, budget_exempt, report_outcome, report_pr, reported_at)
-       VALUES (?, 'worker-1', 'running', 'exhosta', 1, 2, 2, 1, 'complete', 'https://github.com/deanjstone/argus/pull/1', 3)`,
+       VALUES (?, 'worker-1', 'running', 'homelab', 1, 2, 2, 1, 'complete', 'https://github.com/deanjstone/argus/pull/1', 3)`,
     ).run(A)
     before.prepare("INSERT INTO slots (issue, thread_id, state, started_at, updated_at, note) VALUES (?, 'worker-2', 'parked', 1, 1, 'needs:owner')").run(B)
     before.close()
@@ -344,7 +344,7 @@ describe('the awaiting_ci migration', { timeout: MIGRATION_TEST_TIMEOUT_MS }, ()
     const worker = await as('worker')
     const slots = (await worker.ok('slot_list')).slots as Slot[]
     expect(slots.map((slot) => [slot.issue, slot.state])).toEqual([[A, 'running'], [B, 'parked']])
-    expect(slots[0]).toMatchObject({ host: 'exhosta', pending_approvals: 2, budget_exempt: true, ci_ref: null, report: { outcome: 'complete' } })
+    expect(slots[0]).toMatchObject({ host: 'homelab', pending_approvals: 2, budget_exempt: true, ci_ref: null, report: { outcome: 'complete' } })
 
     await worker.ok('slot_await_ci', { issue: A, thread_id: 'worker-1', ref: PR })
     expect(await slotOf(worker, A)).toMatchObject({ state: 'awaiting_ci', ci_ref: PR })

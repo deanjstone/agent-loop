@@ -17,7 +17,7 @@ import {
 
 const INSTRUCTIONS = `The loop-state db shared by the AFK backlog loop and Aquila: slots, loop status, the quiet-tick gate, leases and Aquila's ledger.
 Your role comes from the token in your MCP config, and you see only the tools your role may call.
-Each orchestrator role (afk, direction) has one lease; only the holding thread's ticks count. A exhosta standby takes a lease only while its HSTB holder is stalled (lease_failover), and the primary takes it back (lease_reclaim).
+Each orchestrator role (afk, direction) has one lease; only the holding thread's ticks count. A homelab standby takes a lease only while its WSL2 holder is stalled (lease_failover), and the primary takes it back (lease_reclaim).
 A slot is one issue a worker thread is on: running, parked (waiting on the owner's needs:owner answer), ready (un-parked, waiting for a free slot), awaiting_ci (its PR's checks are running; it counts toward no cap), or merged (a handed-over PR has merged; it counts toward no cap and waits only to be closed).
 Results are JSON. Times are ISO 8601 UTC. An issue is named owner/repo#number, or ticket:<id> for a store-only ticket.`
 
@@ -51,7 +51,7 @@ const callerThreadId = z
 const drainHost = hostField
   .optional()
   .describe(
-    "Your own host. A thread that does not hold the lease may still wind down slots on its own host (the exhosta standby's drain): it passes its host and the slot's host must match. Never for slot_start.",
+    "Your own host. A thread that does not hold the lease may still wind down slots on its own host (the homelab standby's drain): it passes its host and the slot's host must match. Never for slot_start.",
   )
 
 const providerReadingFieldsSchema = z
@@ -86,7 +86,7 @@ const statusCardSchema = z
       .optional()
       .describe('Named card figures written by Ops Manager for the hub (numbers, strings, booleans or null). Chat context size keys are refused (context size stays in the chat line).'),
     summary: z.string().optional().describe('Optional one-line summary for the status card.'),
-    source_host: hostField.optional().describe('The host that produced these figures (hstb or exhosta), so the hub can show an away banner over the last figures during an outage.'),
+    source_host: hostField.optional().describe('The host that produced these figures (wsl2 or homelab), so the hub can show an away banner over the last figures during an outage.'),
     recorded_at: z.string().optional().describe('When the card figures were collected, ISO 8601 UTC. Defaults to now.'),
   })
   .strict()
@@ -100,7 +100,7 @@ const tickInput = {
   slot_cap: z.number().int().min(0).optional().describe('The total slot cap from the directives file (the name before ladder v2; total_cap is the same field and wins if both are given).'),
   total_cap: z.number().int().min(0).optional().describe('The total slot cap from the directives file: the sum of the host caps. Quota rungs lower it to 1.'),
   host_caps: z
-    .object({ hstb: z.number().int().min(0).optional(), exhosta: z.number().int().min(0).optional() })
+    .object({ wsl2: z.number().int().min(0).optional(), homelab: z.number().int().min(0).optional() })
     .strict()
     .optional()
     .describe('Per-host slot caps from the directives file. slot_start is refused past the starting host\'s cap as well as the total. A host left out has no cap of its own; a status_tick that omits this records none.'),
@@ -255,7 +255,7 @@ export function createMcpServer(store: Store, role: Role, threadHeader?: string)
         inputSchema: {
           issue,
           thread_id: threadId.describe('The worker thread taking the issue.'),
-          host: hostField.optional().describe("The host whose T3 runs the worker: your own. Default hstb; a exhosta standby passes exhosta."),
+          host: hostField.optional().describe("The host whose T3 runs the worker: your own. Default wsl2; a homelab standby passes homelab."),
           caller_thread_id: callerThreadId,
           budget_exempt: z
             .boolean()
@@ -590,7 +590,7 @@ export function createMcpServer(store: Store, role: Role, threadHeader?: string)
       {
         title: 'Fail a lease over to a standby',
         description:
-          "A exhosta standby takes a role's lease while its holder is stalled (2+ missed ticks: its host is offline and cannot retire first). Refused while the holder is alive or only late. The primary is kept, so the primary takes it back with lease_reclaim. The afk role may fail over only the afk lease. When LOOP_STATE_REQUIRE_FAILOVER_OVERRIDE is on (argus#228), refused unless a live allow_lease_failover override is on the directives record: the exhosta owner chat takeover replaces lease failover then.",
+          "A homelab standby takes a role's lease while its holder is stalled (2+ missed ticks: its host is offline and cannot retire first). Refused while the holder is alive or only late. The primary is kept, so the primary takes it back with lease_reclaim. The afk role may fail over only the afk lease. When LOOP_STATE_REQUIRE_FAILOVER_OVERRIDE is on (argus#228), refused unless a live allow_lease_failover override is on the directives record: the homelab owner chat takeover replaces lease failover then.",
         inputSchema: handover,
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
       },
@@ -604,7 +604,7 @@ export function createMcpServer(store: Store, role: Role, threadHeader?: string)
       {
         title: 'Reclaim a lease from a standby',
         description:
-          "The primary takes its failed-over lease back from the standby, at any time once it is back. Refused for any thread but the lease's recorded primary, unless the caller passes host equal to the lease's primary_host (HSTB's primary changes thread id often): that new thread takes the lease and becomes the primary. The standby's next tick sees holds_lease false and drains.",
+          "The primary takes its failed-over lease back from the standby, at any time once it is back. Refused for any thread but the lease's recorded primary, unless the caller passes host equal to the lease's primary_host (WSL2's primary changes thread id often): that new thread takes the lease and becomes the primary. The standby's next tick sees holds_lease false and drains.",
         inputSchema: {
           ...handover,
           host: hostField.optional().describe("The host the reclaiming thread runs on. A thread other than the recorded primary succeeds when this is the lease's primary_host, and becomes the primary."),
@@ -678,15 +678,15 @@ export function createMcpServer(store: Store, role: Role, threadHeader?: string)
       {
         title: 'Register the owner chat',
         description:
-          "Register the owner chat of a host (argus#54), for the split tick: the tick thread holds the direction lease and this thread is the owner's, so the owner chat can call owner_turn for presence while it holds nothing. Refused unless your thread holds the direction lease and the owner is present (owner_turn within the last 30 minutes, not stepped away), or your thread is that host's current owner chat and its own owner_turn was within the last 30 minutes (argus#71: a self-handover. The owner starts the new chat, the new chat asks the old one, and the old one calls this naming the new chat as thread_id), or failover: true for host exhosta (argus#228: the failover script registers the exhosta chat once the direction holder has been silent 20 minutes with no fresh wake outstanding; no owner presence is required then). One thread per host: a new call replaces the host's, and a replacement starts with no owner_turn of its own. lease_move, lease_release, lease_failover and lease_reclaim leave it alone; lease_read shows it as owner_threads. A registered owner thread is refused on every other write but directives_set (argus#70), relay_append (argus#228) and this one for its own host, naming the lease holder.",
+          "Register the owner chat of a host (argus#54), for the split tick: the tick thread holds the direction lease and this thread is the owner's, so the owner chat can call owner_turn for presence while it holds nothing. Refused unless your thread holds the direction lease and the owner is present (owner_turn within the last 30 minutes, not stepped away), or your thread is that host's current owner chat and its own owner_turn was within the last 30 minutes (argus#71: a self-handover. The owner starts the new chat, the new chat asks the old one, and the old one calls this naming the new chat as thread_id), or failover: true for host homelab (argus#228: the failover script registers the homelab chat once the direction holder has been silent 20 minutes with no fresh wake outstanding; no owner presence is required then). One thread per host: a new call replaces the host's, and a replacement starts with no owner_turn of its own. lease_move, lease_release, lease_failover and lease_reclaim leave it alone; lease_read shows it as owner_threads. A registered owner thread is refused on every other write but directives_set (argus#70), relay_append (argus#228) and this one for its own host, naming the lease holder.",
         inputSchema: {
-          host: hostField.describe("The host whose owner chat this is: hstb or exhosta."),
+          host: hostField.describe("The host whose owner chat this is: wsl2 or homelab."),
           thread_id: threadId.describe("The owner chat's T3 thread id."),
           caller_thread_id: z.string().describe('Your own T3 thread id. Required: the direction lease is checked against it.'),
           failover: z
             .boolean()
             .optional()
-            .describe('argus#228: true only from the failover script registering the exhosta owner chat while the direction holder is silent 20 minutes. exhosta only; refused otherwise.'),
+            .describe('argus#228: true only from the failover script registering the homelab owner chat while the direction holder is silent 20 minutes. homelab only; refused otherwise.'),
         },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       },
@@ -715,7 +715,7 @@ export function createMcpServer(store: Store, role: Role, threadHeader?: string)
       {
         title: 'Append to the relay queue',
         description:
-          "Queue one line for the HSTB tick to act on (argus#228): the exhosta owner chat leaves decisions and orders here while HSTB is away, and the tick reads and drains them on return. The direction lease holder may append, and so may a registered owner chat (owner_thread_set); any other direction thread is refused, naming the holder. Always pass caller_thread_id (your own thread id). An append is a loop event, so the tick gates report it.",
+          "Queue one line for the WSL2 tick to act on (argus#228): the homelab owner chat leaves decisions and orders here while WSL2 is away, and the tick reads and drains them on return. The direction lease holder may append, and so may a registered owner chat (owner_thread_set); any other direction thread is refused, naming the holder. Always pass caller_thread_id (your own thread id). An append is a loop event, so the tick gates report it.",
         inputSchema: {
           text: z.string().describe('One line for the returning tick: the decision or order, in the owner\'s words where it matters.'),
           issue: issue.optional().describe('The issue the line concerns, when there is one.'),
@@ -747,7 +747,7 @@ export function createMcpServer(store: Store, role: Role, threadHeader?: string)
       {
         title: 'Drain relay lines',
         description:
-          'Mark relay lines you have acted on as drained (argus#228). Omit ids to drain every pending line, or name the ids you acted on. Only the holder of your role\'s lease may drain, naming itself as caller_thread_id: the owner chat cannot empty the queue before the HSTB tick sees it. Returns the drained ids.',
+          'Mark relay lines you have acted on as drained (argus#228). Omit ids to drain every pending line, or name the ids you acted on. Only the holder of your role\'s lease may drain, naming itself as caller_thread_id: the owner chat cannot empty the queue before the WSL2 tick sees it. Returns the drained ids.',
         inputSchema: {
           ids: z.array(z.number().int().min(1)).optional().describe('The entry ids to drain. Omitted drains all pending. Unknown or already-drained ids drain nothing.'),
           caller_thread_id: z.string().describe('Your own T3 thread id. Required: checked against your role\'s lease.'),
@@ -811,7 +811,7 @@ export function createMcpServer(store: Store, role: Role, threadHeader?: string)
       {
         title: 'Set the AFK directives',
         description:
-          "Record a new version of the AFK directives, as the owner told you in this turn. Refused unless expected_version is the version you last read and either your thread holds the direction lease with the owner present (owner_turn within the last 30 minutes, not stepped away), or your thread is the host's registered owner chat (owner_thread_set) and its own owner_turn was within the last 30 minutes (argus#70: the owner chat sets the directives itself, with no relay; give a reason that quotes the owner). A schema error comes back to the caller listing every problem, so correct it and call again while the owner is present. Send either record (the whole record: the file's front matter without version) or patch (only the keys that change, applied to the current version, which expected_version must name); the server numbers the result and keeps every earlier version. Prefer patch for a change to one or a few keys: copying the whole record by hand is how an unrelated key gets dropped (argus#75). A patch is refused when it names a key twice, unsets or removes from a key that is not there, removes an entry that is not listed, or changes nothing. The answer carries changes, a key-by-key diff against the previous version (list keys show list_added and list_removed): check it against what the owner asked before ending the turn. An invalid record or patch is refused with every problem listed. host_gates.<hstb|exhosta> takes max_load, max_io_pressure, max_memory_pressure, max_disk_percent and quiet_window, a string HH:MM-HH:MM in Sydney time (start and end differ, start after end spans midnight); quiet_window is a host_gates key only, never top-level or an override, and the server stores it without applying it to slot_start.",
+          "Record a new version of the AFK directives, as the owner told you in this turn. Refused unless expected_version is the version you last read and either your thread holds the direction lease with the owner present (owner_turn within the last 30 minutes, not stepped away), or your thread is the host's registered owner chat (owner_thread_set) and its own owner_turn was within the last 30 minutes (argus#70: the owner chat sets the directives itself, with no relay; give a reason that quotes the owner). A schema error comes back to the caller listing every problem, so correct it and call again while the owner is present. Send either record (the whole record: the file's front matter without version) or patch (only the keys that change, applied to the current version, which expected_version must name); the server numbers the result and keeps every earlier version. Prefer patch for a change to one or a few keys: copying the whole record by hand is how an unrelated key gets dropped (argus#75). A patch is refused when it names a key twice, unsets or removes from a key that is not there, removes an entry that is not listed, or changes nothing. The answer carries changes, a key-by-key diff against the previous version (list keys show list_added and list_removed): check it against what the owner asked before ending the turn. An invalid record or patch is refused with every problem listed. host_gates.<wsl2|homelab> takes max_load, max_io_pressure, max_memory_pressure, max_disk_percent and quiet_window, a string HH:MM-HH:MM in Sydney time (start and end differ, start after end spans midnight); quiet_window is a host_gates key only, never top-level or an override, and the server stores it without applying it to slot_start.",
         inputSchema: {
           record: z.record(z.string(), z.unknown()).optional().describe('The full directives record: cadence_minutes, max_slots, repo_holds, take_next and ordering, plus any optional keys. No version. Send this or patch, not both.'),
           patch: z

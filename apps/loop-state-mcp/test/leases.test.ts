@@ -127,7 +127,7 @@ describe('leases', () => {
  */
 describe('one thread holding both leases', () => {
   const MERGED = 'thread-merged-0001'
-  const STANDBY = 'thread-merged-exhosta'
+  const STANDBY = 'thread-merged-homelab'
   const ROLES = ['afk', 'direction'] as const
 
   /** A world where nobody holds a lease and Aquila's token gives both to the merged thread, as at the cutover. */
@@ -141,7 +141,7 @@ describe('one thread holding both leases', () => {
         '/wake/check',
         {
           role,
-          host: 'hstb',
+          host: 'wsl2',
           thread_id,
           directives_version: 'v1',
           needs_owner: [] as string[],
@@ -356,10 +356,10 @@ describe('one thread holding both leases', () => {
     it('wakes the standby to fail over each stalled role, and the primary to reclaim each after it', async () => {
       const { wake, afk, aquila, clock, tickBoth } = await merged()
       await tickBoth()
-      expect((await wake('afk', STANDBY, { host: 'exhosta' })).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
+      expect((await wake('afk', STANDBY, { host: 'homelab' })).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
 
       clock.advance(70 * MINUTE)
-      for (const role of ROLES) expect((await wake(role, STANDBY, { host: 'exhosta' })).body).toEqual({ wake: true, reason: 'failover', recorded: false })
+      for (const role of ROLES) expect((await wake(role, STANDBY, { host: 'homelab' })).body).toEqual({ wake: true, reason: 'failover', recorded: false })
       for (const role of ROLES) {
         await (role === 'afk' ? afk : aquila).ok('lease_failover', { role, to_thread_id: STANDBY, from_thread_id: MERGED })
       }
@@ -378,8 +378,8 @@ describe('one thread holding both leases', () => {
       await afk.ok('lease_failover', { role: 'afk', to_thread_id: STANDBY, from_thread_id: MERGED })
       await afk.ok('status_tick', tick(STANDBY))
 
-      expect((await wake('afk', STANDBY, { host: 'exhosta' })).body).toMatchObject({ wake: true, reason: 'standby_cadence' })
-      expect((await wake('direction', STANDBY, { host: 'exhosta' })).body).toEqual({ wake: true, reason: 'failover', recorded: false })
+      expect((await wake('afk', STANDBY, { host: 'homelab' })).body).toMatchObject({ wake: true, reason: 'standby_cadence' })
+      expect((await wake('direction', STANDBY, { host: 'homelab' })).body).toEqual({ wake: true, reason: 'failover', recorded: false })
     })
   })
 })

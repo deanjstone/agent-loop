@@ -3,7 +3,7 @@
 The loop-state MCP: one SQLite db behind typed tools, shared by the two orchestrator threads
 (the AFK backlog loop and Aquila) and the AFK loop's worker threads. It holds **slots**,
 **loop status**, each orchestrator role's **lease**, **Aquila's ledger** and the AFK **directives**, answers the
-**quiet-tick gate**, holds the **relay queue** the exhosta owner chat leaves lines on while HSTB is away (argus#228), and rebuilds slots from GitHub. Nothing reaches the db except through
+**quiet-tick gate**, holds the **relay queue** the homelab owner chat leaves lines on while WSL2 is away (argus#228), and rebuilds slots from GitHub. Nothing reaches the db except through
 these tools, and the tool layer enforces who may write what.
 
 Spec: [example_conf#662](https://github.com/deanjstone/example_conf/issues/662); build map
@@ -11,7 +11,7 @@ Spec: [example_conf#662](https://github.com/deanjstone/example_conf/issues/662);
 core ([example_conf#666](https://github.com/deanjstone/example_conf/issues/666)) plus leases and
 Aquila's ledger ([#667](https://github.com/deanjstone/example_conf/issues/667)) and
 rebuild-from-GitHub ([#668](https://github.com/deanjstone/example_conf/issues/668)); the
-exhosta packaging and registration are [#669](https://github.com/deanjstone/example_conf/issues/669).
+homelab packaging and registration are [#669](https://github.com/deanjstone/example_conf/issues/669).
 
 ## Roles
 
@@ -33,7 +33,7 @@ token. A caller sees only the tools its role may call, and the store refuses the
 | `directives_read` | ✓ | ✓ | |
 | `directives_set` | | ✓ (the `direction` lease holder, or the registered owner chat within 30 minutes of its own `owner_turn`) | |
 | `lease_move`, `lease_release` | | ✓ | |
-| `owner_thread_set` | | ✓ (the `direction` lease holder with the owner present, the host's registered owner chat within 30 minutes of its own `owner_turn`, or `failover: true` for exhosta once the holder has been silent 20 minutes, argus#228) | |
+| `owner_thread_set` | | ✓ (the `direction` lease holder with the owner present, the host's registered owner chat within 30 minutes of its own `owner_turn`, or `failover: true` for homelab once the holder has been silent 20 minutes, argus#228) | |
 | `relay_append` | | ✓ (the `direction` lease holder, or a registered owner chat) | |
 | `relay_read`, `relay_drain` | ✓ (`relay_drain`: the lease holder only) | ✓ (same) | |
 | `child_start`, `child_close`, `owner_turn`, `away_note`, `outage_observe`, `ledger_read` | | ✓ | |
@@ -70,7 +70,7 @@ only reports: the AFK loop reads the report on its next tick, verifies it, and c
 **A slot parked on an approval prompt keeps its place** ([example_conf/1688](https://github.com/acme-org/example_conf/issues/1688)).
 A worker blocked on a tool-approval prompt is still resident, and it resumes the moment the owner answers the
 prompt, with no `slot_start` in between. If its parked slot gave up its place, the next start would put more
-workers on the host than its cap: on 25 Nov 2026 that put five workers on a HSTB capped at two. So `slot_park`
+workers on the host than its cap: on 25 Nov 2026 that put five workers on a WSL2 capped at two. So `slot_park`
 sets `holds_place: true` when a tick reported `pending_approvals` above 0 for the slot, or when the call itself
 passes `pending_approvals` above 0. A slot that holds its place counts toward the total, effective and host caps
 and the one-at-a-time exempt rules exactly as a running one, while it is `parked` and after `slot_unpark` makes it
@@ -151,7 +151,7 @@ in one transaction and logs a `slot_rebuilt` event per change, which both gates 
   With an `afk` lease held, Aquila's call is compare-only: the running loop writes its own
   slots.
 
-It is an MCP tool, not a CLI: the server on exhosta can reach neither T3 (each T3 server binds
+It is an MCP tool, not a CLI: the server on homelab can reach neither T3 (each T3 server binds
 to loopback on its own machine) nor GitHub without a token of its own, while the calling thread
 already has `gh` and `t3_thread_list`; and nothing reaches the db except through the tools.
 
@@ -216,7 +216,7 @@ or override form). `launch-slot.sh` in example_conf reads it ([example_conf#1835
   when only the order moved, with no `before` or `after`, so a list-heavy record does not echo back). Check it
   against the owner's order before ending the turn.
 
-  `host_gates.<host>` (`hstb` or `exhosta`) takes `max_load`, `max_io_pressure`,
+  `host_gates.<host>` (`wsl2` or `homelab`) takes `max_load`, `max_io_pressure`,
   `max_memory_pressure`, `max_disk_percent` and `quiet_window` (argus#69, example_conf#1427).
   `quiet_window` is a string `HH:MM-HH:MM` in Sydney time: both times are valid 24-hour times,
   start and end differ, and a start after the end spans midnight (`22:00-02:00`). It is a
@@ -260,7 +260,7 @@ not a tool: it opens the db file on the host, with no role check, so running it 
 live step. It validates every file before writing, skips a version already imported with the same
 record, and refuses one at or below the current version with a different record. Make the JSON
 with `hooks/directives_effective.py`'s `read_front_matter` in example_conf
-(`python3 -c 'import json,sys; sys.path.insert(0,"hooks"); from directives_effective import read_front_matter as r; print(json.dumps(r(open(sys.argv[1]).read()), default=lambda d: d.isoformat()))' envs/hstb/afk/directives.md`).
+(`python3 -c 'import json,sys; sys.path.insert(0,"hooks"); from directives_effective import read_front_matter as r; print(json.dumps(r(open(sys.argv[1]).read()), default=lambda d: d.isoformat()))' envs/wsl2/afk/directives.md`).
 
 ## Loop status and the quiet-tick gate
 
@@ -377,8 +377,8 @@ returns `pace_slot_bonus` (the setting, or null), `pace_slot_bonus_active` (true
 `pace_slot_bonus_suspended` and `slot_cap_reason`, a sentence naming the cap that applied and why. example_conf's
 directives check and `directives_effective.py` must accept the key before a record carrying it is written.
 
-**Slot caps.** A tick passes the directives' `total_cap` and `host_caps` (`{"hstb": 2,
-"exhosta": 1}`; a host left out has no cap of its own). `slot_cap` still works as the total cap
+**Slot caps.** A tick passes the directives' `total_cap` and `host_caps` (`{"wsl2": 2,
+"homelab": 1}`; a host left out has no cap of its own). `slot_cap` still works as the total cap
 for a caller that has not moved to `total_cap`; if both are given `total_cap` wins. A tick that
 passes no `host_caps` records none, so a caller that does not send them is held to the total
 alone, as before. `slot_start` is refused when the AFK loop's last recorded tick left the
@@ -524,7 +524,7 @@ a `warning` in the result; `LOOP_STATE_REQUIRE_CALLER_THREAD=1` refuses it, for 
 **The owner chat of a split tick** (argus#54, [example_conf/1426](https://github.com/acme-org/example_conf/issues/1426)).
 When a tick thread holds the `direction` lease, the owner's own chat is not the holder, so `owner_turn` would
 refuse it. `owner_thread_set { host, thread_id, caller_thread_id }` registers that chat as the host's
-`owner_thread_id` (`hstb` or `exhosta`, one thread each; a new call replaces the host's). Only the `direction`
+`owner_thread_id` (`wsl2` or `homelab`, one thread each; a new call replaces the host's). Only the `direction`
 holder may call it, and only while the owner is present (`owner_turn` within 30 minutes, not stepped away); any
 other non-holder is refused with the holder named, and the call must name `caller_thread_id`. argus#71 ([example_conf/1622](https://github.com/acme-org/example_conf/issues/1622)
 decision 11): the host's current registered owner chat may call it too, for its own host, within 30 minutes of its
@@ -553,7 +553,7 @@ registers a successor.
   session with no header is caught only by a name. Reads stay open.
 - The registration lives in its own table (a schema version adds the `owner_threads` table; argus#70 adds its `last_turn_at` column), not on the lease row, so
   `lease_move`, `lease_release`, `lease_failover` and `lease_reclaim` leave it alone. `lease_read` shows it as
-  `owner_threads: { hstb, exhosta }` once one is set; until then the key is absent and nothing else changes: with
+  `owner_threads: { wsl2, homelab }` once one is set; until then the key is absent and nothing else changes: with
   no registration every call behaves as before.
 - Live steps for the owner: none for the server beyond promotion (the migration runs when the service starts).
   Registering the chat is a call made at cutover ([example_conf/1539](https://github.com/acme-org/example_conf/issues/1539)).
@@ -615,11 +615,11 @@ and `/wake/check` are all per role, and the thread is the same id in each. Pinne
   window, `lease_failover` is refused with the wake's reason and time, and a standby's `/wake/check`
   answers quiet `primary_starting` instead of `failover`. Once that wake has gone unanswered for 10 min
   (a dead thread behind a live poller), or when no wake followed the stall, failover is allowed as before.
-- `lease_move` takes an optional `host` (`hstb` | `exhosta`), the host of the thread taking the lease,
+- `lease_move` takes an optional `host` (`wsl2` | `homelab`), the host of the thread taking the lease,
   and records it as the lease's `primary_host` (null when omitted); `lease_read` shows it
   ([#1046](https://github.com/deanjstone/argus/issues/1046)). `lease_reclaim` takes the same optional
   `host`: a thread other than the recorded primary succeeds when its `host` equals `primary_host`, and
-  becomes the lease's primary, so a new HSTB thread (its id changes often) hands the lease back without
+  becomes the lease's primary, so a new WSL2 thread (its id changes often) hands the lease back without
   another `lease_move`. The exact-id path is unchanged, and a new thread passing the other host, or no
   host, is refused. Failover keeps `primary_host`. Schema version 10 adds the column; existing leases
   read null.
@@ -631,8 +631,8 @@ and `/wake/check` are all per role, and the thread is the same id in each. Pinne
 
 ## The relay queue and failover registration (argus#228)
 
-When HSTB is away the exhosta owner chat takes over talking to the owner (config#2102's probe
-opens and registers it). What it decides must reach the HSTB tick on return, so the queue lives
+When WSL2 is away the homelab owner chat takes over talking to the owner (config#2102's probe
+opens and registers it). What it decides must reach the WSL2 tick on return, so the queue lives
 here, in loop-state:
 
 - **`relay_append { text, issue?, caller_thread_id }`** (direction): one line for the returning
@@ -645,19 +645,19 @@ here, in loop-state:
   `{ id, at, from_thread_id, text, issue }`. A read drains nothing.
 - **`relay_drain { ids?, caller_thread_id }`** (afk, direction): mark lines acted on as drained,
   all pending or the ids named (unknown and already-drained ids drain nothing); answers the
-  drained ids. Only the holder of the caller's own role lease drains, so the exhosta chat cannot
-  empty the queue before the HSTB tick sees it. A tick reads, acts, then drains by id: a tick
+  drained ids. Only the holder of the caller's own role lease drains, so the homelab chat cannot
+  empty the queue before the WSL2 tick sees it. A tick reads, acts, then drains by id: a tick
   that stops in between leaves the line for the next one.
 
-**Registering the exhosta chat by the failover script.** `owner_thread_set` gains
-`failover: true`, for `host: exhosta` only: the script (direction token, no lease, no
+**Registering the homelab chat by the failover script.** `owner_thread_set` gains
+`failover: true`, for `host: homelab` only: the script (direction token, no lease, no
 registration, owner possibly absent) registers the chat once the direction holder has been
 silent 20 minutes (`FAILOVER_REGISTER_SILENCE_MS`, owner decision 2; last seen is its last tick
 or work, as liveness counts it), or when nobody holds the direction lease. A fresh wake to the
 holder still inside its ack window refuses it (its tick run may have started, argus#114). No
 presence check applies on this path, and a refusal records no event, so the script can poll.
 Without the flag nothing changes: the holder-plus-presence and self-handover paths are as before,
-and `failover: true` for `hstb` is refused.
+and `failover: true` for `wsl2` is refused.
 
 **Refusing `lease_failover` without an owner override (item 3, opt-in).** With
 `LOOP_STATE_REQUIRE_FAILOVER_OVERRIDE=1` on the server, `lease_failover` is refused unless a
@@ -680,7 +680,7 @@ authenticates with the role tokens above: the token's role must be the body's `r
 is a 400.
 
 ```json
-{ "role": "afk", "host": "hstb", "thread_id": "…", "directives_version": "…",
+{ "role": "afk", "host": "wsl2", "thread_id": "…", "directives_version": "…",
   "needs_owner": ["owner/repo#1"], "window_used_percent": 42, "takeable": 3 }
 ```
 
@@ -698,24 +698,24 @@ script cannot take a lease or answer an owner's request.
 
 | Caller | Situation | `wake` | `reason` |
 |---|---|---|---|
-| `hstb` holder | the `tick_gate` comparison is unchanged, no outage edge, and (afk) no free slot with `takeable > 0` | false, quiet tick recorded by the client (`recorded: true`) | `quiet` |
-| `hstb` holder | the comparison changed in a reason that can be acted on (see *Wake only when it can act*) | true | `changed:<reasons>` |
-| `hstb` holder (direction) | the AFK loop is stalled with no open outage, or recovered with one open | true | `outage_opened` / `outage_closed` |
-| `hstb` holder (afk) | a running slot has `pending_approvals > 0`, at any pressure | true | `pending_approvals` |
-| `hstb` holder (afk) | a free slot on any host it may start on (total cap has room, and the `host_caps` entry of `hstb` or of `exhosta` does: the holder also fills exhosta slots through the linked environment, [#58](https://github.com/deanjstone/argus/issues/58)), `takeable > 0`, pressure below `no_new_slots`, `host_gates_ok` not `false`, and not already answered with this same slot set and counts | true | `free_slot` |
-| `hstb` holder (afk) | pressure `no_new_slots`, `takeable_exempt > 0`, fewer than `budget_exempt_slots` budget-exempt slots running, `host_gates_ok` not `false` | true | `free_slot` |
-| `hstb` holder | no tick recorded by the model for 4 h | true | `heartbeat` |
-| `hstb` holder | an earlier wake is still unanswered | true | `unanswered` |
-| `hstb` holder | the role never ticked | true | `first_tick` |
-| `hstb`, the lease's primary | the standby holds the lease | true | `reclaim` |
-| `hstb`, neither | | false | `not_holder` |
-| `exhosta`, the lease's primary | it holds the lease | as the `hstb` holder rows (`changed:*`, `free_slot`, `pending_approvals`, `heartbeat`, `unanswered`, `outage_*`) | — |
-| `exhosta` standby | the holder is alive or late, no running `host: exhosta` slot | false, nothing recorded | `primary_alive` |
-| `exhosta` standby | the holder is stalled and no wake was sent to it after the stall began, or the last one has been unanswered for 10 min | true | `failover` |
-| `exhosta` standby | the holder is stalled but was woken after the stall began, under 10 min ago ([#114](https://github.com/acme-org/argus/issues/114)) | false, nothing recorded | `primary_starting` |
-| `exhosta` standby | it holds the lease | true at most once per cadence | `standby_cadence` / `standby_waiting` |
-| `exhosta` standby (afk) | the primary holds the lease, a `running` `host: exhosta` slot is open (parked and ready slots do not count), and the holder's last tick has an `errors` entry starting `drain-left:` (any case) that names that slot's issue, e.g. `drain-left: deanjstone/argus#9 exhosta not reachable` (it could not drain the slot itself; no other error text counts) | true at most once per cadence | `drain` |
-| `exhosta` standby (afk) | the holder is alive and its last tick has no `drain-left:` entry: it drains exhosta slots itself, so a wake would be an empty turn ([#57](https://github.com/deanjstone/argus/issues/57)) | false | `primary_alive` |
+| `wsl2` holder | the `tick_gate` comparison is unchanged, no outage edge, and (afk) no free slot with `takeable > 0` | false, quiet tick recorded by the client (`recorded: true`) | `quiet` |
+| `wsl2` holder | the comparison changed in a reason that can be acted on (see *Wake only when it can act*) | true | `changed:<reasons>` |
+| `wsl2` holder (direction) | the AFK loop is stalled with no open outage, or recovered with one open | true | `outage_opened` / `outage_closed` |
+| `wsl2` holder (afk) | a running slot has `pending_approvals > 0`, at any pressure | true | `pending_approvals` |
+| `wsl2` holder (afk) | a free slot on any host it may start on (total cap has room, and the `host_caps` entry of `wsl2` or of `homelab` does: the holder also fills homelab slots through the linked environment, [#58](https://github.com/deanjstone/argus/issues/58)), `takeable > 0`, pressure below `no_new_slots`, `host_gates_ok` not `false`, and not already answered with this same slot set and counts | true | `free_slot` |
+| `wsl2` holder (afk) | pressure `no_new_slots`, `takeable_exempt > 0`, fewer than `budget_exempt_slots` budget-exempt slots running, `host_gates_ok` not `false` | true | `free_slot` |
+| `wsl2` holder | no tick recorded by the model for 4 h | true | `heartbeat` |
+| `wsl2` holder | an earlier wake is still unanswered | true | `unanswered` |
+| `wsl2` holder | the role never ticked | true | `first_tick` |
+| `wsl2`, the lease's primary | the standby holds the lease | true | `reclaim` |
+| `wsl2`, neither | | false | `not_holder` |
+| `homelab`, the lease's primary | it holds the lease | as the `wsl2` holder rows (`changed:*`, `free_slot`, `pending_approvals`, `heartbeat`, `unanswered`, `outage_*`) | — |
+| `homelab` standby | the holder is alive or late, no running `host: homelab` slot | false, nothing recorded | `primary_alive` |
+| `homelab` standby | the holder is stalled and no wake was sent to it after the stall began, or the last one has been unanswered for 10 min | true | `failover` |
+| `homelab` standby | the holder is stalled but was woken after the stall began, under 10 min ago ([#114](https://github.com/acme-org/argus/issues/114)) | false, nothing recorded | `primary_starting` |
+| `homelab` standby | it holds the lease | true at most once per cadence | `standby_cadence` / `standby_waiting` |
+| `homelab` standby (afk) | the primary holds the lease, a `running` `host: homelab` slot is open (parked and ready slots do not count), and the holder's last tick has an `errors` entry starting `drain-left:` (any case) that names that slot's issue, e.g. `drain-left: deanjstone/argus#9 homelab not reachable` (it could not drain the slot itself; no other error text counts) | true at most once per cadence | `drain` |
+| `homelab` standby (afk) | the holder is alive and its last tick has no `drain-left:` entry: it drains homelab slots itself, so a wake would be an empty turn ([#57](https://github.com/deanjstone/argus/issues/57)) | false | `primary_alive` |
 | anyone | nobody holds the lease | false | `no_lease` |
 
 ## Wake requests: `POST /wake/request`
@@ -758,8 +758,8 @@ one named issue.
 
 **Latency: a poll path, not a direct send.** loop-state cannot reach into a T3 thread, so the wake is answered on the
 loop-wake client's next poll ([example_conf runbook](https://github.com/deanjstone/example_conf/blob/main/docs/runbooks/loop-wake.md)).
-That timer is `*:05/30` (every 30 min) on HSTB and `*:00/10` (every 10 min) on exhosta, so the wait is at most one
-interval after the request: 30 min worst case on HSTB, 10 min on exhosta, plus the route's own few milliseconds. A
+That timer is `*:05/30` (every 30 min) on WSL2 and `*:00/10` (every 10 min) on homelab, so the wait is at most one
+interval after the request: 30 min worst case on WSL2, 10 min on homelab, plus the route's own few milliseconds. A
 "within minutes" Update button needs the faster poll on the holder's host, or a direct send from the hub to the thread.
 
 ## Promotion events: `POST /events/promoted`
@@ -823,12 +823,12 @@ check only: `tick_gate` still reports everything it always did.
   memory: a restart of the service costs one more wake.
 
 - **`free_slot` needs room on a host the caller may start on** (example_conf#1366, [#58](https://github.com/deanjstone/argus/issues/58)).
-  A `exhosta` thread starts slots only on its own host, so for it a slot counts as free for the wake only when the total
-  cap and the `host_caps` entry for the `host` the poll names both have room: room on the other host (exhosta 1/1,
-  hstb 0/2, total 1/2) wakes neither the exhosta holder nor anything else. The `hstb` `afk` holder also fills free
-  exhosta slots through the linked environment (charter, "Starting slots" under Cross-env control), so for it the
-  slot is free when the total cap has room and either host's entry does: with hstb 2/2 and exhosta 0/1 it wakes for
-  the exhosta slot, counted against exhosta's entry, not hstb's. The exhosta standby that does not hold `afk` is
+  A `homelab` thread starts slots only on its own host, so for it a slot counts as free for the wake only when the total
+  cap and the `host_caps` entry for the `host` the poll names both have room: room on the other host (homelab 1/1,
+  wsl2 0/2, total 1/2) wakes neither the homelab holder nor anything else. The `wsl2` `afk` holder also fills free
+  homelab slots through the linked environment (charter, "Starting slots" under Cross-env control), so for it the
+  slot is free when the total cap has room and either host's entry does: with wsl2 2/2 and homelab 0/1 it wakes for
+  the homelab slot, counted against homelab's entry, not wsl2's. The homelab standby that does not hold `afk` is
   never woken for `free_slot` while the primary is alive. A host with no `host_caps` entry is bounded by the total
   cap alone.
 
@@ -953,7 +953,7 @@ in `src/store.ts` and nowhere else; `test/standing-lint.test.ts` fails on a seco
 
 ## Deploy
 
-On the exhosta, from `~/repos/agent-loop` (the deploy copy, on `main`):
+On the homelab, from `~/repos/agent-loop` (the deploy copy, on `main`):
 
 ```bash
 bash apps/loop-state-mcp/deploy.sh --install   # first time: also links and enables the unit
@@ -968,7 +968,7 @@ missing or shorter than 24 characters, and writes them as `LOOP_STATE_TOKENS` in
 this package, links `systemd/loop-state-mcp.service` into `~/.config/systemd/user/` on
 `--install`, reloads systemd, restarts the unit, and waits for `/healthz`. No token is ever printed.
 
-The unit sets `ManagedOOMPreference=omit` ([exhosta#424](https://github.com/deanjstone/exhosta/issues/424)):
+The unit sets `ManagedOOMPreference=omit` ([homelab#424](https://github.com/deanjstone/homelab/issues/424)):
 systemd-oomd killed it at 14 MB under `app.slice` memory pressure on 7 Nov 2026, which stalled
 every slot and tick, so oomd now picks an agent or CI scope first. oomd reads the property
 when the unit starts, which is why the deploy reloads before it restarts. Check it with
@@ -979,9 +979,9 @@ once by hand: `tailscale serve --bg --https=3791 http://127.0.0.1:3791`, which p
 `https://<tailnet-host>:3791/mcp` (tailnet only).
 
 **Registration** lives in example_conf, not here: `register_loop_state_mcp` adds one
-user-scope `loop-state` entry to `~/.claude.json` on HSTB, whose headersHelper
+user-scope `loop-state` entry to `~/.claude.json` on WSL2, whose headersHelper
 (`hooks/loop-state-mcp-headers.mjs`) sends the token of the orchestrator workspace the
-session runs in (the charter map `envs/hstb/charters.txt`: `~/aquila`, `~/afk`) and the `worker` token anywhere
+session runs in (the charter map `envs/wsl2/charters.txt`: `~/aquila`, `~/afk`) and the `worker` token anywhere
 else. `scripts/loop-state-client-token.sh` writes the three tokens to `~/.argus/loop-state/`.
 
 **Turn-start cost** (example_conf#669, measured against T3's 90 s MCP registration limit,

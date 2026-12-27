@@ -215,16 +215,16 @@ describe('directives_set: the record is validated as the directives file is', ()
   it('refuses a version in the record: the server numbers versions', () => refused({ ...MINIMAL, version: 5 }, /version is assigned by the server/))
   it('refuses a record that is not an object', () => refused(['x'], /record/))
   it('refuses max_slots that is not a positive integer', () => refused({ ...MINIMAL, max_slots: 0 }, /max_slots must be a positive integer/))
-  it('refuses a host cap above max_slots', () => refused({ ...MINIMAL, host_caps: { exhosta: 3 } }, /host_caps\.exhosta/))
+  it('refuses a host cap above max_slots', () => refused({ ...MINIMAL, host_caps: { homelab: 3 } }, /host_caps\.homelab/))
   it('refuses a repo hold without a reason', () => refused({ ...MINIMAL, repo_holds: [{ repo: 'a/b', reason: ' ' }] }, /repo_holds\[0\]: reason/))
   it('refuses a malformed take_next entry', () => refused({ ...MINIMAL, take_next: ['argus#1'] }, /take_next\[0\]/))
   it('refuses a memory pressure above 100', () => refused({ ...MINIMAL, max_memory_pressure: 101 }, /max_memory_pressure/))
   it('refuses a disk percentage of 0', () => refused({ ...MINIMAL, max_disk_percent: 0 }, /max_disk_percent must be a percentage/))
   it('refuses a disk percentage above 100', () => refused({ ...MINIMAL, max_disk_percent: 101 }, /max_disk_percent must be a percentage/))
   it('refuses a host_gates disk percentage of 0', () =>
-    refused({ ...MINIMAL, host_gates: { hstb: { max_disk_percent: 0 } } }, /host_gates\.hstb\.max_disk_percent must be a percentage/))
+    refused({ ...MINIMAL, host_gates: { wsl2: { max_disk_percent: 0 } } }, /host_gates\.wsl2\.max_disk_percent must be a percentage/))
   it('refuses a host_gates disk percentage above 100', () =>
-    refused({ ...MINIMAL, host_gates: { hstb: { max_disk_percent: 101 } } }, /host_gates\.hstb\.max_disk_percent must be a percentage/))
+    refused({ ...MINIMAL, host_gates: { wsl2: { max_disk_percent: 101 } } }, /host_gates\.wsl2\.max_disk_percent must be a percentage/))
   it('refuses an override of the disk percentage of 0', () =>
     refused({ ...MINIMAL, overrides: [{ key: 'max_disk_percent', value: 0, until: '2026-11-06T00:00:00+11:00', reason: 'x' }] }, /overrides\[0\]: max_disk_percent must be a percentage/))
   it('refuses an override of the disk percentage above 100', () =>
@@ -262,7 +262,7 @@ describe('directives_set: the record is validated as the directives file is', ()
 
   it('accepts max_disk_percent under host_gates', async () => {
     const aquila = await ownerPresent(world())
-    const record = { ...MINIMAL, host_gates: { hstb: { max_disk_percent: 85 }, exhosta: { max_disk_percent: 100 } } }
+    const record = { ...MINIMAL, host_gates: { wsl2: { max_disk_percent: 85 }, homelab: { max_disk_percent: 100 } } }
     expect((await set(aquila, { record })).isError).toBeFalsy()
   })
 
@@ -270,7 +270,7 @@ describe('directives_set: the record is validated as the directives file is', ()
   // rule as example_conf's hooks/directives_effective.py parse_quiet_window.
   it.each(['04:00-05:00', '00:30-05:00', '22:00-02:00', '23:59-00:00', '00:00-23:59'])('accepts host_gates quiet_window %s', async (window) => {
     const aquila = await ownerPresent(world())
-    const record = { ...MINIMAL, host_gates: { hstb: { quiet_window: window } } }
+    const record = { ...MINIMAL, host_gates: { wsl2: { quiet_window: window } } }
     expect((await set(aquila, { record })).isError).toBeFalsy()
   })
 
@@ -278,14 +278,14 @@ describe('directives_set: the record is validated as the directives file is', ()
     const aquila = await ownerPresent(world())
     const record = {
       ...MINIMAL,
-      host_gates: { hstb: { max_disk_percent: 95, quiet_window: '04:00-05:00' }, exhosta: { quiet_window: '00:30-05:00' } },
+      host_gates: { wsl2: { max_disk_percent: 95, quiet_window: '04:00-05:00' }, homelab: { quiet_window: '00:30-05:00' } },
     }
     expect((await set(aquila, { record })).isError).toBeFalsy()
   })
 
   it('stores the quiet_window it accepts', async () => {
     const aquila = await ownerPresent(world())
-    const record = { ...MINIMAL, host_gates: { hstb: { max_disk_percent: 95, quiet_window: '04:00-05:00' } } }
+    const record = { ...MINIMAL, host_gates: { wsl2: { max_disk_percent: 95, quiet_window: '04:00-05:00' } } }
     await set(aquila, { record })
     const read = (await aquila.ok('directives_read')) as { directives: { record: { host_gates: unknown } } }
     expect(read.directives.record.host_gates).toEqual(record.host_gates)
@@ -293,7 +293,7 @@ describe('directives_set: the record is validated as the directives file is', ()
 
   it('accepts a record with no quiet_window', async () => {
     const aquila = await ownerPresent(world())
-    const record = { ...MINIMAL, host_gates: { hstb: { max_disk_percent: 95 } } }
+    const record = { ...MINIMAL, host_gates: { wsl2: { max_disk_percent: 95 } } }
     expect((await set(aquila, { record })).isError).toBeFalsy()
   })
 
@@ -308,7 +308,7 @@ describe('directives_set: the record is validated as the directives file is', ()
     ['a trailing space', '04:00-05:00 '],
     ['empty', ''],
   ])('refuses a malformed host_gates quiet_window: %s', (_label, window) =>
-    refused({ ...MINIMAL, host_gates: { hstb: { quiet_window: window } } }, /host_gates\.hstb\.quiet_window must be HH:MM-HH:MM/))
+    refused({ ...MINIMAL, host_gates: { wsl2: { quiet_window: window } } }, /host_gates\.wsl2\.quiet_window must be HH:MM-HH:MM/))
 
   it.each([
     ['a number', 400],
@@ -316,10 +316,10 @@ describe('directives_set: the record is validated as the directives file is', ()
     ['a list', ['04:00-05:00']],
     ['a mapping', { start: '04:00', end: '05:00' }],
   ])('refuses a quiet_window that is %s', (_label, window) =>
-    refused({ ...MINIMAL, host_gates: { hstb: { quiet_window: window } } }, /host_gates\.hstb\.quiet_window must be HH:MM-HH:MM/))
+    refused({ ...MINIMAL, host_gates: { wsl2: { quiet_window: window } } }, /host_gates\.wsl2\.quiet_window must be HH:MM-HH:MM/))
 
   it('names quiet_window among the keys a host_gates entry may carry', () =>
-    refused({ ...MINIMAL, host_gates: { hstb: { bogus: 1 } } }, /host_gates\.hstb must be a mapping of max_load, max_io_pressure, max_memory_pressure, max_disk_percent, quiet_window/))
+    refused({ ...MINIMAL, host_gates: { wsl2: { bogus: 1 } } }, /host_gates\.wsl2 must be a mapping of max_load, max_io_pressure, max_memory_pressure, max_disk_percent, quiet_window/))
 
   it('refuses quiet_window at the top level', () => refused({ ...MINIMAL, quiet_window: '04:00-05:00' }, /unknown key: quiet_window/))
 

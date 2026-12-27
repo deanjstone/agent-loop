@@ -53,7 +53,7 @@ describe('owner_quiet_hours validation', () => {
   it('refuses an empty window, where start equals end', () =>
     expect(problems({ owner_quiet_hours: '07:00-07:00' })).toEqual(['owner_quiet_hours must be HH:MM-HH:MM (Sydney time, start and end differ), e.g. 22:00-07:00']))
   it('is a record key only: it is not a host gate or an override', () => {
-    expect(problems({ host_gates: { hstb: { owner_quiet_hours: '22:00-07:00' } } })).not.toEqual([])
+    expect(problems({ host_gates: { wsl2: { owner_quiet_hours: '22:00-07:00' } } })).not.toEqual([])
     expect(problems({ overrides: [{ key: 'owner_quiet_hours', value: '22:00-07:00', until: '2026-11-30T00:00:00+11:00', reason: 'x' }] })).not.toEqual([])
   })
 })

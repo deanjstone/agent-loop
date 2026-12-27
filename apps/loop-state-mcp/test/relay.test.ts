@@ -2,36 +2,36 @@ import { describe, expect, it } from 'vitest'
 
 import { AFK_THREAD, AQUILA_THREAD, MINUTE, text, world } from './helpers.js'
 
-// argus#228 item 1: a relay queue held in loop-state. The exhosta owner chat appends a line
-// while HSTB is away; the HSTB tick reads it on return and drains it once acted on. Reading
+// argus#228 item 1: a relay queue held in loop-state. The homelab owner chat appends a line
+// while WSL2 is away; the WSL2 tick reads it on return and drains it once acted on. Reading
 // never drains, so a tick that dies between reading and acting leaves the line for the next.
 
-const OWNER_EXHOSTA = 'thread-owner-chat-exhosta'
+const OWNER_HOMELAB = 'thread-owner-chat-homelab'
 const STRAY = 'thread-stray'
 const ISSUE = 'acme-org/argus#228'
 const tick = (thread_id: string) => ({ thread_id, directives_version: 'v1', needs_owner: [] as string[] })
 
-/** A world with the exhosta owner chat registered, talking as itself. */
-async function withexhostaChat() {
+/** A world with the homelab owner chat registered, talking as itself. */
+async function withhomelabChat() {
   const w = world()
   const aquila = await w.as('direction', AQUILA_THREAD)
   await aquila.ok('owner_turn', { caller_thread_id: AQUILA_THREAD })
-  await aquila.ok('owner_thread_set', { host: 'exhosta', thread_id: OWNER_EXHOSTA, caller_thread_id: AQUILA_THREAD })
-  const exhosta = await w.as('direction', OWNER_EXHOSTA)
+  await aquila.ok('owner_thread_set', { host: 'homelab', thread_id: OWNER_HOMELAB, caller_thread_id: AQUILA_THREAD })
+  const homelab = await w.as('direction', OWNER_HOMELAB)
   const afk = await w.as('afk', AFK_THREAD)
-  return { ...w, aquila, exhosta, afk }
+  return { ...w, aquila, homelab, afk }
 }
 
 describe('the relay queue (argus#228)', () => {
-  it('the exhosta owner chat appends, the HSTB tick reads and drains', async () => {
-    const { exhosta, afk } = await withexhostaChat()
+  it('the homelab owner chat appends, the WSL2 tick reads and drains', async () => {
+    const { homelab, afk } = await withhomelabChat()
 
-    const appended = await exhosta.ok('relay_append', {
+    const appended = await homelab.ok('relay_append', {
       text: 'Owner said: file it as gate_only, quote in the issue.',
       issue: ISSUE,
-      caller_thread_id: OWNER_EXHOSTA,
+      caller_thread_id: OWNER_HOMELAB,
     })
-    expect(appended.entry).toMatchObject({ from_thread_id: OWNER_EXHOSTA, text: expect.stringContaining('gate_only'), issue: ISSUE })
+    expect(appended.entry).toMatchObject({ from_thread_id: OWNER_HOMELAB, text: expect.stringContaining('gate_only'), issue: ISSUE })
 
     const read = await afk.ok('relay_read')
     expect(read.relay).toEqual([appended.entry])
@@ -44,7 +44,7 @@ describe('the relay queue (argus#228)', () => {
   })
 
   it('the direction lease holder may append too', async () => {
-    const { aquila, afk } = await withexhostaChat()
+    const { aquila, afk } = await withhomelabChat()
     const appended = await aquila.ok('relay_append', { text: 'from the tick thread', caller_thread_id: AQUILA_THREAD })
     expect((await afk.ok('relay_read')).relay).toEqual([appended.entry])
     expect(appended.entry.issue).toBeNull()
@@ -63,7 +63,7 @@ describe('the relay queue (argus#228)', () => {
   })
 
   it('a stray direction thread cannot append, and names the holder', async () => {
-    const { as, afk } = await withexhostaChat()
+    const { as, afk } = await withhomelabChat()
     const stray = await as('direction', STRAY)
     const result = await stray.call('relay_append', { text: 'not mine to say', caller_thread_id: STRAY })
     expect(result.isError).toBe(true)
@@ -72,7 +72,7 @@ describe('the relay queue (argus#228)', () => {
   })
 
   it('an append names its caller_thread_id', async () => {
-    const { as } = await withexhostaChat()
+    const { as } = await withhomelabChat()
     // No thread header either: with one, the header is the caller (argus#51), which is the point of it.
     const headerless = await as('direction')
     const result = await headerless.call('relay_append', { text: 'no caller named' })
@@ -81,19 +81,19 @@ describe('the relay queue (argus#228)', () => {
   })
 
   it('refuses a blank line and a malformed issue', async () => {
-    const { exhosta, afk } = await withexhostaChat()
-    expect((await exhosta.call('relay_append', { text: '  ', caller_thread_id: OWNER_EXHOSTA })).isError).toBe(true)
-    const bad = await exhosta.call('relay_append', { text: 'x', issue: 'not-an-issue', caller_thread_id: OWNER_EXHOSTA })
+    const { homelab, afk } = await withhomelabChat()
+    expect((await homelab.call('relay_append', { text: '  ', caller_thread_id: OWNER_HOMELAB })).isError).toBe(true)
+    const bad = await homelab.call('relay_append', { text: 'x', issue: 'not-an-issue', caller_thread_id: OWNER_HOMELAB })
     expect(bad.isError).toBe(true)
     expect(text(bad)).toMatch(/owner\/repo#number/)
     expect((await afk.ok('relay_read')).relay).toEqual([])
   })
 
   it('only the lease holder of the role drains: the owner chat and a stray cannot', async () => {
-    const { exhosta, afk, as } = await withexhostaChat()
-    const appended = await exhosta.ok('relay_append', { text: 'wait for the tick', caller_thread_id: OWNER_EXHOSTA })
+    const { homelab, afk, as } = await withhomelabChat()
+    const appended = await homelab.ok('relay_append', { text: 'wait for the tick', caller_thread_id: OWNER_HOMELAB })
 
-    const byOwnerChat = await exhosta.call('relay_drain', { caller_thread_id: OWNER_EXHOSTA })
+    const byOwnerChat = await homelab.call('relay_drain', { caller_thread_id: OWNER_HOMELAB })
     expect(byOwnerChat.isError).toBe(true)
     expect(text(byOwnerChat)).toContain(AQUILA_THREAD)
 
@@ -106,16 +106,16 @@ describe('the relay queue (argus#228)', () => {
   })
 
   it('the direction holder may drain as well as the afk holder', async () => {
-    const { exhosta, aquila } = await withexhostaChat()
-    await exhosta.ok('relay_append', { text: 'for Aquila', caller_thread_id: OWNER_EXHOSTA })
+    const { homelab, aquila } = await withhomelabChat()
+    await homelab.ok('relay_append', { text: 'for Aquila', caller_thread_id: OWNER_HOMELAB })
     expect((await aquila.ok('relay_drain', { caller_thread_id: AQUILA_THREAD })).drained).toHaveLength(1)
   })
 
   it('draining by id drains only those entries, oldest first', async () => {
-    const { exhosta, afk } = await withexhostaChat()
-    const first = (await exhosta.ok('relay_append', { text: 'one', caller_thread_id: OWNER_EXHOSTA })).entry
-    const second = (await exhosta.ok('relay_append', { text: 'two', caller_thread_id: OWNER_EXHOSTA })).entry
-    const third = (await exhosta.ok('relay_append', { text: 'three', caller_thread_id: OWNER_EXHOSTA })).entry
+    const { homelab, afk } = await withhomelabChat()
+    const first = (await homelab.ok('relay_append', { text: 'one', caller_thread_id: OWNER_HOMELAB })).entry
+    const second = (await homelab.ok('relay_append', { text: 'two', caller_thread_id: OWNER_HOMELAB })).entry
+    const third = (await homelab.ok('relay_append', { text: 'three', caller_thread_id: OWNER_HOMELAB })).entry
 
     const drained = await afk.ok('relay_drain', { ids: [second.id, first.id], caller_thread_id: AFK_THREAD })
     expect(drained.drained).toEqual([first.id, second.id])
@@ -126,9 +126,9 @@ describe('the relay queue (argus#228)', () => {
   })
 
   it('an append between ticks is a change the afk gate reports', async () => {
-    const { exhosta, afk } = await withexhostaChat()
+    const { homelab, afk } = await withhomelabChat()
     await afk.ok('status_tick', tick(AFK_THREAD))
-    await exhosta.ok('relay_append', { text: 'while you were away', caller_thread_id: OWNER_EXHOSTA })
+    await homelab.ok('relay_append', { text: 'while you were away', caller_thread_id: OWNER_HOMELAB })
 
     const gate = await afk.ok('tick_gate', tick(AFK_THREAD))
     expect(gate.changed).toBe(true)
@@ -136,10 +136,10 @@ describe('the relay queue (argus#228)', () => {
   })
 
   it('entries keep their order and survive a restart', async () => {
-    const { exhosta, afk, as, restart, clock } = await withexhostaChat()
-    await exhosta.ok('relay_append', { text: 'one', caller_thread_id: OWNER_EXHOSTA })
+    const { homelab, afk, as, restart, clock } = await withhomelabChat()
+    await homelab.ok('relay_append', { text: 'one', caller_thread_id: OWNER_HOMELAB })
     clock.advance(MINUTE)
-    const second = (await exhosta.ok('relay_append', { text: 'two', caller_thread_id: OWNER_EXHOSTA })).entry
+    const second = (await homelab.ok('relay_append', { text: 'two', caller_thread_id: OWNER_HOMELAB })).entry
     expect(second.at).toBe(clock.iso())
 
     restart()

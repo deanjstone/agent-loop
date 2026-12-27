@@ -5,7 +5,7 @@ import { AFK_THREAD, AQUILA_THREAD, MINUTE, text, world } from './helpers.js'
 
 const PARKED = 'deanjstone/argus#701'
 const BUSY = 'deanjstone/argus#702'
-const QUIET = 'deanjstone/exhosta#88'
+const QUIET = 'deanjstone/homelab#88'
 const ABANDONED = 'deanjstone/example_app_6#309'
 const OWNER_ONLY = 'deanjstone/example_conf#661'
 

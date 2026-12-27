@@ -22,8 +22,8 @@ const SAMPLES: Record<DirectiveKey, Partial<Record<KeyPlace, unknown>>> = {
   awaiting_ci_cap: { record: 3 },
   w1_cap: { record: 20 },
   worker_model_default: { record: { model: 'haiku', until: UNTIL } },
-  host_caps: { record: { hstb: 1 }, override: { hstb: 1 } },
-  host_gates: { record: { hstb: { max_load: 4 } } },
+  host_caps: { record: { wsl2: 1 }, override: { wsl2: 1 } },
+  host_gates: { record: { wsl2: { max_load: 4 } } },
   trunk_repos: { record: ['o/r'] },
   pr_flow_repos: { record: ['o/r'] },
   budget_exempt_repos: { record: ['o/r'] },
@@ -48,7 +48,7 @@ function placed(key: string, place: KeyPlace, value: unknown): Record<string, un
     case 'record':
       return { ...MINIMAL, [key]: value }
     case 'host_gate':
-      return { ...MINIMAL, host_gates: { hstb: { [key]: value } } }
+      return { ...MINIMAL, host_gates: { wsl2: { [key]: value } } }
     case 'override':
       return { ...MINIMAL, overrides: [{ key, value, until: UNTIL, reason: 'x' }] }
   }

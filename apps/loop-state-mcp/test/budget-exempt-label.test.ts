@@ -65,7 +65,7 @@ describe('slot_start budget_exempt', () => {
 
   it('does not count toward the total, effective or host caps, and is not held to them', async () => {
     const { afk, tick } = await ladderWorld()
-    await afk.ok('status_tick', tick(7.5, { total_cap: 1, host_caps: { hstb: 1, exhosta: 1 } }))
+    await afk.ok('status_tick', tick(7.5, { total_cap: 1, host_caps: { wsl2: 1, homelab: 1 } }))
     await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1' })
     await afk.ok('slot_start', { issue: issue(2), thread_id: 'w2', budget_exempt: true })
     // And once the plain slot closes, the running exempt slot does not fill the cap against a plain start.
@@ -88,7 +88,7 @@ describe('slot_start budget_exempt', () => {
 })
 
 describe('budget_exempt: POST /wake/check', () => {
-  const body = { role: 'afk', host: 'hstb', thread_id: AFK_THREAD, directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20, takeable: 3 }
+  const body = { role: 'afk', host: 'wsl2', thread_id: AFK_THREAD, directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20, takeable: 3 }
 
   it('wakes at no_new_slots for a takeable exempt issue, and stays quiet without one', async () => {
     const { afk, tick, post, clock } = await ladderWorld()

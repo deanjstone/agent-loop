@@ -8,8 +8,8 @@ import { AFK_THREAD, AQUILA_THREAD, MINUTE, text, world } from './helpers.js'
 // for the worker), and a non-holder is refused and leaves a lease_conflict event.
 
 const ISSUE = 'deanjstone/argus#701'
-const HOME_ISSUE = 'deanjstone/exhosta#293'
-const STANDBY = 'thread-afk-exhosta'
+const HOME_ISSUE = 'deanjstone/homelab#293'
+const STANDBY = 'thread-afk-homelab'
 const STRAY = 'thread-stray'
 const tick = (thread_id: string) => ({ thread_id, directives_version: 'v1', needs_owner: [] as string[] })
 
@@ -18,7 +18,7 @@ type Caller = Awaited<ReturnType<ReturnType<typeof world>['as']>>
 const slotsOf = async (caller: Caller) =>
   ((await caller.ok('slot_list')).slots as { issue: string; state: string; thread_id: string }[]).map(({ issue, state }) => [issue, state])
 
-/** The HSTB primary stalls, the exhosta standby takes the lease, then the primary reclaims it: the standby is a non-holder. */
+/** The WSL2 primary stalls, the homelab standby takes the lease, then the primary reclaims it: the standby is a non-holder. */
 async function standbyAfterReclaim(clockAdvance: (ms: number) => void, afk: Caller) {
   await afk.ok('status_tick', tick(AFK_THREAD))
   clockAdvance(70 * MINUTE)
@@ -111,10 +111,10 @@ describe('the standby drain on its own host', () => {
   async function drainWorld() {
     const ctx = world()
     const afk = await ctx.as('afk')
-    await afk.ok('slot_start', { issue: ISSUE, thread_id: 'worker-wsl', host: 'hstb', caller_thread_id: AFK_THREAD })
-    await afk.ok('slot_start', { issue: HOME_ISSUE, thread_id: 'worker-home', host: 'exhosta', caller_thread_id: AFK_THREAD })
-    await afk.ok('slot_start', { issue: 'deanjstone/exhosta#294', thread_id: 'worker-home-2', host: 'exhosta', caller_thread_id: AFK_THREAD })
-    await afk.ok('slot_start', { issue: 'deanjstone/exhosta#295', thread_id: 'worker-home-3', host: 'exhosta', caller_thread_id: AFK_THREAD })
+    await afk.ok('slot_start', { issue: ISSUE, thread_id: 'worker-wsl', host: 'wsl2', caller_thread_id: AFK_THREAD })
+    await afk.ok('slot_start', { issue: HOME_ISSUE, thread_id: 'worker-home', host: 'homelab', caller_thread_id: AFK_THREAD })
+    await afk.ok('slot_start', { issue: 'deanjstone/homelab#294', thread_id: 'worker-home-2', host: 'homelab', caller_thread_id: AFK_THREAD })
+    await afk.ok('slot_start', { issue: 'deanjstone/homelab#295', thread_id: 'worker-home-3', host: 'homelab', caller_thread_id: AFK_THREAD })
     await standbyAfterReclaim(ctx.clock.advance, afk)
     await afk.ok('lease_reclaim', { role: 'afk', to_thread_id: AFK_THREAD, from_thread_id: STANDBY })
     return { ...ctx, afk }
@@ -122,11 +122,11 @@ describe('the standby drain on its own host', () => {
 
   it('lets the standby close, park and free its own host\'s slots without the lease', async () => {
     const { afk } = await drainWorld()
-    const drain = { caller_thread_id: STANDBY, host: 'exhosta' }
+    const drain = { caller_thread_id: STANDBY, host: 'homelab' }
 
     await afk.ok('slot_park', { issue: HOME_ISSUE, note: 'needs:owner', ...drain })
-    await afk.ok('slot_free', { issue: 'deanjstone/exhosta#294', reason: 'standby stood down', ...drain })
-    await afk.ok('slot_close', { issue: 'deanjstone/exhosta#295', verified: 'Verified: merged', ...drain })
+    await afk.ok('slot_free', { issue: 'deanjstone/homelab#294', reason: 'standby stood down', ...drain })
+    await afk.ok('slot_close', { issue: 'deanjstone/homelab#295', verified: 'Verified: merged', ...drain })
     expect(await slotsOf(afk)).toEqual([
       [ISSUE, 'running'],
       [HOME_ISSUE, 'parked'],
@@ -135,7 +135,7 @@ describe('the standby drain on its own host', () => {
 
   it('never lets the standby start a slot', async () => {
     const { afk } = await drainWorld()
-    const result = await afk.call('slot_start', { issue: 'deanjstone/exhosta#400', thread_id: 'worker-x', host: 'exhosta', caller_thread_id: STANDBY })
+    const result = await afk.call('slot_start', { issue: 'deanjstone/homelab#400', thread_id: 'worker-x', host: 'homelab', caller_thread_id: STANDBY })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(AFK_THREAD)
   })
@@ -143,7 +143,7 @@ describe('the standby drain on its own host', () => {
   it('refuses a drain of the other host\'s slot, and a drain that names no host', async () => {
     const { afk } = await drainWorld()
 
-    const otherHost = await afk.call('slot_close', { issue: ISSUE, verified: 'Verified: merged', caller_thread_id: STANDBY, host: 'exhosta' })
+    const otherHost = await afk.call('slot_close', { issue: ISSUE, verified: 'Verified: merged', caller_thread_id: STANDBY, host: 'homelab' })
     expect(otherHost.isError).toBe(true)
     expect(text(otherHost)).toContain(AFK_THREAD)
 
@@ -154,13 +154,13 @@ describe('the standby drain on its own host', () => {
     expect(await slotsOf(afk)).toContainEqual([HOME_ISSUE, 'running'])
   })
 
-  it('does not extend the drain to the HSTB primary while the standby holds the lease: that is the 26 Oct breach', async () => {
+  it('does not extend the drain to the WSL2 primary while the standby holds the lease: that is the 26 Oct breach', async () => {
     const { as, clock } = world()
     const afk = await as('afk')
-    await afk.ok('slot_start', { issue: ISSUE, thread_id: 'worker-wsl', host: 'hstb', caller_thread_id: AFK_THREAD })
+    await afk.ok('slot_start', { issue: ISSUE, thread_id: 'worker-wsl', host: 'wsl2', caller_thread_id: AFK_THREAD })
     await standbyAfterReclaim(clock.advance, afk)
 
-    const result = await afk.call('slot_close', { issue: ISSUE, verified: 'Verified: merged', caller_thread_id: AFK_THREAD, host: 'hstb' })
+    const result = await afk.call('slot_close', { issue: ISSUE, verified: 'Verified: merged', caller_thread_id: AFK_THREAD, host: 'wsl2' })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(STANDBY)
     expect(await slotsOf(afk)).toEqual([[ISSUE, 'running']])

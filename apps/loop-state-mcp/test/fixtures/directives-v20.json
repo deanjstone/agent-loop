@@ -3,8 +3,8 @@
   "cadence_minutes": 30,
   "max_slots": 2,
   "host_caps": {
-    "exhosta": 1,
-    "hstb": 2
+    "homelab": 1,
+    "wsl2": 2
   },
   "reserve_percent": 5,
   "max_memory_pressure": 20,
@@ -25,7 +25,7 @@
   ],
   "order_groups": [
     "bug",
-    "exhosta",
+    "homelab",
     "map_child",
     "rest"
   ],

@@ -31,7 +31,7 @@ describe('schema migrations', { timeout: MIGRATION_TEST_TIMEOUT_MS }, () => {
     for (const step of MIGRATIONS.slice(0, 4)) v4.exec(step as string)
     v4.exec('PRAGMA user_version = 4')
     const tickedAt = Date.parse('2026-10-17T23:45:00Z')
-    v4.prepare("INSERT INTO slots (issue, thread_id, state, host, started_at, updated_at) VALUES ('deanjstone/argus#701', 'worker-1', 'running', 'exhosta', 1, 1)").run()
+    v4.prepare("INSERT INTO slots (issue, thread_id, state, host, started_at, updated_at) VALUES ('deanjstone/argus#701', 'worker-1', 'running', 'homelab', 1, 1)").run()
     v4.prepare("INSERT INTO leases (role, thread_id, moved_at, primary_thread_id) VALUES ('afk', ?, 1, ?)").run(AFK_THREAD, AFK_THREAD)
     v4.prepare("INSERT INTO events (at, kind, role, issue, thread_id, detail, scope) VALUES (1, 'slot_started', 'afk', 'deanjstone/argus#701', 'worker-1', '{}', 'loop')").run()
     v4.prepare(
@@ -42,7 +42,7 @@ describe('schema migrations', { timeout: MIGRATION_TEST_TIMEOUT_MS }, () => {
 
     const { as } = world({ path, leases: {} })
     const afk = await as('afk')
-    expect((await afk.ok('slot_list')).slots).toEqual([expect.objectContaining({ issue: 'deanjstone/argus#701', state: 'running', host: 'exhosta' })])
+    expect((await afk.ok('slot_list')).slots).toEqual([expect.objectContaining({ issue: 'deanjstone/argus#701', state: 'running', host: 'homelab' })])
     expect((await afk.ok('lease_read')).leases.afk).toMatchObject({ thread_id: AFK_THREAD, primary_thread_id: AFK_THREAD })
     const status = await afk.ok('status_read')
     expect(status).toMatchObject({
@@ -73,8 +73,8 @@ describe('schema migrations', { timeout: MIGRATION_TEST_TIMEOUT_MS }, () => {
     const aquila = await as('direction')
     expect((await aquila.ok('lease_read')).leases.afk).toMatchObject({ thread_id: AFK_THREAD, primary_thread_id: AFK_THREAD, primary_host: null })
     await aquila.ok('lease_release', { role: 'afk', from_thread_id: AFK_THREAD, old_schedule_task_deleted: true })
-    await aquila.ok('lease_move', { role: 'afk', to_thread_id: AFK_THREAD, host: 'hstb' })
-    expect((await aquila.ok('lease_read')).leases.afk.primary_host).toBe('hstb')
+    await aquila.ok('lease_move', { role: 'afk', to_thread_id: AFK_THREAD, host: 'wsl2' })
+    expect((await aquila.ok('lease_read')).leases.afk.primary_host).toBe('wsl2')
   })
 
   it('drops the claim table the retired push tool wrote', async () => {

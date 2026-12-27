@@ -217,14 +217,14 @@ describe('the budget rung and the host caps still apply on top', () => {
 
   it('bounds each host by its own cap: three in all, but never more than the host cap on one host', async () => {
     const w = await bonusWorld()
-    await w.afk.ok('status_tick', w.tick(-10, { total_cap: 2, host_caps: { hstb: 2, exhosta: 1 } }))
-    expect((await w.afk.call('slot_start', { issue: issue(1), thread_id: 'w1', host: 'hstb' })).isError).toBeFalsy()
-    expect((await w.afk.call('slot_start', { issue: issue(2), thread_id: 'w2', host: 'hstb' })).isError).toBeFalsy()
-    const third = await w.afk.call('slot_start', { issue: issue(3), thread_id: 'w3', host: 'hstb' })
+    await w.afk.ok('status_tick', w.tick(-10, { total_cap: 2, host_caps: { wsl2: 2, homelab: 1 } }))
+    expect((await w.afk.call('slot_start', { issue: issue(1), thread_id: 'w1', host: 'wsl2' })).isError).toBeFalsy()
+    expect((await w.afk.call('slot_start', { issue: issue(2), thread_id: 'w2', host: 'wsl2' })).isError).toBeFalsy()
+    const third = await w.afk.call('slot_start', { issue: issue(3), thread_id: 'w3', host: 'wsl2' })
     expect(third.isError).toBe(true)
-    expect(text(third)).toMatch(/hstb slot cap 2 is reached/)
-    expect((await w.afk.call('slot_start', { issue: issue(3), thread_id: 'w3', host: 'exhosta' })).isError).toBeFalsy()
-    expect((await w.afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'exhosta' })).isError).toBe(true)
+    expect(text(third)).toMatch(/wsl2 slot cap 2 is reached/)
+    expect((await w.afk.call('slot_start', { issue: issue(3), thread_id: 'w3', host: 'homelab' })).isError).toBeFalsy()
+    expect((await w.afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'homelab' })).isError).toBe(true)
   })
 
   it('is bounded by a lift_budget_rung override: the override sets the cap at no_opus', async () => {
@@ -318,7 +318,7 @@ describe('status_read shows which cap applied, and why', () => {
 describe('POST /wake/check counts the bonus room', () => {
   const check = (extra: Record<string, unknown> = {}) => ({
     role: 'afk',
-    host: 'hstb',
+    host: 'wsl2',
     thread_id: AFK_THREAD,
     directives_version: 'v1',
     needs_owner: [] as string[],

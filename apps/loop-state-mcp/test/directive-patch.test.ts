@@ -4,7 +4,7 @@ import { applyDirectivesPatch, diffDirectives } from '../src/directive-patch.js'
 
 // argus#75: the pure half of directives_set's patch mode.
 
-const CURRENT = { max_slots: 2, trunk_repos: ['a/one', 'a/two'], host_gates: { hstb: { max_load: 4 } }, overrides: [{ key: 'max_slots', value: 1 }] }
+const CURRENT = { max_slots: 2, trunk_repos: ['a/one', 'a/two'], host_gates: { wsl2: { max_load: 4 } }, overrides: [{ key: 'max_slots', value: 1 }] }
 
 const problemsOf = (patch: unknown) => {
   const result = applyDirectivesPatch(CURRENT, patch)
@@ -25,7 +25,7 @@ describe('applyDirectivesPatch', () => {
   })
 
   it('replaces a whole mapping with set', () => {
-    expect(recordOf({ set: { host_gates: { exhosta: { max_load: 2 } } } }).host_gates).toEqual({ exhosta: { max_load: 2 } })
+    expect(recordOf({ set: { host_gates: { homelab: { max_load: 2 } } } }).host_gates).toEqual({ homelab: { max_load: 2 } })
   })
 
   it('appends added entries in the order given and skips one already listed', () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys the loop-state MCP on the host it runs on (the exhosta): writes
+# Deploys the loop-state MCP on the host it runs on (the homelab): writes
 # ~/.config/argus/loop-state-mcp.env from Bitwarden Secrets Manager (chmod 600; the old
 # apps/loop-state-mcp/.env is deprecated, example_conf#1267), builds, and restarts the systemd user unit.
 #
@@ -123,7 +123,7 @@ if $INSTALL; then
   ok "$UNIT linked and enabled"
 fi
 if systemctl --user cat "$UNIT" &>/dev/null; then
-  # Re-read the unit file first: a restart alone runs the old definition after a change to it (exhosta#424).
+  # Re-read the unit file first: a restart alone runs the old definition after a change to it (homelab#424).
   systemctl --user daemon-reload
   systemctl --user restart "$UNIT"
   started=$SECONDS

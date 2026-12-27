@@ -9,7 +9,7 @@ import { AQUILA_THREAD, AFK_THREAD, MINUTE, PROMOTION_TOKEN, TOKENS, world } fro
  * that follows acknowledges it. The hub can ask for nothing else, and the wake never decides what starts.
  */
 const ISSUE = 'deanjstone/argus#1189'
-const OTHER = 'deanjstone/exhosta#42'
+const OTHER = 'deanjstone/homelab#42'
 const HOUR = 60 * MINUTE
 
 const request = (extra: Record<string, unknown> = {}) => ({ issue: ISSUE, ...extra })
@@ -18,7 +18,7 @@ const modelTick = (thread_id: string) => ({ thread_id, directives_version: 'v1',
 
 const wakeBody = (role: 'afk' | 'direction', thread_id: string) => ({
   role,
-  host: 'hstb',
+  host: 'wsl2',
   thread_id,
   directives_version: 'v1',
   needs_owner: [] as string[],

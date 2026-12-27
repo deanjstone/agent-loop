@@ -5,7 +5,7 @@ export class ArgusContext {
   private vaultPath: string;
   private memoryCache: Map<string, string>;
 
-  constructor(vaultPath: string = '/mnt/c/Users/example/Obsidian/EXAMPLE_VAULT') {
+  constructor(vaultPath: string = process.env['ARGUS_VAULT_ROOT'] ?? '/mnt/c/Users/example/Obsidian/EXAMPLE_VAULT') {
     this.vaultPath = resolve(vaultPath);
     this.memoryCache = new Map();
   }

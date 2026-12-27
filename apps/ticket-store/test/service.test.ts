@@ -1,5 +1,5 @@
 import { mkdtemp, rm } from 'node:fs/promises'
-import { createServer, type Server } from 'node:http'
+import { createServer, request, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -37,6 +37,20 @@ afterEach(async () => {
 })
 
 describe('index service', () => {
+  it('refuses a request that names another host, so a rebound DNS name reads nothing', async () => {
+    await listen(createRankHandler(dbPath))
+    const port = Number(new URL(base).port)
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: '/rank', headers: { host: 'attacker.example' } }, (res) => {
+        res.resume()
+        resolve(res.statusCode ?? 0)
+      })
+      req.on('error', reject)
+      req.end()
+    })
+    expect(status).toBe(403)
+  })
+
   it('reports the index missing until it is rebuilt', async () => {
     await listen(createRankHandler(dbPath))
     const response = await fetch(`${base}/health`)

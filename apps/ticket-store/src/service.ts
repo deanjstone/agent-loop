@@ -13,8 +13,17 @@ const sendJson = (response: ServerResponse, status: number, body: unknown): void
  * the pick order with each ticket's breakdown. Filing never goes through here, so it
  * keeps working when this service is down: filing writes the files directly.
  */
-export const createRankHandler = (dbPath: string) => {
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+
+export const createRankHandler = (dbPath: string, allowedHosts: string[] = []) => {
+  const hosts = [...LOOPBACK_HOSTS, ...allowedHosts.map((host) => host.toLowerCase())]
   return (request: IncomingMessage, response: ServerResponse): void => {
+    // The service has no sign-in: a rebound DNS name arrives with its own Host header, so refuse any other name.
+    const host = request.headers.host?.toLowerCase().replace(/:\d+$/, '')
+    if (host !== undefined && !hosts.includes(host)) {
+      sendJson(response, 403, { error: 'host not allowed' })
+      return
+    }
     if (request.method !== 'GET') {
       sendJson(response, 405, { error: 'method not allowed' })
       return
@@ -41,7 +50,7 @@ export const createRankHandler = (dbPath: string) => {
 }
 
 export const startService = (options: { dbPath: string; host: string; port: number }): Server => {
-  const server = createServer(createRankHandler(options.dbPath))
+  const server = createServer(createRankHandler(options.dbPath, [options.host]))
   server.listen(options.port, options.host)
   return server
 }

@@ -10,10 +10,12 @@
 #                                            the deploy preflight (example_conf#1493): report, for
 #                                            each key in .env.example, whether this host resolves it
 #
-# Order for <KEY>: the environment variable <KEY>, else the file ~/.argus/private/<KEY>
-# (what --sync writes, and what the hooks read: no hook calls BWS), else the BWS secret named
-# <KEY> (needs BWS_ACCESS_TOKEN, or the token file ~/.bws_token). Prints the value and a
-# newline, nothing else. Exits 1 and names the key, never a value, when nothing supplies it.
+# Order for <KEY>: the environment variable <KEY>, else the line <KEY>=<value> in the one settings
+# file (AGENT_LOOP_SETTINGS, default ~/.config/agent-loop/settings.env, outside the repo; the
+# placeholder is settings.example.env), else the file ~/.argus/private/<KEY> (what --sync writes,
+# and what the hooks read: no hook calls BWS), else the BWS secret named <KEY> (needs
+# BWS_ACCESS_TOKEN, or the token file ~/.bws_token). Prints the value and a newline, nothing else.
+# Exits 1 and names the key and the settings file, never a value, when nothing supplies it.
 # --sync prints only key names and counts; a key BWS lacks is a warning and exit 1, after the
 # rest were written. --dry-run with --sync writes nothing.
 #
@@ -163,6 +165,14 @@ if [ -n "${!key:-}" ]; then
   printf '%s\n' "${!key}"
   exit 0
 fi
+settings_file="${AGENT_LOOP_SETTINGS:-${HOME:-/nonexistent}/.config/agent-loop/settings.env}"
+if [ -r "$settings_file" ]; then
+  settings_value=$(sed -nE "s/^${key}=[\"']?([^\"']*)[\"']?[[:space:]]*$/\1/p;T;q" "$settings_file")
+  if [ -n "$settings_value" ]; then
+    printf '%s\n' "$settings_value"
+    exit 0
+  fi
+fi
 file="${HOME:-/nonexistent}/$dir_name/$key"
 if [ -s "$file" ]; then
   head -n1 "$file"
@@ -175,5 +185,5 @@ if load_bws; then
     exit 0
   fi
 fi
-echo "private-value: $key is not set, has no file in ~/$dir_name and Secrets Manager has no secret named $key (see .env.example)" >&2
+echo "private-value: $key is not set: add it as $key=<value> to $settings_file (copy settings.example.env), or set it in the environment, ~/$dir_name/$key, or Secrets Manager as a secret named $key" >&2
 exit 1

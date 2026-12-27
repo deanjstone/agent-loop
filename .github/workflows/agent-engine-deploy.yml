@@ -91,10 +91,12 @@ jobs:
       # The effect, not deploy.sh's word for it: it only warns when the unit is not installed,
       # so require the unit to have been restarted after this job began, and the engine to answer.
       - name: Read health back after the restart
+        env:
+          ARGUS_PORT: "3747"
         run: |
           healthy=false
           for _ in $(seq 1 60); do
-            if curl -fsS "http://127.0.0.1:${ARGUS_PORT:-3747}/health" > /dev/null 2>&1; then healthy=true; break; fi
+            if curl -fsS "http://127.0.0.1:${ARGUS_PORT}/health" > /dev/null 2>&1; then healthy=true; break; fi
             sleep 1
           done
           "$healthy" || { echo "::error::agent-engine does not answer /health after the restart"; exit 1; }

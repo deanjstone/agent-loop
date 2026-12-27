@@ -33,6 +33,7 @@ RESEARCH_LABEL = "wayfinder:research"
 NEEDS_OWNER_LABEL = "needs:owner"
 FLAGGED_VERDICTS = ("adopt", "adapt")
 GH_TIMEOUT_SECONDS = 15
+TRUSTED_AUTHORS_FILE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "trusted-issue-authors.json")
 EXIT_HOLDS = 0
 EXIT_FLAGGED = 1
 EXIT_UNREADABLE = 2
@@ -58,20 +59,45 @@ def first_line(body):
     return next((line for line in (body or "").splitlines() if line.strip()), "")
 
 
-def latest_verdict(comments):
-    """(created time, verdict) of the newest comment that carries a verdict line, or None."""
+def trusted_logins(path=TRUSTED_AUTHORS_FILE):
+    """The lower-cased logins in the trusted-authors file. Raises ReadError when the file cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise ReadError(f"cannot read trusted authors {path}: {error}")
+    logins = data.get("trusted_authors") if isinstance(data, dict) else None
+    if not isinstance(logins, list) or not all(isinstance(login, str) for login in logins):
+        raise ReadError(f"{path} has no trusted_authors list of strings")
+    return {login.lower() for login in logins}
+
+
+def is_trusted(comment, logins):
+    """True when the comment's author is a trusted login. A deleted author has no login and is not trusted."""
+    author = (comment.get("author") or {}).get("login") if isinstance(comment.get("author"), dict) else None
+    return isinstance(author, str) and author.lower() in logins
+
+
+def latest_verdict(comments, logins):
+    """(created time, verdict) of the newest trusted comment that carries a verdict line, or None.
+
+    An untrusted commenter's verdict line is not read: anyone can post one on a public issue.
+    """
     found = []
     for comment in comments:
+        if not is_trusted(comment, logins):
+            continue
         verdict = verdict_in(comment.get("body"))
         if verdict:
             found.append((parse_time(comment["createdAt"]), verdict))
     return max(found) if found else None
 
 
-def owner_answered_after(comments, moment):
-    """True when an `owner answered:` record was posted after `moment`."""
+def owner_answered_after(comments, moment, logins):
+    """True when a trusted `owner answered:` record was posted after `moment`."""
     return any(
-        OWNER_RECORD.search(first_line(comment.get("body")))
+        is_trusted(comment, logins)
+        and OWNER_RECORD.search(first_line(comment.get("body")))
         and parse_time(comment["createdAt"]) > moment
         for comment in comments
     )
@@ -99,7 +125,8 @@ def judge(ref, issue):
     if RESEARCH_LABEL not in labels:
         return EXIT_HOLDS, f"{ref}: not a research issue (no {RESEARCH_LABEL}); nothing to gate"
     comments = issue.get("comments", [])
-    latest = latest_verdict(comments)
+    logins = trusted_logins()
+    latest = latest_verdict(comments, logins)
     if latest is None:
         return EXIT_HOLDS, f"{ref}: no verdict comment; nothing to gate"
     created, verdict = latest
@@ -107,7 +134,7 @@ def judge(ref, issue):
         return EXIT_HOLDS, f"{ref}: latest verdict is {verdict}; not gated"
     if NEEDS_OWNER_LABEL in labels:
         return EXIT_HOLDS, f"{ref}: {verdict} verdict has {NEEDS_OWNER_LABEL}"
-    if owner_answered_after(comments, created):
+    if owner_answered_after(comments, created, logins):
         return EXIT_HOLDS, f"{ref}: {verdict} verdict was answered by the owner after it ({created.isoformat()})"
     return EXIT_FLAGGED, (
         f"research-verdict-gate: {ref} has an {verdict} verdict ({created.isoformat()}) with no "
@@ -129,10 +156,10 @@ def main(argv):
     ref = argv[1]
     try:
         issue = fetch_issue(ref, number, repo)
+        code, line = judge(ref, issue)
     except ReadError as error:
         print(f"research-verdict-gate: {error}", file=sys.stderr)
         return EXIT_UNREADABLE
-    code, line = judge(ref, issue)
     print(line)
     return code
 

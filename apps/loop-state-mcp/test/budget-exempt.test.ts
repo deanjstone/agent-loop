@@ -82,19 +82,19 @@ describe('budget_exempt_repos', () => {
 
   it('ignores exempt slots when a host cap is checked', async () => {
     const { afk, tick } = await ladderWorld()
-    await afk.ok('status_tick', tick(0, { total_cap: 3, host_caps: { hstb: 1, exhosta: 2 }, budget_exempt_repos: [trial] }))
-    await afk.ok('slot_start', { issue: issue(trial, 1), thread_id: 'w1', host: 'hstb' })
-    expect((await afk.call('slot_start', { issue: issue(other, 2), thread_id: 'w2', host: 'hstb' })).isError).toBeFalsy()
-    const refused = await afk.call('slot_start', { issue: issue(other, 3), thread_id: 'w3', host: 'hstb' })
+    await afk.ok('status_tick', tick(0, { total_cap: 3, host_caps: { wsl2: 1, homelab: 2 }, budget_exempt_repos: [trial] }))
+    await afk.ok('slot_start', { issue: issue(trial, 1), thread_id: 'w1', host: 'wsl2' })
+    expect((await afk.call('slot_start', { issue: issue(other, 2), thread_id: 'w2', host: 'wsl2' })).isError).toBeFalsy()
+    const refused = await afk.call('slot_start', { issue: issue(other, 3), thread_id: 'w3', host: 'wsl2' })
     expect(refused.isError).toBe(true)
-    expect(refused.content[0]?.text).toMatch(/hstb slot cap 1 is reached \(1 running there\)/)
+    expect(refused.content[0]?.text).toMatch(/wsl2 slot cap 1 is reached \(1 running there\)/)
   })
 
   it('does not hold an exempt start to a host cap', async () => {
     const { afk, tick } = await ladderWorld()
-    await afk.ok('status_tick', tick(0, { total_cap: 3, host_caps: { hstb: 1, exhosta: 2 }, budget_exempt_repos: [trial] }))
-    await afk.ok('slot_start', { issue: issue(other, 1), thread_id: 'w1', host: 'hstb' })
-    expect((await afk.call('slot_start', { issue: issue(trial, 2), thread_id: 'w2', host: 'hstb' })).isError).toBeFalsy()
+    await afk.ok('status_tick', tick(0, { total_cap: 3, host_caps: { wsl2: 1, homelab: 2 }, budget_exempt_repos: [trial] }))
+    await afk.ok('slot_start', { issue: issue(other, 1), thread_id: 'w1', host: 'wsl2' })
+    expect((await afk.call('slot_start', { issue: issue(trial, 2), thread_id: 'w2', host: 'wsl2' })).isError).toBeFalsy()
   })
 
   it('refuses a repo that is not listed once a non-exempt slot fills the cap', async () => {
@@ -164,7 +164,7 @@ describe('budget_exempt_repos', () => {
 })
 
 describe('budget_exempt_repos: POST /wake/check', () => {
-  const body = { role: 'afk', host: 'hstb', thread_id: AFK_THREAD, directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20, takeable: 3 }
+  const body = { role: 'afk', host: 'wsl2', thread_id: AFK_THREAD, directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20, takeable: 3 }
 
   it('wakes for a free slot at a full cap only while the running repo is exempt', async () => {
     const { afk, tick, post, clock } = await ladderWorld()
@@ -199,9 +199,9 @@ describe('budget_exempt_repos: POST /wake/check', () => {
 
   it('ignores exempt slots when it checks the host caps', async () => {
     const { afk, tick, post, clock } = await ladderWorld()
-    const extra = { total_cap: 3, host_caps: { hstb: 1, exhosta: 0 }, budget_exempt_repos: [trial] }
+    const extra = { total_cap: 3, host_caps: { wsl2: 1, homelab: 0 }, budget_exempt_repos: [trial] }
     await afk.ok('status_tick', tick(0, extra))
-    await afk.ok('slot_start', { issue: issue(trial, 1), thread_id: 'w1', host: 'hstb' })
+    await afk.ok('slot_start', { issue: issue(trial, 1), thread_id: 'w1', host: 'wsl2' })
     await afk.ok('status_tick', tick(0, extra))
     clock.advance(5 * MINUTE)
     expect((await post('/wake/check', body, TOKENS.afk)).body).toMatchObject({ wake: true, reason: 'free_slot' })

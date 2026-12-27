@@ -34,7 +34,7 @@ export const DEFAULT_GRACE_MS = 5 * 60_000
 /** A thread woken by POST /wake/check must answer with a model tick within this, or it is stalled (argus#831). */
 export const WAKE_ACK_MS = 10 * 60_000
 /**
- * argus#228 (owner decision 2): the exhosta chat may be registered by the failover script once
+ * argus#228 (owner decision 2): the homelab chat may be registered by the failover script once
  * the direction lease holder has been silent (no tick, no work) for this long.
  */
 export const FAILOVER_REGISTER_SILENCE_MS = 20 * 60_000
@@ -158,14 +158,14 @@ export interface StoreOptions {
   /**
    * argus#228 item 3: refuse lease_failover unless a live `allow_lease_failover` override is on
    * the directives record. Off by default; turned on at the cutover that replaces lease failover
-   * with exhosta chat registration, so it never strands the loop before that exists.
+   * with homelab chat registration, so it never strands the loop before that exists.
    */
   requireFailoverOverride?: boolean
   /** Where the missing-header notice goes. Default console.warn. */
   warn?: (message: string) => void
 }
 
-/** The prefix of the `errors` entry in which the afk holder hands a exhosta slot to the standby's drain (argus#57). */
+/** The prefix of the `errors` entry in which the afk holder hands a homelab slot to the standby's drain (argus#57). */
 const DRAIN_LEFT_MARKER = 'drain-left:'
 
 /** Whether `text` names `issue` (both lower case) as a whole token, so `owner/repo#1` is not found in `owner/repo#10`. */
@@ -424,7 +424,7 @@ export interface Lease {
 }
 
 /** Where a slot's worker thread runs: each host's T3 lists only its own threads. */
-export const HOSTS = ['hstb', 'exhosta'] as const
+export const HOSTS = ['wsl2', 'homelab'] as const
 export type Host = (typeof HOSTS)[number]
 
 export interface LeaseHandoverInput {
@@ -487,7 +487,7 @@ export interface AwayNote {
   issue: string | null
 }
 
-/** One line of the relay queue (argus#228): what the exhosta chat left for the HSTB tick. */
+/** One line of the relay queue (argus#228): what the homelab chat left for the WSL2 tick. */
 export interface RelayEntry {
   id: number
   at: string
@@ -593,12 +593,12 @@ export const MIGRATIONS = [
     closed_at INTEGER
   );
   `,
-  // example_conf#770: exhosta standbys. A lease remembers its primary so a failover can hand
+  // example_conf#770: homelab standbys. A lease remembers its primary so a failover can hand
   // it back, and a slot records which host's T3 runs its worker.
   `
   ALTER TABLE leases ADD COLUMN primary_thread_id TEXT;
   UPDATE leases SET primary_thread_id = thread_id;
-  ALTER TABLE slots ADD COLUMN host TEXT NOT NULL DEFAULT 'hstb' CHECK (host IN ('hstb', 'exhosta'));
+  ALTER TABLE slots ADD COLUMN host TEXT NOT NULL DEFAULT 'wsl2' CHECK (host IN ('wsl2', 'homelab'));
   `,
   // argus#831: server-decided ticks. Every tick until now was the model's own.
   `
@@ -657,7 +657,7 @@ export const MIGRATIONS = [
   `,
   // argus#1046: a lease remembers its primary's host, so a new thread on that host can reclaim it.
   `
-  ALTER TABLE leases ADD COLUMN primary_host TEXT CHECK (primary_host IN ('hstb', 'exhosta'));
+  ALTER TABLE leases ADD COLUMN primary_host TEXT CHECK (primary_host IN ('wsl2', 'homelab'));
   `,
   // argus#1067: the AFK directives as an owner-set record. One row per version, never edited or deleted.
   `
@@ -699,7 +699,7 @@ export const MIGRATIONS = [
     report_note       TEXT,
     report_pr         TEXT,
     reported_at       INTEGER,
-    host              TEXT NOT NULL DEFAULT 'hstb' CHECK (host IN ('hstb', 'exhosta')),
+    host              TEXT NOT NULL DEFAULT 'wsl2' CHECK (host IN ('wsl2', 'homelab')),
     pending_approvals INTEGER NOT NULL DEFAULT 0 CHECK (pending_approvals >= 0),
     budget_exempt     INTEGER NOT NULL DEFAULT 0 CHECK (budget_exempt IN (0, 1)),
     ci_ref            TEXT
@@ -723,7 +723,7 @@ export const MIGRATIONS = [
   // leave it alone.
   `
   CREATE TABLE owner_threads (
-    host      TEXT PRIMARY KEY CHECK (host IN ('hstb', 'exhosta')),
+    host      TEXT PRIMARY KEY CHECK (host IN ('wsl2', 'homelab')),
     thread_id TEXT NOT NULL,
     set_at    INTEGER NOT NULL
   );
@@ -786,7 +786,7 @@ export const MIGRATIONS = [
     report_note       TEXT,
     report_pr         TEXT,
     reported_at       INTEGER,
-    host              TEXT NOT NULL DEFAULT 'hstb' CHECK (host IN ('hstb', 'exhosta')),
+    host              TEXT NOT NULL DEFAULT 'wsl2' CHECK (host IN ('wsl2', 'homelab')),
     pending_approvals INTEGER NOT NULL DEFAULT 0 CHECK (pending_approvals >= 0),
     budget_exempt     INTEGER NOT NULL DEFAULT 0 CHECK (budget_exempt IN (0, 1)),
     ci_ref            TEXT,
@@ -805,7 +805,7 @@ export const MIGRATIONS = [
   `
   ALTER TABLE provider_readings ADD COLUMN probe_recorded_at INTEGER;
   `,
-  // argus#228: the relay queue. The exhosta owner chat appends while HSTB is away; the HSTB tick reads
+  // argus#228: the relay queue. The homelab owner chat appends while WSL2 is away; the WSL2 tick reads
   // and drains on return. Drained rows stay (with who drained them) until a later cleanup; reads skip them.
   `
   CREATE TABLE relay_queue (
@@ -2408,14 +2408,14 @@ export function openStore(options: StoreOptions) {
   /** What a standby may fail over: stalled, and not starting a tick run (argus#114). */
   const holderFailable = (of: TickingRole, lease: Row) => holderStalled(of, lease) && holderTickStarted(of, lease) === null
   /**
-   * A running exhosta slot the lease holder's last tick says it could not drain: an `errors` entry that starts with
-   * `drain-left:` (any case) and names the slot's issue, e.g. `drain-left: deanjstone/argus#9 exhosta not reachable`
+   * A running homelab slot the lease holder's last tick says it could not drain: an `errors` entry that starts with
+   * `drain-left:` (any case) and names the slot's issue, e.g. `drain-left: deanjstone/argus#9 homelab not reachable`
    * (the charter's hand-off to the standby's drain). Nothing looser counts: a routine line that merely mentions
-   * exhosta or a exhosta URL must not wake the standby for an empty turn (argus#57). False with no running exhosta
+   * homelab or a homelab URL must not wake the standby for an empty turn (argus#57). False with no running homelab
    * slot, or when the tick is not the holder's.
    */
-  const holderLeftexhostaSlots = (of: TickingRole, lease: Row): boolean => {
-    const issues = (selectRunningHostIssues.all('exhosta') as Row[]).map((row) => String(row.issue).toLowerCase())
+  const holderLefthomelabSlots = (of: TickingRole, lease: Row): boolean => {
+    const issues = (selectRunningHostIssues.all('homelab') as Row[]).map((row) => String(row.issue).toLowerCase())
     if (issues.length === 0) return false
     const status = selectStatus.get(of) as Row | undefined
     if (!status || String(status.thread_id) !== String(lease.thread_id)) return false
@@ -2620,7 +2620,7 @@ export function openStore(options: StoreOptions) {
 
   /** Slots holding a place per host, 0 for a host with none: the capped ones, or every one with `countExempt`. */
   function placedByHost(exemptions: Exemptions, countExempt = false): Record<Host, number> {
-    const counts: Record<Host, number> = { hstb: 0, exhosta: 0 }
+    const counts: Record<Host, number> = { wsl2: 0, homelab: 0 }
     for (const slot of placedSlots(exemptions)) {
       if (!countExempt && !slot.standing.capped) continue
       if (slot.host in counts) counts[slot.host as Host] += 1
@@ -2651,9 +2651,9 @@ export function openStore(options: StoreOptions) {
 
   /**
    * Whether the waking thread could start another non-exempt slot somewhere: room under the total cap and under
-   * the `host_caps` entry of a host it may start on. example_conf#1366: a exhosta thread starts slots only on its
-   * own host, so room on the other host is no reason to wake it. argus#58: the hstb `afk` holder also fills free
-   * exhosta slots through the linked environment (charter, "Starting slots" under Cross-env control), so room on
+   * the `host_caps` entry of a host it may start on. example_conf#1366: a homelab thread starts slots only on its
+   * own host, so room on the other host is no reason to wake it. argus#58: the wsl2 `afk` holder also fills free
+   * homelab slots through the linked environment (charter, "Starting slots" under Cross-env control), so room on
    * any host wakes it. Only the lease holder reaches here: a standby returns earlier, and is never woken for a slot.
    */
   function slotRoom(status: Row, weekly: Weekly | null, host: Host, budgetRung: BudgetRung | null = weekly?.rung ?? null): boolean {
@@ -2662,10 +2662,10 @@ export function openStore(options: StoreOptions) {
     // The poll does not know which repo the takeable work is in: while any repo is exempt, count room against the uncut total.
     const cap = exemptions.repos.length > 0 ? bonusCapOf(totalCap, weekly) : effectiveCapOf(totalCap, weekly, budgetRung)
     const perHost = placedByHost(exemptions)
-    const running = perHost.hstb + perHost.exhosta
+    const running = perHost.wsl2 + perHost.homelab
     if (cap !== null && running >= cap) return false
     const hostCaps = hostCapsOf(status)
-    const startHosts: readonly Host[] = host === 'hstb' ? ['hstb', 'exhosta'] : [host]
+    const startHosts: readonly Host[] = host === 'wsl2' ? ['wsl2', 'homelab'] : [host]
     return startHosts.some((candidate) => hostCaps?.[candidate] === undefined || perHost[candidate] < (hostCaps[candidate] as number))
   }
 
@@ -2817,9 +2817,9 @@ export function openStore(options: StoreOptions) {
   /**
    * argus#882: an afk slot write counts only from the thread holding the afk lease, as a tick
    * does. Both hosts' afk MCP servers carry the same role token, so the token cannot tell the
-   * HSTB orchestrator from the exhosta standby; the caller says who it is. A non-holder is
+   * WSL2 orchestrator from the homelab standby; the caller says who it is. A non-holder is
    * refused and leaves a lease_conflict event for Aquila's gate. The exception is the standby
-   * drain (charter, exhosta standby): a non-holder that is not the lease's primary may close,
+   * drain (charter, homelab standby): a non-holder that is not the lease's primary may close,
    * park or free a slot whose host is the host it names, never start one. The primary is
    * excluded because while a standby holds the lease it must reclaim before it writes (the
    * 26 Oct breach); an existing slot is the only thing a drain can touch.
@@ -2916,17 +2916,17 @@ export function openStore(options: StoreOptions) {
   }
 
   /**
-   * argus#228: failover registration of the exhosta owner chat, by the failover script when HSTB
+   * argus#228: failover registration of the homelab owner chat, by the failover script when WSL2
    * cannot be reached. The script holds the direction token but no lease and no registration, and
    * the owner may be absent, so neither the holder path nor the presence check can apply. What
-   * gates it instead: exhosta only, a named caller, and the direction holder silent
+   * gates it instead: homelab only, a named caller, and the direction holder silent
    * FAILOVER_REGISTER_SILENCE_MS (20 min, owner decision 2) with no fresh wake outstanding for it
    * (argus#114: a poller back from an outage has started its tick run). A refusal here records no
    * event: the script polls, and a lease_conflict per poll would wake Aquila's gate for nothing.
    */
   function requireFailoverRegistration(host: string, callerThreadId: string | undefined): void {
-    if (host !== 'exhosta') {
-      throw new Refused(`failover registration is for the exhosta owner chat only (the host is ${host}): the hstb owner chat is registered by the direction holder with the owner present, as before`)
+    if (host !== 'homelab') {
+      throw new Refused(`failover registration is for the homelab owner chat only (the host is ${host}): the wsl2 owner chat is registered by the direction holder with the owner present, as before`)
     }
     if (callerThreadId === undefined || callerThreadId === '') {
       throw new Refused(`owner_thread_set with failover must name your own thread as caller_thread_id`)
@@ -2948,7 +2948,7 @@ export function openStore(options: StoreOptions) {
     const silentMs = now() - seen
     if (silentMs < FAILOVER_REGISTER_SILENCE_MS) {
       throw new Refused(
-        `the direction lease is held by ${holder}, last seen ${iso(seen)} (${Math.floor(silentMs / 60_000)} min ago): failover registration of the exhosta owner chat needs ${FAILOVER_REGISTER_SILENCE_MS / 60_000} min of silence from it`,
+        `the direction lease is held by ${holder}, last seen ${iso(seen)} (${Math.floor(silentMs / 60_000)} min ago): failover registration of the homelab owner chat needs ${FAILOVER_REGISTER_SILENCE_MS / 60_000} min of silence from it`,
       )
     }
   }
@@ -2994,7 +2994,7 @@ export function openStore(options: StoreOptions) {
       role: Role,
       named: string,
       threadId: string,
-      host: Host = 'hstb',
+      host: Host = 'wsl2',
       callerThreadId?: string,
       budgetExempt = false,
       model?: string,
@@ -3318,7 +3318,7 @@ export function openStore(options: StoreOptions) {
               change.issue,
               change.to.thread_id,
               change.to.state,
-              host ?? 'hstb',
+              host ?? 'wsl2',
               at,
               at,
             )
@@ -3487,16 +3487,16 @@ export function openStore(options: StoreOptions) {
         if (!lease) return quiet('no_lease')
         const holder = String(lease.thread_id)
 
-        // A exhosta thread that is the lease's primary follows the primary's path below (argus#1046).
-        if (input.host === 'exhosta' && input.thread_id !== optionalText(lease.primary_thread_id)) {
+        // A homelab thread that is the lease's primary follows the primary's path below (argus#1046).
+        if (input.host === 'homelab' && input.thread_id !== optionalText(lease.primary_thread_id)) {
           // A standby: its ticks matter only while the primary is down, or while its own workers drain.
           if (holder === input.thread_id) return sinceLastWake() >= cadenceMs ? wake('standby_cadence') : quiet('standby_waiting')
           if (holderFailable(of, lease)) return wake('failover')
           if (holderStalled(of, lease)) return quiet('primary_starting')
           // Only a running worker has a report to settle; a parked slot waits on the owner, a ready one on the lease holder.
-          // And only when the holder could not drain it itself: a live HSTB holder drains exhosta slots directly (charter,
+          // And only when the holder could not drain it itself: a live WSL2 holder drains homelab slots directly (charter,
           // Cross-env control), so waking the standby for them is an empty model turn (argus#57).
-          if (of === 'afk' && sinceLastWake() >= cadenceMs && holderLeftexhostaSlots(of, lease)) return wake('drain')
+          if (of === 'afk' && sinceLastWake() >= cadenceMs && holderLefthomelabSlots(of, lease)) return wake('drain')
           return quiet('primary_alive')
         }
 
@@ -3575,7 +3575,7 @@ export function openStore(options: StoreOptions) {
         const row = selectLease.get(of) as Row | undefined
         return row ? leaseOf(row) : null
       }
-      const ownerThreads: Record<Host, string | null> = { hstb: null, exhosta: null }
+      const ownerThreads: Record<Host, string | null> = { wsl2: null, homelab: null }
       const registered = selectOwnerThreads.all() as Row[]
       for (const row of registered) ownerThreads[String(row.host) as Host] = String(row.thread_id)
       // Shown only once one is registered (argus#54), so the result is what it was before for a db that has none.
@@ -3620,7 +3620,7 @@ export function openStore(options: StoreOptions) {
         if (options.requireFailoverOverride === true && !leaseFailoverAllowedNow()) {
           throw new Refused(
             `lease_failover is refused: the owner has not allowed it (no live allow_lease_failover override on the directives record). ` +
-              `The exhosta owner chat is registered by the failover script instead (argus#228); set the override to allow a lease failover again.`,
+              `The homelab owner chat is registered by the failover script instead (argus#228); set the override to allow a lease failover again.`,
           )
         }
         const { missed, lastSeen } = holderMissed(of, row)
@@ -3655,7 +3655,7 @@ export function openStore(options: StoreOptions) {
 
     /**
      * Hand a failed-over lease back to its primary, which may do so at any time once it is back.
-     * HSTB's primary changes thread id often (argus#1046), so a new thread on the lease's
+     * WSL2's primary changes thread id often (argus#1046), so a new thread on the lease's
      * primary_host also reclaims it when it passes that host, and becomes the primary.
      */
     leaseReclaim(role: Role, input: LeaseHandoverInput): { lease: Lease } {
@@ -3702,7 +3702,7 @@ export function openStore(options: StoreOptions) {
       const counts = Object.fromEntries((countSlots.all() as Row[]).map((count) => [String(count.state), Number(count.n)]))
       const perHost = placedByHost(exemptionsNow(), true)
       // example_conf#1688: a slot parked on an approval prompt still holds its place, so it counts as used.
-      const used = perHost.hstb + perHost.exhosta
+      const used = perHost.wsl2 + perHost.homelab
       const cap = row?.slot_cap === null || row?.slot_cap === undefined ? null : Number(row.slot_cap)
       const pending_approvals = Object.fromEntries((selectApprovals.all() as Row[]).map((slot) => [String(slot.issue), Number(slot.pending_approvals)]))
       const hostCaps = hostCapsOf(row)
@@ -3995,9 +3995,9 @@ export function openStore(options: StoreOptions) {
     },
 
     /**
-     * argus#228: append one line to the relay queue, for the HSTB tick to read and drain on return.
+     * argus#228: append one line to the relay queue, for the WSL2 tick to read and drain on return.
      * The direction lease holder may append, and so may a registered owner chat (either host: the
-     * exhosta chat is the one expected to use it while HSTB is away). No owner presence is required:
+     * homelab chat is the one expected to use it while WSL2 is away). No owner presence is required:
      * the chat often queues the line after the owner's turn that prompted it has ended. A stray
      * direction thread is refused as owner_turn refuses it, naming the holder. The append is a loop
      * event, so the tick gates report it and a returned tick wakes for it.
@@ -4026,7 +4026,7 @@ export function openStore(options: StoreOptions) {
     /**
      * argus#228: drain relay lines the caller has acted on: all pending, or the `ids` named (unknown
      * and already-drained ids drain nothing). Only the holder of the caller's own role lease drains,
-     * so the exhosta chat cannot empty the queue before the HSTB tick sees it; a non-holder is
+     * so the homelab chat cannot empty the queue before the WSL2 tick sees it; a non-holder is
      * refused naming the holder, as a slot write is. Returns the drained ids, oldest first.
      */
     relayDrain(role: Role, input: { ids?: number[]; caller_thread_id?: string }): { drained: number[] } {

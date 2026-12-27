@@ -32,7 +32,7 @@ describe('runImport', () => {
     const store = openStore({ path: db })
     const read = store.directivesRead('direction', {})
     expect(read.directives).toMatchObject({ version: 20, source: 'import', set_by: null })
-    expect(read.directives?.record).toMatchObject({ max_slots: 2, host_caps: { exhosta: 1, hstb: 2 } })
+    expect(read.directives?.record).toMatchObject({ max_slots: 2, host_caps: { homelab: 1, wsl2: 2 } })
     expect(read.directives?.record).not.toHaveProperty('version')
     store.close()
   })

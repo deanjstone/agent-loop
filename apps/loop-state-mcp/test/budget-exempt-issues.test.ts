@@ -102,7 +102,7 @@ describe('slot_start for a budget_exempt_issues issue', () => {
   it('sits outside the caps: starts when the cap is full, and does not fill it', async () => {
     const w = await ladderWorld()
     await listed(w)
-    await w.afk.ok('status_tick', w.tick(0, { total_cap: 1, host_caps: { hstb: 1, exhosta: 1 } }))
+    await w.afk.ok('status_tick', w.tick(0, { total_cap: 1, host_caps: { wsl2: 1, homelab: 1 } }))
     await w.afk.ok('slot_start', { issue: issue(1), thread_id: 'w1' })
     expect((await w.afk.call('slot_start', { issue: LISTED, thread_id: 'w2' })).isError).toBeFalsy()
     await w.afk.ok('slot_close', { issue: issue(1), verified: VERIFIED })
@@ -156,7 +156,7 @@ describe('status_read and budget_exempt_issues', () => {
 })
 
 describe('a running budget_exempt_issues slot counts as budget-exempt (argus#77)', () => {
-  const wakeBody = { role: 'afk', host: 'hstb', directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20, takeable: 3 }
+  const wakeBody = { role: 'afk', host: 'wsl2', directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20, takeable: 3 }
 
   it('shows budget_exempt in slot_list and counts it in status_read, with no client flag', async () => {
     const w = await ladderWorld()

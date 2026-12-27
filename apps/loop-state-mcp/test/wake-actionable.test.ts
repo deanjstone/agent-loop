@@ -16,7 +16,7 @@ const modelTick = (thread_id: string, extra: Record<string, unknown> = {}) => ({
 
 const check = (role: 'afk' | 'direction', thread_id: string, extra: Record<string, unknown> = {}) => ({
   role,
-  host: 'hstb',
+  host: 'wsl2',
   thread_id,
   directives_version: 'v1',
   needs_owner: [] as string[],

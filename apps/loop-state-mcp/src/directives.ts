@@ -16,8 +16,8 @@ interface KeyRule extends Partial<Record<KeyPlace, Check>> {
   required?: true
 }
 
-const HOSTS = ['hstb', 'exhosta']
-const ORDER_GROUPS = ['bug', 'exhosta', 'map_child', 'rest']
+const HOSTS = ['wsl2', 'homelab']
+const ORDER_GROUPS = ['bug', 'homelab', 'map_child', 'rest']
 const OVERRIDE_FIELDS = ['key', 'value', 'until', 'reason']
 const LIFT_FIELDS = ['slots', 'models', 'weekly_ceiling_percent']
 /**
@@ -144,7 +144,7 @@ const uniqueListOf =
 
 const hostCaps: Check = (value, key, maxSlots) => {
   if (!isMapping(value) || Object.keys(value).length === 0 || !Object.keys(value).every((host) => HOSTS.includes(host))) {
-    return [`${key} must be a mapping of hstb and/or exhosta`]
+    return [`${key} must be a mapping of wsl2 and/or homelab`]
   }
   return Object.entries(value).flatMap(([host, cap]) =>
     unless(isInteger(cap) && cap >= 0 && !(isPositiveInteger(maxSlots) && cap > maxSlots), `${key}.${host} must be a non-negative integer, at most max_slots`),
@@ -205,7 +205,7 @@ const overrideRepoHolds: Check = (value, key) =>
 
 const hostGates: Check = (value, key, maxSlots) => {
   if (!isMapping(value) || Object.keys(value).length === 0 || !Object.keys(value).every((host) => HOSTS.includes(host))) {
-    return [`${key} must be a mapping of hstb and/or exhosta`]
+    return [`${key} must be a mapping of wsl2 and/or homelab`]
   }
   return Object.entries(value).flatMap(([host, entry]) => {
     if (!isMapping(entry) || Object.keys(entry).length === 0 || !Object.keys(entry).every((gate) => HOST_GATE_KEYS.includes(gate))) {

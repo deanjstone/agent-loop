@@ -9,15 +9,15 @@ import { AQUILA_THREAD, MINUTE, text, world } from './helpers.js'
 
 const OWNER = 'thread-owner-chat-0001'
 const SUCCESSOR = 'thread-owner-chat-0002'
-const OWNER_EXHOSTA = 'thread-owner-chat-exhosta'
+const OWNER_HOMELAB = 'thread-owner-chat-homelab'
 const STRAY = 'thread-stray'
 
-/** The tick thread holds the direction lease, the owner is present, OWNER is registered for hstb and has taken no turn yet. */
+/** The tick thread holds the direction lease, the owner is present, OWNER is registered for wsl2 and has taken no turn yet. */
 async function registered() {
   const w = world()
   const aquila = await w.as('direction', AQUILA_THREAD)
   await aquila.ok('owner_turn', { caller_thread_id: AQUILA_THREAD })
-  await aquila.ok('owner_thread_set', { host: 'hstb', thread_id: OWNER, caller_thread_id: AQUILA_THREAD })
+  await aquila.ok('owner_thread_set', { host: 'wsl2', thread_id: OWNER, caller_thread_id: AQUILA_THREAD })
   const owner = await w.as('direction', OWNER)
   return { ...w, aquila, owner }
 }
@@ -25,7 +25,7 @@ async function registered() {
 type Caller = { call: (name: string, args?: Record<string, unknown>) => Promise<any> }
 
 const register = (caller: Caller, thread: string, args: Record<string, unknown> = {}) =>
-  caller.call('owner_thread_set', { host: 'hstb', thread_id: SUCCESSOR, caller_thread_id: thread, ...args })
+  caller.call('owner_thread_set', { host: 'wsl2', thread_id: SUCCESSOR, caller_thread_id: thread, ...args })
 
 describe('owner_thread_set from the registered owner chat', () => {
   it("is accepted within 30 minutes of the chat's own owner_turn and replaces the host's owner chat", async () => {
@@ -33,10 +33,10 @@ describe('owner_thread_set from the registered owner chat', () => {
     await owner.ok('owner_turn', { caller_thread_id: OWNER })
     clock.advance(29 * MINUTE)
 
-    const result = await owner.ok('owner_thread_set', { host: 'hstb', thread_id: SUCCESSOR, caller_thread_id: OWNER })
+    const result = await owner.ok('owner_thread_set', { host: 'wsl2', thread_id: SUCCESSOR, caller_thread_id: OWNER })
 
-    expect(result.owner_threads.hstb).toBe(SUCCESSOR)
-    expect((await aquila.ok('lease_read')).owner_threads.hstb).toBe(SUCCESSOR)
+    expect(result.owner_threads.wsl2).toBe(SUCCESSOR)
+    expect((await aquila.ok('lease_read')).owner_threads.wsl2).toBe(SUCCESSOR)
   })
 
   it('completes a self-handover: the new thread is registered by the old chat, then takes its own owner_turn', async () => {
@@ -45,7 +45,7 @@ describe('owner_thread_set from the registered owner chat', () => {
     expect((await successor.call('owner_turn', { caller_thread_id: SUCCESSOR })).isError).toBe(true)
     await owner.ok('owner_turn', { caller_thread_id: OWNER })
 
-    await owner.ok('owner_thread_set', { host: 'hstb', thread_id: SUCCESSOR, caller_thread_id: OWNER })
+    await owner.ok('owner_thread_set', { host: 'wsl2', thread_id: SUCCESSOR, caller_thread_id: OWNER })
 
     expect((await successor.call('owner_turn', { caller_thread_id: SUCCESSOR })).isError).toBeFalsy()
   })
@@ -59,7 +59,7 @@ describe('owner_thread_set from the registered owner chat', () => {
 
     expect(result.isError).toBe(true)
     expect(text(result)).toMatch(/owner_turn/)
-    expect((await aquila.ok('lease_read')).owner_threads.hstb).toBe(OWNER)
+    expect((await aquila.ok('lease_read')).owner_threads.wsl2).toBe(OWNER)
   })
 
   it("is refused when only the tick thread's owner_turn is recent: the window is the chat's own turn", async () => {
@@ -69,7 +69,7 @@ describe('owner_thread_set from the registered owner chat', () => {
 
     expect(result.isError).toBe(true)
     expect(text(result)).toMatch(/owner_turn/)
-    expect((await aquila.ok('lease_read')).owner_threads.hstb).toBe(OWNER)
+    expect((await aquila.ok('lease_read')).owner_threads.wsl2).toBe(OWNER)
   })
 
   it("is refused when the chat's turn was followed by a stepping_away turn", async () => {
@@ -91,40 +91,40 @@ describe('owner_thread_set from the registered owner chat', () => {
 
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(AQUILA_THREAD)
-    expect((await aquila.ok('lease_read')).owner_threads.hstb).toBe(OWNER)
+    expect((await aquila.ok('lease_read')).owner_threads.wsl2).toBe(OWNER)
   })
 
   it('is refused once the chat has been replaced: the old chat no longer registers anything', async () => {
     const { owner, aquila } = await registered()
     await owner.ok('owner_turn', { caller_thread_id: OWNER })
-    await owner.ok('owner_thread_set', { host: 'hstb', thread_id: SUCCESSOR, caller_thread_id: OWNER })
+    await owner.ok('owner_thread_set', { host: 'wsl2', thread_id: SUCCESSOR, caller_thread_id: OWNER })
 
     const result = await register(owner, OWNER, { thread_id: STRAY })
 
     expect(result.isError).toBe(true)
-    expect((await aquila.ok('lease_read')).owner_threads.hstb).toBe(SUCCESSOR)
+    expect((await aquila.ok('lease_read')).owner_threads.wsl2).toBe(SUCCESSOR)
   })
 
   it("is refused for the other host: a chat registers only its own host's successor", async () => {
     const { owner, aquila } = await registered()
     await owner.ok('owner_turn', { caller_thread_id: OWNER })
 
-    const result = await register(owner, OWNER, { host: 'exhosta' })
+    const result = await register(owner, OWNER, { host: 'homelab' })
 
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(AQUILA_THREAD)
-    expect((await aquila.ok('lease_read')).owner_threads.exhosta).toBeNull()
+    expect((await aquila.ok('lease_read')).owner_threads.homelab).toBeNull()
   })
 
   it("accepts the other host's registered chat for its own host, on its own turn", async () => {
     const { as, aquila } = await registered()
-    await aquila.ok('owner_thread_set', { host: 'exhosta', thread_id: OWNER_EXHOSTA, caller_thread_id: AQUILA_THREAD })
-    const exhosta = await as('direction', OWNER_EXHOSTA)
-    await exhosta.ok('owner_turn', { caller_thread_id: OWNER_EXHOSTA })
+    await aquila.ok('owner_thread_set', { host: 'homelab', thread_id: OWNER_HOMELAB, caller_thread_id: AQUILA_THREAD })
+    const homelab = await as('direction', OWNER_HOMELAB)
+    await homelab.ok('owner_turn', { caller_thread_id: OWNER_HOMELAB })
 
-    const result = await exhosta.ok('owner_thread_set', { host: 'exhosta', thread_id: SUCCESSOR, caller_thread_id: OWNER_EXHOSTA })
+    const result = await homelab.ok('owner_thread_set', { host: 'homelab', thread_id: SUCCESSOR, caller_thread_id: OWNER_HOMELAB })
 
-    expect(result.owner_threads).toMatchObject({ exhosta: SUCCESSOR, hstb: OWNER })
+    expect(result.owner_threads).toMatchObject({ homelab: SUCCESSOR, wsl2: OWNER })
   })
 
   it('refuses a call naming another thread than the session, as before', async () => {
@@ -138,7 +138,7 @@ describe('owner_thread_set from the registered owner chat', () => {
     await aquila.ok('status_tick', { thread_id: AQUILA_THREAD, directives_version: 'v1', needs_owner: [] })
     clock.advance(3 * 60 * MINUTE)
     await owner.ok('owner_turn', { caller_thread_id: OWNER })
-    await owner.ok('owner_thread_set', { host: 'hstb', thread_id: SUCCESSOR, caller_thread_id: OWNER })
+    await owner.ok('owner_thread_set', { host: 'wsl2', thread_id: SUCCESSOR, caller_thread_id: OWNER })
     expect((await aquila.ok('status_read', { role: 'direction' })).liveness).toMatchObject({ state: 'stalled' })
   })
 

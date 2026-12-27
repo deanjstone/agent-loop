@@ -6,8 +6,8 @@ import { AFK_THREAD, AQUILA_THREAD, MINUTE, TOKENS, text, world } from './helper
  * POST /wake/check (argus#831): the loop-wake client asks the server whether a tick needs a
  * model turn. The cases follow the issue's table, one block per row.
  */
-const AFK_STANDBY = 'thread-afk-exhosta'
-const AQUILA_STANDBY = 'thread-aquila-exhosta'
+const AFK_STANDBY = 'thread-afk-homelab'
+const AQUILA_STANDBY = 'thread-aquila-homelab'
 const HOUR = 60 * MINUTE
 
 const modelTick = (thread_id: string, extra: Record<string, unknown> = {}) => ({
@@ -20,7 +20,7 @@ const modelTick = (thread_id: string, extra: Record<string, unknown> = {}) => ({
 /** What the client posts: the same gate inputs a model tick would pass, plus host and takeable. */
 const check = (role: 'afk' | 'direction', thread_id: string, extra: Record<string, unknown> = {}) => ({
   role,
-  host: 'hstb',
+  host: 'wsl2',
   thread_id,
   directives_version: 'v1',
   needs_owner: [] as string[],
@@ -177,26 +177,26 @@ describe('POST /wake/check: the wake acknowledgement', () => {
     const { wake, afk, clock } = await ticked()
     expect((await wake(check('afk', AFK_THREAD, { directives_version: 'v2' }))).body.wake).toBe(true)
     clock.advance(11 * MINUTE)
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
     const refused = await afk.call('lease_failover', { role: 'afk', to_thread_id: AFK_STANDBY, from_thread_id: AFK_THREAD })
     expect(text(refused)).toMatch(/not stalled/)
 
     clock.advance(60 * MINUTE)
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: true, reason: 'failover', recorded: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: true, reason: 'failover', recorded: false })
     const moved = await afk.ok('lease_failover', { role: 'afk', to_thread_id: AFK_STANDBY, from_thread_id: AFK_THREAD })
     expect(moved.lease).toMatchObject({ thread_id: AFK_STANDBY, primary_thread_id: AFK_THREAD })
   })
 })
 
-describe('POST /wake/check: a standby on exhosta', () => {
-  it('the primary holds the lease and is alive or late, no exhosta slot: no wake, and nothing recorded', async () => {
+describe('POST /wake/check: a standby on homelab', () => {
+  it('the primary holds the lease and is alive or late, no homelab slot: no wake, and nothing recorded', async () => {
     const { wake, afk, aquila, clock } = await ticked()
     const before = await aquila.ok('status_read')
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
 
     clock.advance(40 * MINUTE)
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
-    expect((await wake(check('direction', AQUILA_STANDBY, { host: 'exhosta' }))).body).toMatchObject({ wake: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
+    expect((await wake(check('direction', AQUILA_STANDBY, { host: 'homelab' }))).body).toMatchObject({ wake: false })
 
     const after = await afk.ok('status_read')
     expect(after).toMatchObject({ last_tick_at: before.last_tick_at, thread_id: AFK_THREAD })
@@ -206,8 +206,8 @@ describe('POST /wake/check: a standby on exhosta', () => {
   it('the primary holder is stalled: wake, so it can lease_failover', async () => {
     const { wake, aquila, clock } = await ticked()
     clock.advance(70 * MINUTE)
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: true, reason: 'failover', recorded: false })
-    expect((await wake(check('direction', AQUILA_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: true, reason: 'failover', recorded: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: true, reason: 'failover', recorded: false })
+    expect((await wake(check('direction', AQUILA_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: true, reason: 'failover', recorded: false })
     await aquila.ok('lease_failover', { role: 'direction', to_thread_id: AQUILA_STANDBY, from_thread_id: AQUILA_THREAD })
   })
 
@@ -216,7 +216,7 @@ describe('POST /wake/check: a standby on exhosta', () => {
     clock.advance(70 * MINUTE)
     await afk.ok('lease_failover', { role: 'afk', to_thread_id: AFK_STANDBY, from_thread_id: AFK_THREAD })
 
-    const standby = check('afk', AFK_STANDBY, { host: 'exhosta' })
+    const standby = check('afk', AFK_STANDBY, { host: 'homelab' })
     expect((await wake(standby)).body).toEqual({ wake: true, reason: 'standby_cadence', recorded: false })
     await afk.ok('status_tick', modelTick(AFK_STANDBY))
     clock.advance(10 * MINUTE)
@@ -227,26 +227,26 @@ describe('POST /wake/check: a standby on exhosta', () => {
     expect((await wake(standby)).body).toEqual({ wake: true, reason: 'standby_cadence', recorded: false })
   })
 
-  it('after a handback with its own exhosta slots still open: no drain while the HSTB holder is alive, it drains them itself (argus#57)', async () => {
+  it('after a handback with its own homelab slots still open: no drain while the WSL2 holder is alive, it drains them itself (argus#57)', async () => {
     const { wake, afk, clock } = await ticked()
     clock.advance(70 * MINUTE)
     await afk.ok('lease_failover', { role: 'afk', to_thread_id: AFK_STANDBY, from_thread_id: AFK_THREAD })
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'exhosta-worker', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'homelab-worker', host: 'homelab' })
     await afk.ok('lease_reclaim', { role: 'afk', to_thread_id: AFK_THREAD, from_thread_id: AFK_STANDBY })
     await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 1, window_used_percent: 20 }))
 
-    const standby = check('afk', AFK_STANDBY, { host: 'exhosta' })
+    const standby = check('afk', AFK_STANDBY, { host: 'homelab' })
     expect((await wake(standby)).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
     clock.advance(40 * MINUTE)
     expect((await wake(standby)).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
   })
 
-  it('the holder\'s last tick carries a drain-left marker for a running exhosta slot: wake at most once per 30 min to drain the open slots', async () => {
+  it('the holder\'s last tick carries a drain-left marker for a running homelab slot: wake at most once per 30 min to drain the open slots', async () => {
     const { wake, afk, clock } = await ticked()
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'exhosta-worker', host: 'exhosta' })
-    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 1, window_used_percent: 20, errors: ['drain-left: deanjstone/argus#9 exhosta not reachable: t3 link expired'] }))
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'homelab-worker', host: 'homelab' })
+    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 1, window_used_percent: 20, errors: ['drain-left: deanjstone/argus#9 homelab not reachable: t3 link expired'] }))
 
-    const standby = check('afk', AFK_STANDBY, { host: 'exhosta' })
+    const standby = check('afk', AFK_STANDBY, { host: 'homelab' })
     expect((await wake(standby)).body).toEqual({ wake: true, reason: 'drain', recorded: false })
     await afk.ok('tick_gate', modelTick(AFK_STANDBY)) // the standby answers; it does not hold the lease
     clock.advance(10 * MINUTE)
@@ -261,107 +261,107 @@ describe('POST /wake/check: a standby on exhosta', () => {
 
   it('the marker is case-insensitive and may follow other errors on the tick', async () => {
     const { wake, afk } = await ticked()
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'exhosta-worker', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'homelab-worker', host: 'homelab' })
     await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 1, window_used_percent: 20, errors: ['gh rate limit low', 'Drain-Left: DEANJSTONE/ARGUS#9 slot_park refused'] }))
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: true, reason: 'drain', recorded: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: true, reason: 'drain', recorded: false })
   })
 
   it.each([
-    ['a routine line that mentions exhosta', "free slot held for the exhosta trial's next slot after agents#16"],
-    ['a loop-state URL on exhosta', 'loop-state read failed: https://exhosta.example.com:3791 timed out'],
+    ['a routine line that mentions homelab', "free slot held for the homelab trial's next slot after agents#16"],
+    ['a loop-state URL on homelab', 'loop-state read failed: https://homelab.example.com:3791 timed out'],
     ['an error that names the slot but has no marker', 'slot_park deanjstone/argus#9 refused'],
-    ['the marker naming a slot that is not running on exhosta', 'drain-left: deanjstone/argus#10 exhosta not reachable'],
-    ['the marker naming a longer issue number (#90, not #9)', 'drain-left: deanjstone/argus#90 exhosta not reachable'],
-    ['the marker mid-line, not at the start', 'note drain-left: deanjstone/argus#9 exhosta not reachable'],
+    ['the marker naming a slot that is not running on homelab', 'drain-left: deanjstone/argus#10 homelab not reachable'],
+    ['the marker naming a longer issue number (#90, not #9)', 'drain-left: deanjstone/argus#90 homelab not reachable'],
+    ['the marker mid-line, not at the start', 'note drain-left: deanjstone/argus#9 homelab not reachable'],
     ['an unrelated error', 'gh rate limit low'],
   ])('%s does not wake the standby', async (_name, error) => {
     const { wake, afk } = await ticked()
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'exhosta-worker', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'homelab-worker', host: 'homelab' })
     await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 1, window_used_percent: 20, errors: [error] }))
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
   })
 })
 
-describe('POST /wake/check: the drain counts only running exhosta slots', () => {
-  async function parkedexhostaWorld() {
+describe('POST /wake/check: the drain counts only running homelab slots', () => {
+  async function parkedhomelabWorld() {
     const world = await ticked()
-    await world.afk.ok('slot_start', { issue: 'deanjstone/budget#240', thread_id: 'exhosta-worker', host: 'exhosta' })
+    await world.afk.ok('slot_start', { issue: 'deanjstone/budget#240', thread_id: 'homelab-worker', host: 'homelab' })
     await world.afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 2, window_used_percent: 20 }))
     return world
   }
 
-  it('only parked exhosta slots: no drain, however long the cadence has run', async () => {
-    const { wake, afk, clock } = await parkedexhostaWorld()
+  it('only parked homelab slots: no drain, however long the cadence has run', async () => {
+    const { wake, afk, clock } = await parkedhomelabWorld()
     await afk.ok('slot_park', { issue: 'deanjstone/budget#240', note: 'needs:owner' })
-    const standby = check('afk', AFK_STANDBY, { host: 'exhosta' })
+    const standby = check('afk', AFK_STANDBY, { host: 'homelab' })
     expect((await wake(standby)).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
     clock.advance(40 * MINUTE)
     expect((await wake(standby)).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
   })
 
-  it('an un-parked (ready) exhosta slot is the lease holder\'s to restart: no drain', async () => {
-    const { wake, afk, aquila } = await parkedexhostaWorld()
+  it('an un-parked (ready) homelab slot is the lease holder\'s to restart: no drain', async () => {
+    const { wake, afk, aquila } = await parkedhomelabWorld()
     await afk.ok('slot_park', { issue: 'deanjstone/budget#240', note: 'needs:owner' })
     await aquila.ok('slot_unpark', { issue: 'deanjstone/budget#240', note: 'owner answered' })
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
   })
 
-  it('one running exhosta slot among parked ones still drains, when the holder cannot reach exhosta', async () => {
-    const { wake, afk } = await parkedexhostaWorld()
+  it('one running homelab slot among parked ones still drains, when the holder cannot reach homelab', async () => {
+    const { wake, afk } = await parkedhomelabWorld()
     await afk.ok('slot_park', { issue: 'deanjstone/budget#240', note: 'needs:owner' })
-    await afk.ok('slot_start', { issue: 'deanjstone/context#329', thread_id: 'exhosta-worker-2', host: 'exhosta' })
-    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 2, window_used_percent: 20, errors: ['drain-left: deanjstone/context#329 exhosta not reachable'] }))
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body).toEqual({ wake: true, reason: 'drain', recorded: false })
+    await afk.ok('slot_start', { issue: 'deanjstone/context#329', thread_id: 'homelab-worker-2', host: 'homelab' })
+    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 2, window_used_percent: 20, errors: ['drain-left: deanjstone/context#329 homelab not reachable'] }))
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body).toEqual({ wake: true, reason: 'drain', recorded: false })
   })
 })
 
 /**
- * argus#58: the afk lease holder, HSTB while it is alive, also fills free exhosta slots through the linked
- * environment (charter, "Starting slots" under Cross-env control), so room on any host wakes it. The exhosta
+ * argus#58: the afk lease holder, WSL2 while it is alive, also fills free homelab slots through the linked
+ * environment (charter, "Starting slots" under Cross-env control), so room on any host wakes it. The homelab
  * standby that does not hold the lease is never woken for `free_slot`.
  */
 describe('POST /wake/check: free_slot counts room on every host the holder may start on', () => {
-  const HOST_CAPS = { hstb: 2, exhosta: 1 }
+  const HOST_CAPS = { wsl2: 2, homelab: 1 }
 
-  /** Total cap 3, host caps hstb 2 / exhosta 1, two hstb slots running: hstb 2/2, exhosta 0/1. */
-  async function hstbFullexhostaFree() {
+  /** Total cap 3, host caps wsl2 2 / homelab 1, two wsl2 slots running: wsl2 2/2, homelab 0/1. */
+  async function wsl2FullhomelabFree() {
     const w = await ticked()
     const tick = () => modelTick(AFK_THREAD, { slot_cap: 3, host_caps: HOST_CAPS, window_used_percent: 20 })
     await w.afk.ok('status_tick', tick())
-    await w.afk.ok('slot_start', { issue: 'deanjstone/argus#5', thread_id: 'worker-5', host: 'hstb' })
-    await w.afk.ok('slot_start', { issue: 'deanjstone/argus#6', thread_id: 'worker-6', host: 'hstb' })
+    await w.afk.ok('slot_start', { issue: 'deanjstone/argus#5', thread_id: 'worker-5', host: 'wsl2' })
+    await w.afk.ok('slot_start', { issue: 'deanjstone/argus#6', thread_id: 'worker-6', host: 'wsl2' })
     await w.afk.ok('status_tick', tick())
     return { ...w, tick }
   }
 
-  it('the hstb holder at hstb 2/2 is woken for the free exhosta slot (exhosta 0/1)', async () => {
-    const { wake } = await hstbFullexhostaFree()
+  it('the wsl2 holder at wsl2 2/2 is woken for the free homelab slot (homelab 0/1)', async () => {
+    const { wake } = await wsl2FullhomelabFree()
     expect((await wake(check('afk', AFK_THREAD, { takeable: 3 }))).body).toEqual({ wake: true, reason: 'free_slot', recorded: false })
   })
 
-  it('the exhosta standby that does not hold afk is not woken for it while the primary is alive', async () => {
-    const { wake } = await hstbFullexhostaFree()
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta', takeable: 3 }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
+  it('the homelab standby that does not hold afk is not woken for it while the primary is alive', async () => {
+    const { wake } = await wsl2FullhomelabFree()
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab', takeable: 3 }))).body).toEqual({ wake: false, reason: 'primary_alive', recorded: false })
   })
 
-  it('the exhosta entry bounds the exhosta room: exhosta 1/1 and hstb 2/2 under a total of 4 wakes nobody', async () => {
-    const { wake, afk } = await hstbFullexhostaFree()
+  it('the homelab entry bounds the homelab room: homelab 1/1 and wsl2 2/2 under a total of 4 wakes nobody', async () => {
+    const { wake, afk } = await wsl2FullhomelabFree()
     await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 4, host_caps: HOST_CAPS, window_used_percent: 20 }))
-    await afk.ok('slot_start', { issue: 'deanjstone/exhosta#400', thread_id: 'worker-400', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: 'deanjstone/homelab#400', thread_id: 'worker-400', host: 'homelab' })
     await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 4, host_caps: HOST_CAPS, window_used_percent: 20 }))
     expect((await wake(check('afk', AFK_THREAD, { takeable: 3 }))).body).toMatchObject({ wake: false })
   })
 
-  it('the total cap still bounds it: hstb 2/2, exhosta 1/1 and a total of 3 wakes nobody', async () => {
-    const { wake, afk, tick } = await hstbFullexhostaFree()
-    await afk.ok('slot_start', { issue: 'deanjstone/exhosta#400', thread_id: 'worker-400', host: 'exhosta' })
+  it('the total cap still bounds it: wsl2 2/2, homelab 1/1 and a total of 3 wakes nobody', async () => {
+    const { wake, afk, tick } = await wsl2FullhomelabFree()
+    await afk.ok('slot_start', { issue: 'deanjstone/homelab#400', thread_id: 'worker-400', host: 'homelab' })
     await afk.ok('status_tick', tick())
     expect((await wake(check('afk', AFK_THREAD, { takeable: 3 }))).body).toMatchObject({ wake: false })
   })
 
-  it('the hstb holder at hstb 2/2 with the exhosta entry at 0 is not woken: exhosta has no room either', async () => {
-    const { wake, afk } = await hstbFullexhostaFree()
-    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 3, host_caps: { hstb: 2, exhosta: 0 }, window_used_percent: 20 }))
+  it('the wsl2 holder at wsl2 2/2 with the homelab entry at 0 is not woken: homelab has no room either', async () => {
+    const { wake, afk } = await wsl2FullhomelabFree()
+    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 3, host_caps: { wsl2: 2, homelab: 0 }, window_used_percent: 20 }))
     expect((await wake(check('afk', AFK_THREAD, { takeable: 3 }))).body).toMatchObject({ wake: false })
   })
 })
@@ -369,26 +369,26 @@ describe('POST /wake/check: free_slot counts room on every host the holder may s
 describe('POST /wake/check: taking a lease answers a wake', () => {
   it('a standby woken to drain, then failing over, is not stalled by that older wake', async () => {
     const { wake, afk, aquila, clock } = await ticked()
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'exhosta-worker', host: 'exhosta' })
-    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 1, window_used_percent: 20, errors: ['drain-left: deanjstone/argus#9 exhosta not reachable'] }))
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body.reason).toBe('drain')
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#9', thread_id: 'homelab-worker', host: 'homelab' })
+    await afk.ok('status_tick', modelTick(AFK_THREAD, { slot_cap: 1, window_used_percent: 20, errors: ['drain-left: deanjstone/argus#9 homelab not reachable'] }))
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body.reason).toBe('drain')
 
     clock.advance(70 * MINUTE)
-    expect((await wake(check('afk', AFK_STANDBY, { host: 'exhosta' }))).body.reason).toBe('failover')
+    expect((await wake(check('afk', AFK_STANDBY, { host: 'homelab' }))).body.reason).toBe('failover')
     await afk.ok('lease_failover', { role: 'afk', to_thread_id: AFK_STANDBY, from_thread_id: AFK_THREAD })
     expect((await aquila.ok('status_read')).wake).toMatchObject({ thread_id: AFK_STANDBY, pending_since: null, unanswered: false })
   })
 })
 
 describe('POST /wake/check: other lease positions', () => {
-  it('the HSTB primary, back while its standby holds the lease, wakes to reclaim it', async () => {
+  it('the WSL2 primary, back while its standby holds the lease, wakes to reclaim it', async () => {
     const { wake, afk, clock } = await ticked()
     clock.advance(70 * MINUTE)
     await afk.ok('lease_failover', { role: 'afk', to_thread_id: AFK_STANDBY, from_thread_id: AFK_THREAD })
     expect((await wake(check('afk', AFK_THREAD))).body).toEqual({ wake: true, reason: 'reclaim', recorded: false })
   })
 
-  it('a HSTB thread that neither holds the lease nor is its primary does not wake', async () => {
+  it('a WSL2 thread that neither holds the lease nor is its primary does not wake', async () => {
     const { wake } = await ticked()
     expect((await wake(check('afk', 'thread-afk-retired'))).body).toEqual({ wake: false, reason: 'not_holder', recorded: false })
   })

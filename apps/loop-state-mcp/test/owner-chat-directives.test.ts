@@ -7,16 +7,16 @@ import { AFK_THREAD, AQUILA_THREAD, MINUTE, text, world } from './helpers.js'
 // through the tick thread. Every other check of directives_set stays, and the tick's path is unchanged.
 
 const OWNER = 'thread-owner-chat-0001'
-const OWNER_EXHOSTA = 'thread-owner-chat-exhosta'
+const OWNER_HOMELAB = 'thread-owner-chat-homelab'
 const STRAY = 'thread-stray'
 const MINIMAL = { cadence_minutes: 30, max_slots: 2, repo_holds: [], take_next: [], ordering: [] }
 
-/** The tick thread holds the direction lease, the owner is present, OWNER is registered for hstb and has not yet taken a turn. */
+/** The tick thread holds the direction lease, the owner is present, OWNER is registered for wsl2 and has not yet taken a turn. */
 async function registered() {
   const w = world()
   const aquila = await w.as('direction', AQUILA_THREAD)
   await aquila.ok('owner_turn', { caller_thread_id: AQUILA_THREAD })
-  await aquila.ok('owner_thread_set', { host: 'hstb', thread_id: OWNER, caller_thread_id: AQUILA_THREAD })
+  await aquila.ok('owner_thread_set', { host: 'wsl2', thread_id: OWNER, caller_thread_id: AQUILA_THREAD })
   const owner = await w.as('direction', OWNER)
   return { ...w, aquila, owner }
 }
@@ -93,7 +93,7 @@ describe('directives_set from the registered owner chat', () => {
   it('is refused once the chat is replaced by another registration', async () => {
     const { owner, aquila } = await registered()
     await owner.ok('owner_turn', { caller_thread_id: OWNER })
-    await aquila.ok('owner_thread_set', { host: 'hstb', thread_id: 'thread-owner-chat-0002', caller_thread_id: AQUILA_THREAD })
+    await aquila.ok('owner_thread_set', { host: 'wsl2', thread_id: 'thread-owner-chat-0002', caller_thread_id: AQUILA_THREAD })
 
     expect((await setFrom(owner, OWNER)).isError).toBe(true)
   })
@@ -101,7 +101,7 @@ describe('directives_set from the registered owner chat', () => {
   it("a replacement chat starts with no turn of its own, and may write after its own owner_turn", async () => {
     const { as, aquila } = await registered()
     const replacement = 'thread-owner-chat-0002'
-    await aquila.ok('owner_thread_set', { host: 'hstb', thread_id: replacement, caller_thread_id: AQUILA_THREAD })
+    await aquila.ok('owner_thread_set', { host: 'wsl2', thread_id: replacement, caller_thread_id: AQUILA_THREAD })
     const next = await as('direction', replacement)
     expect((await setFrom(next, replacement)).isError).toBe(true)
 
@@ -112,11 +112,11 @@ describe('directives_set from the registered owner chat', () => {
 
   it("accepts the other host's registered chat, on its own turn", async () => {
     const { as, aquila } = await registered()
-    await aquila.ok('owner_thread_set', { host: 'exhosta', thread_id: OWNER_EXHOSTA, caller_thread_id: AQUILA_THREAD })
-    const exhosta = await as('direction', OWNER_EXHOSTA)
-    await exhosta.ok('owner_turn', { caller_thread_id: OWNER_EXHOSTA })
+    await aquila.ok('owner_thread_set', { host: 'homelab', thread_id: OWNER_HOMELAB, caller_thread_id: AQUILA_THREAD })
+    const homelab = await as('direction', OWNER_HOMELAB)
+    await homelab.ok('owner_turn', { caller_thread_id: OWNER_HOMELAB })
 
-    expect((await setFrom(exhosta, OWNER_EXHOSTA)).isError).toBeFalsy()
+    expect((await setFrom(homelab, OWNER_HOMELAB)).isError).toBeFalsy()
   })
 
   it('keeps the expected_version check, naming the current version', async () => {

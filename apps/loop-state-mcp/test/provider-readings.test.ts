@@ -496,7 +496,7 @@ describe('POST /wake/check and schema migration with provider readings', { timeo
       '/wake/check',
       {
         role: 'afk',
-        host: 'hstb',
+        host: 'wsl2',
         thread_id: AFK_THREAD,
         directives_version: 'v1',
         needs_owner: [],
@@ -520,7 +520,7 @@ describe('POST /wake/check and schema migration with provider readings', { timeo
       '/wake/check',
       {
         role: 'afk',
-        host: 'hstb',
+        host: 'wsl2',
         thread_id: AFK_THREAD,
         directives_version: 'v1',
         needs_owner: [],
@@ -538,7 +538,7 @@ describe('POST /wake/check and schema migration with provider readings', { timeo
     const previous = new DatabaseSync(path)
     for (const step of MIGRATIONS.slice(0, MIGRATIONS.length - 1)) previous.exec(step as string)
     previous.exec(`PRAGMA user_version = ${MIGRATIONS.length - 1}`)
-    previous.prepare("INSERT INTO slots (issue, thread_id, state, host, started_at, updated_at) VALUES ('deanjstone/argus#1', 'w1', 'running', 'hstb', 1, 1)").run()
+    previous.prepare("INSERT INTO slots (issue, thread_id, state, host, started_at, updated_at) VALUES ('deanjstone/argus#1', 'w1', 'running', 'wsl2', 1, 1)").run()
     previous.close()
 
     const { as } = world({ path })

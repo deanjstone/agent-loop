@@ -13,7 +13,7 @@ import { AFK_THREAD, AQUILA_THREAD, testClock } from './helpers.js'
  */
 
 const TOTAL_CAP = 2
-const HOST_CAPS = { hstb: 1, exhosta: 2 } as const
+const HOST_CAPS = { wsl2: 1, homelab: 2 } as const
 const AWAITING_CAP = 3
 /** argus#316: the default `budget_exempt_slots`, which the boot directives leave unset. */
 const BUDGET_EXEMPT_SLOTS = 2
@@ -33,14 +33,14 @@ interface Issue {
 const capped = (name: string, number: number, host: Host): Issue => ({ name, issue: `o/work#${number}`, host, flagged: false, listed: false })
 /** Two capped issues per host, two listed and two flagged: enough for every cap and the budget-exempt limit to bind. */
 const ISSUES: readonly Issue[] = [
-  capped('hstb-a', 1, 'hstb'),
-  capped('hstb-b', 2, 'hstb'),
-  capped('exhosta-a', 3, 'exhosta'),
-  capped('exhosta-b', 4, 'exhosta'),
-  { name: 'listed-a', issue: 'o/listed#10', host: 'hstb', flagged: false, listed: true },
-  { name: 'listed-b', issue: 'o/listed#11', host: 'exhosta', flagged: false, listed: true },
-  { name: 'flagged-a', issue: 'o/flagged#20', host: 'hstb', flagged: true, listed: false },
-  { name: 'flagged-b', issue: 'o/flagged#21', host: 'hstb', flagged: true, listed: false },
+  capped('wsl2-a', 1, 'wsl2'),
+  capped('wsl2-b', 2, 'wsl2'),
+  capped('homelab-a', 3, 'homelab'),
+  capped('homelab-b', 4, 'homelab'),
+  { name: 'listed-a', issue: 'o/listed#10', host: 'wsl2', flagged: false, listed: true },
+  { name: 'listed-b', issue: 'o/listed#11', host: 'homelab', flagged: false, listed: true },
+  { name: 'flagged-a', issue: 'o/flagged#20', host: 'wsl2', flagged: true, listed: false },
+  { name: 'flagged-b', issue: 'o/flagged#21', host: 'wsl2', flagged: true, listed: false },
 ]
 
 const OPS = ['start', 'prompt', 'park', 'unpark', 'await_ci', 'resume_ci', 'resume_report_only', 'close', 'free'] as const
@@ -354,48 +354,48 @@ describe('slot lifecycle model', () => {
   })
 
   it('replays argus#1197: a slot that went ready from awaiting_ci closes without a start', () => {
-    const sequence = [act('start', 'hstb-a'), act('await_ci', 'hstb-a'), act('start', 'hstb-b'), act('resume_ci', 'hstb-a'), act('close', 'hstb-a')]
+    const sequence = [act('start', 'wsl2-a'), act('await_ci', 'wsl2-a'), act('start', 'wsl2-b'), act('resume_ci', 'wsl2-a'), act('close', 'wsl2-a')]
     expect(explain(play(sequence))).toBe('none')
   })
 
   it('replays argus/37: a green report-only resume runs past a full cap, and a red one waits ready', () => {
-    const fill = [act('start', 'exhosta-a'), act('await_ci', 'exhosta-a'), act('start', 'hstb-a'), act('start', 'exhosta-b')]
-    expect(explain(play([...fill, act('resume_report_only', 'exhosta-a'), act('start', 'hstb-b')]))).toBe('none')
-    expect(explain(play([...fill, act('resume_ci', 'exhosta-a'), act('start', 'exhosta-a')]))).toBe('none')
+    const fill = [act('start', 'homelab-a'), act('await_ci', 'homelab-a'), act('start', 'wsl2-a'), act('start', 'homelab-b')]
+    expect(explain(play([...fill, act('resume_report_only', 'homelab-a'), act('start', 'wsl2-b')]))).toBe('none')
+    expect(explain(play([...fill, act('resume_ci', 'homelab-a'), act('start', 'homelab-a')]))).toBe('none')
   })
 
   it('replays example_conf#1688: a slot parked on an approval prompt keeps its place, so no start overcommits the host', () => {
-    const parkedOnPrompt = [act('start', 'hstb-a'), act('prompt', 'hstb-a'), act('park', 'hstb-a')]
-    expect(explain(play([...parkedOnPrompt, act('start', 'hstb-b')]))).toBe('none')
-    expect(explain(play([...parkedOnPrompt, act('start', 'exhosta-a'), act('unpark', 'hstb-a'), act('start', 'hstb-a'), act('start', 'exhosta-b')]))).toBe('none')
-    expect(explain(play([act('start', 'hstb-a'), act('park', 'hstb-a'), act('start', 'hstb-b')]))).toBe('none')
+    const parkedOnPrompt = [act('start', 'wsl2-a'), act('prompt', 'wsl2-a'), act('park', 'wsl2-a')]
+    expect(explain(play([...parkedOnPrompt, act('start', 'wsl2-b')]))).toBe('none')
+    expect(explain(play([...parkedOnPrompt, act('start', 'homelab-a'), act('unpark', 'wsl2-a'), act('start', 'wsl2-a'), act('start', 'homelab-b')]))).toBe('none')
+    expect(explain(play([act('start', 'wsl2-a'), act('park', 'wsl2-a'), act('start', 'wsl2-b')]))).toBe('none')
   })
 
   it('replays example_conf#1688 interrupt-then-park on the store: no pending approval after the interrupt holds no place', () => {
     const store = boot()
     try {
-      const hstbA = issueNamed('hstb-a').issue
-      perform(store, act('start', 'hstb-a'))
-      store.statusTick('afk', { ...TICK, pending_approvals: { [hstbA]: 1 } })
+      const wsl2A = issueNamed('wsl2-a').issue
+      perform(store, act('start', 'wsl2-a'))
+      store.statusTick('afk', { ...TICK, pending_approvals: { [wsl2A]: 1 } })
       // The interrupt stops the prompt, so the next tick reports 0 for the slot before the park.
-      store.statusTick('afk', { ...TICK, pending_approvals: { [hstbA]: 0 } })
-      const parked = store.slotPark('afk', hstbA, 'interrupted, no prompt', AFK).slot
+      store.statusTick('afk', { ...TICK, pending_approvals: { [wsl2A]: 0 } })
+      const parked = store.slotPark('afk', wsl2A, 'interrupted, no prompt', AFK).slot
       expect(parked).toMatchObject({ state: 'parked', holds_place: false })
       expect(store.statusRead('afk').slots).toMatchObject({ used: 0, holding: 0 })
-      expect(accepted(() => perform(store, act('start', 'hstb-b')))).toBe(true)
+      expect(accepted(() => perform(store, act('start', 'wsl2-b')))).toBe(true)
     } finally {
       store.close()
     }
 
     const withPrompt = boot()
     try {
-      const hstbA = issueNamed('hstb-a').issue
-      perform(withPrompt, act('start', 'hstb-a'))
-      withPrompt.statusTick('afk', { ...TICK, pending_approvals: { [hstbA]: 1 } })
-      const parked = withPrompt.slotPark('afk', hstbA, 'approval waiting', AFK).slot
+      const wsl2A = issueNamed('wsl2-a').issue
+      perform(withPrompt, act('start', 'wsl2-a'))
+      withPrompt.statusTick('afk', { ...TICK, pending_approvals: { [wsl2A]: 1 } })
+      const parked = withPrompt.slotPark('afk', wsl2A, 'approval waiting', AFK).slot
       expect(parked).toMatchObject({ state: 'parked', holds_place: true })
       expect(withPrompt.statusRead('afk').slots).toMatchObject({ used: 1, holding: 1 })
-      expect(accepted(() => perform(withPrompt, act('start', 'hstb-b')))).toBe(false)
+      expect(accepted(() => perform(withPrompt, act('start', 'wsl2-b')))).toBe(false)
     } finally {
       withPrompt.close()
     }

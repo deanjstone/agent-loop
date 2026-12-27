@@ -5,14 +5,14 @@ import { openStore, Refused, type Store } from '../src/store.js'
 import { MINUTE, testClock } from './helpers.js'
 
 /**
- * A bounded model check of the direction lease between its HSTB primary and the exhosta standby, run against the
+ * A bounded model check of the direction lease between its WSL2 primary and the homelab standby, run against the
  * real store on a real SQLite db. Every sequence of primary behaviours up to DEPTH steps is played, then a set of
  * long seeded walks. The standby and both pollers act as the charter says they do. After each step the properties
  * below must hold. `verify-loop-state-leases` in `.claude/skills/` says how to read a failure.
  */
 
-const PRIMARY = 'thread-aquila-hstb'
-const STANDBY = 'thread-aquila-exhosta'
+const PRIMARY = 'thread-aquila-wsl2'
+const STANDBY = 'thread-aquila-homelab'
 const STEP_MS = 10 * MINUTE
 const CADENCE_MS = 30 * MINUTE
 
@@ -40,7 +40,7 @@ interface Violation {
   trace: string[]
 }
 
-const wakeInput = (host: 'hstb' | 'exhosta', thread_id: string) => ({ role: 'direction' as const, host, thread_id, directives_version: 'v1', needs_owner: [] })
+const wakeInput = (host: 'wsl2' | 'homelab', thread_id: string) => ({ role: 'direction' as const, host, thread_id, directives_version: 'v1', needs_owner: [] })
 const tickInput = (thread_id: string) => ({ thread_id, directives_version: 'v1', needs_owner: [] as string[] })
 
 function attempt(work: () => unknown): boolean {
@@ -56,7 +56,7 @@ function attempt(work: () => unknown): boolean {
 function boot(): { store: Store; clock: ReturnType<typeof testClock> } {
   const clock = testClock()
   const store = openStore({ path: ':memory:', now: clock.now, warn: () => {} })
-  store.leaseMove('direction', { role: 'direction', to_thread_id: PRIMARY, host: 'hstb' })
+  store.leaseMove('direction', { role: 'direction', to_thread_id: PRIMARY, host: 'wsl2' })
   store.statusTick('direction', tickInput(PRIMARY))
   return { store, clock }
 }
@@ -75,15 +75,15 @@ function step(store: Store, clock: ReturnType<typeof testClock>, model: ModelSta
   model.downSince = action === 'down' ? (model.downSince ?? model.at) : null
 
   if (action !== 'down') {
-    const wake = store.wakeCheck('direction', wakeInput('hstb', PRIMARY))
-    if (wake.reason === 'reclaim' && attempt(() => store.leaseReclaim('direction', { role: 'direction', from_thread_id: STANDBY, to_thread_id: PRIMARY, host: 'hstb' }))) {
+    const wake = store.wakeCheck('direction', wakeInput('wsl2', PRIMARY))
+    if (wake.reason === 'reclaim' && attempt(() => store.leaseReclaim('direction', { role: 'direction', from_thread_id: STANDBY, to_thread_id: PRIMARY, host: 'wsl2' }))) {
       store.statusTick('direction', tickInput(PRIMARY))
       model.lastEvidence = model.at
       log.push(`t+${model.at / MINUTE}m primary reclaims`)
     }
   }
 
-  const standbyWake = store.wakeCheck('direction', wakeInput('exhosta', STANDBY))
+  const standbyWake = store.wakeCheck('direction', wakeInput('homelab', STANDBY))
   if (standbyWake.reason === 'failover') {
     const silentFor = model.at - model.lastEvidence
     if (attempt(() => store.leaseFailover('direction', { role: 'direction', from_thread_id: PRIMARY, to_thread_id: STANDBY }))) {

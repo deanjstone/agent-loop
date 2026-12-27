@@ -24,7 +24,7 @@ const modelTick = (thread_id: string) => ({ thread_id, directives_version: 'v1',
 
 const wakeBody = (role: 'afk' | 'direction', thread_id: string) => ({
   role,
-  host: 'hstb',
+  host: 'wsl2',
   thread_id,
   directives_version: 'v1',
   needs_owner: [] as string[],
@@ -90,7 +90,7 @@ describe('POST /events/promoted: idempotent on repo + to_sha', () => {
   it('the same SHA on another repo, and another SHA on the same repo, are separate promotions', async () => {
     const { post, aquila } = await ticked()
     await post('/events/promoted', promoted(), PROMOTION_TOKEN)
-    await post('/events/promoted', promoted({ repo: 'deanjstone/exhosta' }), PROMOTION_TOKEN)
+    await post('/events/promoted', promoted({ repo: 'deanjstone/homelab' }), PROMOTION_TOKEN)
     await post('/events/promoted', promoted({ from_sha: TO, to_sha: 'c'.repeat(40) }), PROMOTION_TOKEN)
     const gate = await aquila.ok('tick_gate', modelTick(AQUILA_THREAD))
     expect(gate.changes.filter((change: { kind: string }) => change.kind === 'promoted')).toHaveLength(3)

@@ -6,7 +6,7 @@ import { base } from './ladder-world.js'
 /**
  * `notes` on status_tick: lines a tick reports that are not errors (a hold, a wait reason).
  * They are stored and read back beside `errors`, carried forward by a quiet tick, and
- * never counted as the errors a exhosta drain hand-off reads (argus#310).
+ * never counted as the errors a homelab drain hand-off reads (argus#310).
  */
 
 describe('status_tick notes', () => {
@@ -50,10 +50,10 @@ describe('status_tick notes', () => {
     const { as } = world()
     const afk = await as('afk')
 
-    await afk.ok('status_tick', { ...base, slot_cap: 2, notes: ['wait: exhosta drain paused'] })
+    await afk.ok('status_tick', { ...base, slot_cap: 2, notes: ['wait: homelab drain paused'] })
 
     const status = await afk.ok('status_read')
     expect(status.errors).toEqual([])
-    expect(status.notes).toEqual(['wait: exhosta drain paused'])
+    expect(status.notes).toEqual(['wait: homelab drain paused'])
   })
 })

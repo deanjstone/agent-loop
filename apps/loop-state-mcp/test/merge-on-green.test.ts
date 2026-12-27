@@ -58,7 +58,7 @@ describe('slot_await_ci with merge_on_green (hand-over)', () => {
 
   it('counts the handed-over slot toward no cap, so the next issue starts', async () => {
     const { afk, worker } = await started([A])
-    await afk.ok('status_tick', tick({ total_cap: 1, host_caps: { hstb: 1 } }))
+    await afk.ok('status_tick', tick({ total_cap: 1, host_caps: { wsl2: 1 } }))
     await handOver(worker, A)
 
     expect((await afk.ok('status_read')).slots).toMatchObject({ cap: 1, used: 0, free: 1, awaiting_ci: 1 })

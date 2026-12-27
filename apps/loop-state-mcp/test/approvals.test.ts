@@ -23,7 +23,7 @@ const tickBody = (extra: Record<string, unknown> = {}) => ({
 
 const wakeBody = (extra: Record<string, unknown> = {}) => ({
   role: 'afk',
-  host: 'hstb',
+  host: 'wsl2',
   thread_id: AFK_THREAD,
   directives_version: 'v1',
   needs_owner: [] as string[],
@@ -105,12 +105,12 @@ describe('status_tick pending_approvals', () => {
 
 /**
  * example_conf#1688: a worker parked on an approval prompt is still resident and resumes the moment the owner answers.
- * On 25 Nov 2026 three such slots were parked on HSTB (cap 2), the tick filled the two "free" slots, and clearing the
+ * On 25 Nov 2026 three such slots were parked on WSL2 (cap 2), the tick filled the two "free" slots, and clearing the
  * prompts put five workers live on a 5 GB host.
  */
 describe('a slot parked on an approval prompt keeps its place under the caps', () => {
   const THIRD = 'deanjstone/argus#7'
-  const capTwo = { slot_cap: 2, host_caps: { hstb: 2 } }
+  const capTwo = { slot_cap: 2, host_caps: { wsl2: 2 } }
 
   it('holds the place when a tick reported the prompt, and refuses the start that would overcommit the host', async () => {
     const { afk } = await running()
@@ -121,7 +121,7 @@ describe('a slot parked on an approval prompt keeps its place under the caps', (
     const refused = await afk.call('slot_start', { issue: THIRD, thread_id: 'worker-3' })
     expect(refused.isError).toBe(true)
     expect(text(refused)).toMatch(/the effective slot cap 2 is reached \(2 running\)/)
-    expect((await afk.ok('status_read')).slots).toMatchObject({ used: 2, free: 0, parked: 1, holding: 1, hosts: { hstb: { used: 2 } } })
+    expect((await afk.ok('status_read')).slots).toMatchObject({ used: 2, free: 0, parked: 1, holding: 1, hosts: { wsl2: { used: 2 } } })
   })
 
   it('holds the place when the parking tick passes the count it read itself', async () => {
@@ -251,7 +251,7 @@ describe('POST /wake/check: pending_approvals', () => {
     const direction = await as('direction')
     await direction.ok('status_tick', { thread_id: 'thread-aquila-0001', directives_version: 'v1', needs_owner: [], window_used_percent: 20 })
     await afk.ok('status_tick', tickBody({ pending_approvals: { [ISSUE]: 1 } }))
-    const body = { role: 'direction', host: 'hstb', thread_id: 'thread-aquila-0001', directives_version: 'v1', needs_owner: [], window_used_percent: 20 }
+    const body = { role: 'direction', host: 'wsl2', thread_id: 'thread-aquila-0001', directives_version: 'v1', needs_owner: [], window_used_percent: 20 }
     expect((await post('/wake/check', body, TOKENS.direction)).body.reason).not.toBe('pending_approvals')
   })
 })
@@ -269,7 +269,7 @@ describe('backwards compatibility', () => {
     const v5 = new DatabaseSync(path)
     for (const step of MIGRATIONS.slice(0, 5)) v5.exec(step as string)
     v5.exec('PRAGMA user_version = 5')
-    v5.prepare("INSERT INTO slots (issue, thread_id, state, host, started_at, updated_at) VALUES (?, 'worker-1', 'running', 'hstb', 1, 1)").run(ISSUE)
+    v5.prepare("INSERT INTO slots (issue, thread_id, state, host, started_at, updated_at) VALUES (?, 'worker-1', 'running', 'wsl2', 1, 1)").run(ISSUE)
     v5.close()
 
     const { as } = world({ path })

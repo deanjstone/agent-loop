@@ -77,14 +77,14 @@ describe('store-only ticket slots (argus#289)', () => {
 
   it('counts store-only slots against total and host caps and does not match budget_exempt_repos', async () => {
     const { afk, tick } = await ladderWorld()
-    await afk.ok('status_tick', tick(0, { total_cap: 1, host_caps: { hstb: 1 }, budget_exempt_repos: ['deanjstone/argus'] }))
-    await afk.ok('slot_start', { issue: TICKET, thread_id: 'w1', host: 'hstb' })
+    await afk.ok('status_tick', tick(0, { total_cap: 1, host_caps: { wsl2: 1 }, budget_exempt_repos: ['deanjstone/argus'] }))
+    await afk.ok('slot_start', { issue: TICKET, thread_id: 'w1', host: 'wsl2' })
 
-    const second = await afk.call('slot_start', { issue: OTHER_TICKET, thread_id: 'w2', host: 'hstb' })
+    const second = await afk.call('slot_start', { issue: OTHER_TICKET, thread_id: 'w2', host: 'wsl2' })
     expect(second.isError).toBe(true)
     expect(text(second)).toMatch(/slot cap 1 is reached/)
 
-    const exempt = await afk.ok('slot_start', { issue: OTHER_TICKET, thread_id: 'w2', host: 'hstb', budget_exempt: true })
+    const exempt = await afk.ok('slot_start', { issue: OTHER_TICKET, thread_id: 'w2', host: 'wsl2', budget_exempt: true })
     expect(exempt.slot).toMatchObject({ issue: OTHER_TICKET, budget_exempt: true, state: 'running' })
   })
 
@@ -124,7 +124,7 @@ describe('store-only ticket slots (argus#289)', () => {
       '/wake/check',
       {
         role: 'afk',
-        host: 'hstb',
+        host: 'wsl2',
         thread_id: AFK_THREAD,
         directives_version: 'v1',
         needs_owner: [TICKET, GH_ISSUE],

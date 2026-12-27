@@ -337,25 +337,25 @@ describe('ladder: the effective level and cap', () => {
 
 describe('ladder: slot starts', () => {
   const issue = (n: number) => `deanjstone/argus#${n}`
-  const caps = { host_caps: { exhosta: 1, hstb: 2 }, total_cap: 3 }
+  const caps = { host_caps: { homelab: 1, wsl2: 2 }, total_cap: 3 }
 
   it('refuses a start past the host cap, with room left in the total', async () => {
     const { afk, tick } = await ladderWorld()
     await afk.ok('status_tick', tick(0, caps))
-    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'exhosta' })
-    const refused = await afk.call('slot_start', { issue: issue(2), thread_id: 'w2', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'homelab' })
+    const refused = await afk.call('slot_start', { issue: issue(2), thread_id: 'w2', host: 'homelab' })
     expect(refused.isError).toBe(true)
-    expect(refused.content[0]?.text).toMatch(/exhosta slot cap 1/)
-    expect((await afk.call('slot_start', { issue: issue(2), thread_id: 'w2', host: 'hstb' })).isError).toBeFalsy()
+    expect(refused.content[0]?.text).toMatch(/homelab slot cap 1/)
+    expect((await afk.call('slot_start', { issue: issue(2), thread_id: 'w2', host: 'wsl2' })).isError).toBeFalsy()
   })
 
   it('refuses a start past the total cap even when the host has room', async () => {
     const { afk, tick } = await ladderWorld()
     await afk.ok('status_tick', tick(0, caps))
-    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'exhosta' })
-    await afk.ok('slot_start', { issue: issue(2), thread_id: 'w2', host: 'hstb' })
-    await afk.ok('slot_start', { issue: issue(3), thread_id: 'w3', host: 'hstb' })
-    const refused = await afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'hstb' })
+    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'homelab' })
+    await afk.ok('slot_start', { issue: issue(2), thread_id: 'w2', host: 'wsl2' })
+    await afk.ok('slot_start', { issue: issue(3), thread_id: 'w3', host: 'wsl2' })
+    const refused = await afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'wsl2' })
     expect(refused.isError).toBe(true)
     expect(refused.content[0]?.text).toMatch(/slot cap/)
   })
@@ -363,57 +363,57 @@ describe('ladder: slot starts', () => {
   it('keeps the directives cap at no_opus: the rung limits the model, not the slot count', async () => {
     const { afk, tick } = await ladderWorld()
     await afk.ok('status_tick', tick(7.5, caps))
-    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'hstb' })
-    await afk.ok('slot_start', { issue: issue(2), thread_id: 'w2', host: 'exhosta' })
-    await afk.ok('slot_start', { issue: issue(3), thread_id: 'w3', host: 'hstb' })
-    expect((await afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'hstb' })).isError).toBe(true)
+    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'wsl2' })
+    await afk.ok('slot_start', { issue: issue(2), thread_id: 'w2', host: 'homelab' })
+    await afk.ok('slot_start', { issue: issue(3), thread_id: 'w3', host: 'wsl2' })
+    expect((await afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'wsl2' })).isError).toBe(true)
   })
 
   it('refuses every start from no_new_slots up', async () => {
     const { afk, tick } = await ladderWorld()
     await afk.ok('status_tick', tick(12, caps))
-    const refused = await afk.call('slot_start', { issue: issue(1), thread_id: 'w1', host: 'hstb' })
+    const refused = await afk.call('slot_start', { issue: issue(1), thread_id: 'w1', host: 'wsl2' })
     expect(refused.isError).toBe(true)
     expect(refused.content[0]?.text).toMatch(/pressure is no_new_slots/)
   })
 
   it('a host with no cap is limited only by the total', async () => {
     const { afk, tick } = await ladderWorld()
-    await afk.ok('status_tick', tick(0, { host_caps: { exhosta: 1 }, total_cap: 3 }))
-    for (const n of [1, 2, 3]) await afk.ok('slot_start', { issue: issue(n), thread_id: `w${n}`, host: 'hstb' })
-    expect((await afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'hstb' })).isError).toBe(true)
+    await afk.ok('status_tick', tick(0, { host_caps: { homelab: 1 }, total_cap: 3 }))
+    for (const n of [1, 2, 3]) await afk.ok('slot_start', { issue: issue(n), thread_id: `w${n}`, host: 'wsl2' })
+    expect((await afk.call('slot_start', { issue: issue(4), thread_id: 'w4', host: 'wsl2' })).isError).toBe(true)
   })
 
   it('a caller that sends no host caps is held to the total alone, as before', async () => {
     const { afk, tick } = await ladderWorld()
     await afk.ok('status_tick', tick(0, { slot_cap: 2 }))
-    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'exhosta' })
-    await afk.ok('slot_start', { issue: issue(2), thread_id: 'w2', host: 'exhosta' })
-    expect((await afk.call('slot_start', { issue: issue(3), thread_id: 'w3', host: 'hstb' })).isError).toBe(true)
+    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'homelab' })
+    await afk.ok('slot_start', { issue: issue(2), thread_id: 'w2', host: 'homelab' })
+    expect((await afk.call('slot_start', { issue: issue(3), thread_id: 'w3', host: 'wsl2' })).isError).toBe(true)
   })
 
   it('reports per-host used and cap in status_read, and carries the caps through a quiet tick', async () => {
     const { afk, tick } = await ladderWorld()
     await afk.ok('status_tick', tick(0, caps))
-    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: issue(1), thread_id: 'w1', host: 'homelab' })
     await afk.ok('status_tick', tick(0, caps))
     expect((await afk.ok('status_read')).slots).toMatchObject({
       cap: 3,
-      hosts: { exhosta: { used: 1, cap: 1 }, hstb: { used: 0, cap: 2 } },
+      hosts: { homelab: { used: 1, cap: 1 }, wsl2: { used: 0, cap: 2 } },
     })
     expect(await afk.ok('tick_gate', tick(0))).toMatchObject({ changed: false, recorded: true })
-    expect((await afk.ok('status_read')).slots.hosts).toMatchObject({ exhosta: { cap: 1 }, hstb: { cap: 2 } })
+    expect((await afk.ok('status_read')).slots.hosts).toMatchObject({ homelab: { cap: 1 }, wsl2: { cap: 2 } })
   })
 
   it('reports a null host cap when the caller sent none', async () => {
     const { afk, tick } = await ladderWorld()
     await afk.ok('status_tick', tick(0))
-    expect((await afk.ok('status_read')).slots.hosts).toEqual({ exhosta: { used: 0, cap: null }, hstb: { used: 0, cap: null } })
+    expect((await afk.ok('status_read')).slots.hosts).toEqual({ homelab: { used: 0, cap: null }, wsl2: { used: 0, cap: null } })
   })
 
   it.each([
-    ['a negative cap', { exhosta: -1 }],
-    ['a fractional cap', { hstb: 1.5 }],
+    ['a negative cap', { homelab: -1 }],
+    ['a fractional cap', { wsl2: 1.5 }],
   ])('refuses %s', async (_name, host_caps) => {
     const { afk, tick } = await ladderWorld()
     const result = await afk.call('status_tick', tick(0, { host_caps }))
@@ -424,7 +424,7 @@ describe('ladder: slot starts', () => {
 describe('ladder: the quiet-tick gate and wake', () => {
   const check = (extra: Record<string, unknown> = {}) => ({
     role: 'afk',
-    host: 'hstb',
+    host: 'wsl2',
     thread_id: AFK_THREAD,
     directives_version: 'v1',
     needs_owner: [] as string[],
@@ -435,10 +435,10 @@ describe('ladder: the quiet-tick gate and wake', () => {
 
   it('does not wake for a free slot when every host with room is full', async () => {
     const { afk, tick, post, clock } = await ladderWorld()
-    await afk.ok('status_tick', tick(0, { host_caps: { exhosta: 1, hstb: 1 }, total_cap: 3 }))
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#1', thread_id: 'w1', host: 'exhosta' })
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#2', thread_id: 'w2', host: 'hstb' })
-    await afk.ok('status_tick', tick(0, { host_caps: { exhosta: 1, hstb: 1 }, total_cap: 3 }))
+    await afk.ok('status_tick', tick(0, { host_caps: { homelab: 1, wsl2: 1 }, total_cap: 3 }))
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#1', thread_id: 'w1', host: 'homelab' })
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#2', thread_id: 'w2', host: 'wsl2' })
+    await afk.ok('status_tick', tick(0, { host_caps: { homelab: 1, wsl2: 1 }, total_cap: 3 }))
     clock.advance(MINUTE)
     const { weekly_used_percent, weekly_resets_at } = tick(0)
     expect((await post('/wake/check', check({ weekly_used_percent, weekly_resets_at }), TOKENS.afk)).body).toEqual({
@@ -450,9 +450,9 @@ describe('ladder: the quiet-tick gate and wake', () => {
 
   it('wakes for a free slot while one host has room', async () => {
     const { afk, tick, post, clock } = await ladderWorld()
-    await afk.ok('status_tick', tick(0, { host_caps: { exhosta: 1, hstb: 2 }, total_cap: 3 }))
-    await afk.ok('slot_start', { issue: 'deanjstone/argus#1', thread_id: 'w1', host: 'exhosta' })
-    await afk.ok('status_tick', tick(0, { host_caps: { exhosta: 1, hstb: 2 }, total_cap: 3 }))
+    await afk.ok('status_tick', tick(0, { host_caps: { homelab: 1, wsl2: 2 }, total_cap: 3 }))
+    await afk.ok('slot_start', { issue: 'deanjstone/argus#1', thread_id: 'w1', host: 'homelab' })
+    await afk.ok('status_tick', tick(0, { host_caps: { homelab: 1, wsl2: 2 }, total_cap: 3 }))
     clock.advance(MINUTE)
     const { weekly_used_percent, weekly_resets_at } = tick(0)
     expect((await post('/wake/check', check({ weekly_used_percent, weekly_resets_at }), TOKENS.afk)).body).toMatchObject({

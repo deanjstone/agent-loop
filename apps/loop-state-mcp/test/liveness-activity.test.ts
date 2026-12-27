@@ -4,11 +4,11 @@ import { AFK_THREAD, AQUILA_THREAD, MINUTE, TOKENS, text, world } from './helper
 
 /**
  * argus#50: liveness counted only ticks, so a primary whose tick prompts queued behind a long owner
- * conversation read as dead and the exhosta standby failed over a live thread (17 Nov 2026). A holder's
+ * conversation read as dead and the homelab standby failed over a live thread (17 Nov 2026). A holder's
  * own writes (owner_turn, directives_set, child_*, slot writes) now count as seen, like a tick.
  */
-const AFK_STANDBY = 'thread-afk-exhosta'
-const AQUILA_STANDBY = 'thread-aquila-exhosta'
+const AFK_STANDBY = 'thread-afk-homelab'
+const AQUILA_STANDBY = 'thread-aquila-homelab'
 const ISSUE = 'deanjstone/argus#50'
 const MINIMAL = { cadence_minutes: 30, max_slots: 2, repo_holds: [], take_next: [], ordering: [] }
 
@@ -16,7 +16,7 @@ const modelTick = (thread_id: string) => ({ thread_id, directives_version: 'v1',
 
 const check = (role: 'afk' | 'direction', thread_id: string, extra: Record<string, unknown> = {}) => ({
   role,
-  host: 'hstb',
+  host: 'wsl2',
   thread_id,
   directives_version: 'v1',
   needs_owner: [] as string[],
@@ -32,7 +32,7 @@ async function ticked() {
   await afk.ok('status_tick', modelTick(AFK_THREAD))
   await aquila.ok('status_tick', modelTick(AQUILA_THREAD))
   const wake = (body: Record<string, unknown>) => w.post('/wake/check', body, TOKENS[body.role as 'afk' | 'direction'])
-  const standbyCheck = (role: 'afk' | 'direction') => wake(check(role, role === 'afk' ? AFK_STANDBY : AQUILA_STANDBY, { host: 'exhosta' }))
+  const standbyCheck = (role: 'afk' | 'direction') => wake(check(role, role === 'afk' ? AFK_STANDBY : AQUILA_STANDBY, { host: 'homelab' }))
   return { ...w, afk, aquila, wake, standbyCheck }
 }
 

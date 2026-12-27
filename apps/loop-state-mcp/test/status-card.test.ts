@@ -38,7 +38,7 @@ describe('status_card: write, read back, and persistence', () => {
         codex: { used_percent: 21, resets_at: codexReset, window_used_percent: 18, window_resets_at: codexWindowReset },
       },
       status_card: {
-        source_host: 'hstb',
+        source_host: 'wsl2',
         summary: '2/3 slots running, 4 W1 open',
         figures: {
           w1_open: 4,
@@ -57,7 +57,7 @@ describe('status_card: write, read back, and persistence', () => {
 
     const status = await (await as('afk')).ok('status_read')
     expect(status.status_card).toEqual({
-      source_host: 'hstb',
+      source_host: 'wsl2',
       summary: '2/3 slots running, 4 W1 open',
       figures: {
         w1_open: 4,
@@ -95,7 +95,7 @@ describe('status_card: write, read back, and persistence', () => {
       slot_cap: 2,
       window_used_percent: 20,
       status_card: {
-        source_host: 'hstb',
+        source_host: 'wsl2',
         figures: { w1_open: 5, takeable: 2 },
       },
     })
@@ -105,7 +105,7 @@ describe('status_card: write, read back, and persistence', () => {
     const quiet = await afk.ok('tick_gate', { ...base, window_used_percent: 20 })
     expect(quiet).toMatchObject({ changed: false, recorded: true })
     expect((await afk.ok('status_read')).status_card).toEqual({
-      source_host: 'hstb',
+      source_host: 'wsl2',
       summary: null,
       figures: { w1_open: 5, takeable: 2 },
       recorded_at: firstRecordedAt,
@@ -118,13 +118,13 @@ describe('status_card: write, read back, and persistence', () => {
       ...base,
       window_used_percent: 20,
       status_card: {
-        source_host: 'hstb',
+        source_host: 'wsl2',
         figures: { w1_open: 4, takeable: 1 },
       },
     })
     expect(quietUpdate).toMatchObject({ changed: false, recorded: true })
     expect((await afk.ok('status_read')).status_card).toEqual({
-      source_host: 'hstb',
+      source_host: 'wsl2',
       summary: null,
       figures: { w1_open: 4, takeable: 1 },
       recorded_at: updatedAt,
@@ -137,7 +137,7 @@ describe('status_card: write, read back, and persistence', () => {
       '/wake/check',
       {
         role: 'afk',
-        host: 'hstb',
+        host: 'wsl2',
         thread_id: AFK_THREAD,
         directives_version: 'v1',
         needs_owner: [],
@@ -147,7 +147,7 @@ describe('status_card: write, read back, and persistence', () => {
           antigravity: { window_used_percent: 35, window_resets_at: new Date(clock.now() + 2 * HOUR).toISOString() },
         },
         status_card: {
-          source_host: 'hstb',
+          source_host: 'wsl2',
           summary: 'all quiet',
           figures: { w1_open: 3 },
         },
@@ -159,7 +159,7 @@ describe('status_card: write, read back, and persistence', () => {
 
     const after = await afk.ok('status_read')
     expect(after.status_card).toEqual({
-      source_host: 'hstb',
+      source_host: 'wsl2',
       summary: 'all quiet',
       figures: { w1_open: 3 },
       recorded_at: wakeAt,
@@ -176,7 +176,7 @@ describe('status_card: write, read back, and persistence', () => {
     clock.advance(5 * MINUTE)
     await afk.ok('status_tick', { ...base, slot_cap: 2, window_used_percent: 20 })
     expect((await afk.ok('status_read')).status_card).toEqual({
-      source_host: 'hstb',
+      source_host: 'wsl2',
       summary: 'all quiet',
       figures: { w1_open: 3 },
       recorded_at: wakeAt,
@@ -191,13 +191,13 @@ describe('status_card: write, read back, and persistence', () => {
 
     await afk.ok('status_tick', {
       ...base,
-      status_card: { source_host: 'hstb', figures: { w1_open: 6 } },
+      status_card: { source_host: 'wsl2', figures: { w1_open: 6 } },
     })
     await direction.ok('status_tick', {
       thread_id: AQUILA_THREAD,
       directives_version: 'v1',
       needs_owner: [],
-      status_card: { source_host: 'exhosta', figures: { pending_owner: 2 } },
+      status_card: { source_host: 'homelab', figures: { pending_owner: 2 } },
     })
 
     expect((await afk.ok('status_read', { role: 'afk' })).status_card?.figures).toEqual({ w1_open: 6 })
@@ -276,7 +276,7 @@ describe('hub reporter role check for status_read', () => {
         claude: { used_percent: 30, resets_at: new Date(clock.now() + 4 * DAY).toISOString(), window_used_percent: 25 },
       },
       status_card: {
-        source_host: 'hstb',
+        source_host: 'wsl2',
         summary: 'healthy',
         figures: { w1_open: 2, takeable: 1 },
       },
@@ -285,7 +285,7 @@ describe('hub reporter role check for status_read', () => {
     for (const caller of [worker, afk, direction]) {
       const status = await caller.ok('status_read')
       expect(status.status_card).toMatchObject({
-        source_host: 'hstb',
+        source_host: 'wsl2',
         summary: 'healthy',
         figures: { w1_open: 2, takeable: 1 },
       })
@@ -300,7 +300,7 @@ describe('hub reporter role check for status_read', () => {
       thread_id: AQUILA_THREAD,
       directives_version: 'v1',
       needs_owner: [],
-      status_card: { source_host: 'exhosta', figures: { pending_owner: 1 } },
+      status_card: { source_host: 'homelab', figures: { pending_owner: 1 } },
     })
     expect((await worker.ok('status_read', { role: 'direction' })).status_card?.figures).toEqual({ pending_owner: 1 })
     expect((await worker.ok('slot_list')).slots).toEqual([])
@@ -320,7 +320,7 @@ describe('hub reporter role check for status_read', () => {
       '/wake/check',
       {
         role: 'afk',
-        host: 'hstb',
+        host: 'wsl2',
         thread_id: AFK_THREAD,
         directives_version: 'v1',
         needs_owner: [],

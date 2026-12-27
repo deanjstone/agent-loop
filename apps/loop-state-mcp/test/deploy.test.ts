@@ -1,4 +1,4 @@
-// deploy.sh (example_conf#669): the exhosta deploy. It writes ~/.config/argus/loop-state-mcp.env
+// deploy.sh (example_conf#669): the homelab deploy. It writes ~/.config/argus/loop-state-mcp.env
 // (example_conf#1267; the old apps/loop-state-mcp/.env is deprecated) from Bitwarden Secrets
 // Manager (one token per role, never printed), builds, and links, enables and restarts the
 // systemd user unit. Each test runs a copy of the real script and unit inside a throwaway
@@ -184,7 +184,7 @@ describe('deploy.sh service', () => {
     expect(stdout).toContain('/healthz answers')
   })
 
-  it('reloads systemd before restarting an installed unit, so a changed unit file takes effect (exhosta#424)', async () => {
+  it('reloads systemd before restarting an installed unit, so a changed unit file takes effect (homelab#424)', async () => {
     const unitDir = path.join(home, '.config', 'systemd', 'user')
     await mkdir(unitDir, { recursive: true })
     await symlink(path.join(appDir, 'systemd', UNIT), path.join(unitDir, UNIT))
@@ -219,7 +219,7 @@ describe('systemd unit', () => {
   })
 
   // oomd killed this unit at 20:31 AEDT on 7 Nov 2026 at 14 MB, stalling every slot and tick
-  // (exhosta#424). `omit` takes it out of the candidate list; it must sit in [Service].
+  // (homelab#424). `omit` takes it out of the candidate list; it must sit in [Service].
   it('is never an oomd kill candidate: ManagedOOMPreference=omit in [Service]', async () => {
     const unit = await readFile(path.join(PACKAGE_DIR, 'systemd', UNIT), 'utf8')
     const service = unit.split(/^\[Service\]$/m)[1]?.split(/^\[/m)[0] ?? ''

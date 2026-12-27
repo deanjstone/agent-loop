@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { AFK_THREAD, AQUILA_THREAD, MINUTE, text, world } from './helpers.js'
 
-/** The exhosta standbys: they take a lease only while the HSTB primary is stalled, and hand it back. */
-const AFK_STANDBY = 'thread-afk-exhosta'
-const AQUILA_STANDBY = 'thread-aquila-exhosta'
+/** The homelab standbys: they take a lease only while the WSL2 primary is stalled, and hand it back. */
+const AFK_STANDBY = 'thread-afk-homelab'
+const AQUILA_STANDBY = 'thread-aquila-homelab'
 const tick = (thread_id: string) => ({ thread_id, directives_version: 'v1', needs_owner: [] as string[] })
 
 describe('lease failover to a standby', () => {
@@ -92,15 +92,15 @@ describe('lease failover to a standby', () => {
 })
 
 describe('slots carry their host', () => {
-  it('defaults to hstb and records exhosta when given', async () => {
+  it('defaults to wsl2 and records homelab when given', async () => {
     const { as } = world()
     const afk = await as('afk')
     await afk.ok('slot_start', { issue: 'o/r#1', thread_id: 'worker-a' })
-    await afk.ok('slot_start', { issue: 'o/r#2', thread_id: 'worker-b', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: 'o/r#2', thread_id: 'worker-b', host: 'homelab' })
     const hosts = (await afk.ok('slot_list')).slots.map((slot: { issue: string; host: string }) => [slot.issue, slot.host])
     expect(hosts).toEqual([
-      ['o/r#1', 'hstb'],
-      ['o/r#2', 'exhosta'],
+      ['o/r#1', 'wsl2'],
+      ['o/r#2', 'homelab'],
     ])
   })
 
@@ -108,16 +108,16 @@ describe('slots carry their host', () => {
     const { as } = world()
     const afk = await as('afk')
     await afk.ok('slot_start', { issue: 'o/r#1', thread_id: 'worker-a' })
-    await afk.ok('slot_start', { issue: 'o/r#2', thread_id: 'worker-b', host: 'exhosta' })
+    await afk.ok('slot_start', { issue: 'o/r#2', thread_id: 'worker-b', host: 'homelab' })
 
-    // HSTB sees only its own worker thread; the exhosta worker is not in its T3 list.
+    // WSL2 sees only its own worker thread; the homelab worker is not in its T3 list.
     const plan = await afk.ok('slot_rebuild', {
       issues: [
         { issue: 'o/r#1', assigned: true, needs_owner: false },
         { issue: 'o/r#2', assigned: true, needs_owner: false },
       ],
       threads: [{ thread_id: 'worker-a', state: 'running', issue: 'o/r#1' }],
-      host: 'hstb',
+      host: 'wsl2',
       apply: true,
     })
     expect(plan.changes).toEqual([])

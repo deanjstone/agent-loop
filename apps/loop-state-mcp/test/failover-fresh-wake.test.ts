@@ -3,19 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { AFK_THREAD, AQUILA_THREAD, MINUTE, TOKENS, text, world } from './helpers.js'
 
 /**
- * argus#114: on 30 Nov 2026 the exhosta standby took both leases from a live HSTB primary 3 minutes after HSTC
- * booted. Liveness read `stalled` (2 missed ticks while HSTB was off) although the primary's poller had already
+ * argus#114: on 30 Nov 2026 the homelab standby took both leases from a live WSL2 primary 3 minutes after HSTC
+ * booted. Liveness read `stalled` (2 missed ticks while WSL2 was off) although the primary's poller had already
  * woken its thread. A wake sent to the holder after the stall began, still inside its ack window, means the tick
  * run has started: lease_failover refuses it, and the standby's poller answers no `failover`.
  */
-const AQUILA_STANDBY = 'thread-aquila-exhosta'
-const AFK_STANDBY = 'thread-afk-exhosta'
+const AQUILA_STANDBY = 'thread-aquila-homelab'
+const AFK_STANDBY = 'thread-afk-homelab'
 
 const modelTick = (thread_id: string) => ({ thread_id, directives_version: 'v1', needs_owner: [] as string[], window_used_percent: 20 })
 
 const check = (role: 'afk' | 'direction', thread_id: string, extra: Record<string, unknown> = {}) => ({
   role,
-  host: 'hstb',
+  host: 'wsl2',
   thread_id,
   directives_version: 'v1',
   needs_owner: [] as string[],
@@ -31,7 +31,7 @@ async function ticked() {
   await afk.ok('status_tick', modelTick(AFK_THREAD))
   await aquila.ok('status_tick', modelTick(AQUILA_THREAD))
   const wake = (body: Record<string, unknown>) => w.post('/wake/check', body, TOKENS[body.role as 'afk' | 'direction'])
-  const standbyCheck = (role: 'afk' | 'direction') => wake(check(role, role === 'afk' ? AFK_STANDBY : AQUILA_STANDBY, { host: 'exhosta' }))
+  const standbyCheck = (role: 'afk' | 'direction') => wake(check(role, role === 'afk' ? AFK_STANDBY : AQUILA_STANDBY, { host: 'homelab' }))
   const failover = () => aquila.call('lease_failover', { role: 'direction', to_thread_id: AQUILA_STANDBY, from_thread_id: AQUILA_THREAD })
   return { ...w, afk, aquila, wake, standbyCheck, failover }
 }

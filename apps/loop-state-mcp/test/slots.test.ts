@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { MINUTE, text, world } from './helpers.js'
 
 const ISSUE = 'deanjstone/argus#701'
-const OTHER = 'deanjstone/exhosta#88'
+const OTHER = 'deanjstone/homelab#88'
 
 interface Slot {
   issue: string

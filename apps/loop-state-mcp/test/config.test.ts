@@ -8,7 +8,7 @@ import { loadConfig } from '../src/config.js'
 const TOKENS = 'afk=aaaaaaaaaaaaaaaaaaaaaaaaaa,direction=bbbbbbbbbbbbbbbbbbbbbbbbbb,worker=cccccccccccccccccccccccccc'
 
 describe('loadConfig', () => {
-  it('defaults to loopback, port 3791, the exhosta db path and a 30-minute cadence', () => {
+  it('defaults to loopback, port 3791, the homelab db path and a 30-minute cadence', () => {
     const config = loadConfig({ LOOP_STATE_TOKENS: TOKENS })
     expect(config).toMatchObject({
       host: '127.0.0.1',

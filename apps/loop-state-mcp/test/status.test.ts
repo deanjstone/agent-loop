@@ -88,7 +88,7 @@ describe('loop status', () => {
       awaiting_ci_cap: 3,
       pending_approvals: {},
       budget_exempt_running: 0,
-      hosts: { hstb: { used: 0, cap: null }, exhosta: { used: 0, cap: null } },
+      hosts: { wsl2: { used: 0, cap: null }, homelab: { used: 0, cap: null } },
     })
   })
 

@@ -17,7 +17,7 @@ const modelTick = (thread_id: string, extra: Record<string, unknown> = {}) => ({
 
 const check = (extra: Record<string, unknown> = {}) => ({
   role: 'afk',
-  host: 'hstb',
+  host: 'wsl2',
   thread_id: AFK_THREAD,
   directives_version: 'v1',
   needs_owner: [] as string[],
@@ -26,16 +26,16 @@ const check = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 })
 
-/** One exhosta slot parked behind a live worker, a host cap of 1 and takeable work: the issue's state. */
-async function parkedexhosta() {
+/** One homelab slot parked behind a live worker, a host cap of 1 and takeable work: the issue's state. */
+async function parkedhomelab() {
   const w = world()
   const afk = await w.as('afk')
   const aquila = await w.as('direction')
-  const tick = () => modelTick(AFK_THREAD, { slot_cap: 2, host_caps: { hstb: 1, exhosta: 1 }, window_used_percent: 20 })
+  const tick = () => modelTick(AFK_THREAD, { slot_cap: 2, host_caps: { wsl2: 1, homelab: 1 }, window_used_percent: 20 })
   await afk.ok('status_tick', tick())
   await aquila.ok('status_tick', modelTick(AQUILA_THREAD, { window_used_percent: 20 }))
-  await afk.ok('slot_start', { issue: 'deanjstone/exhosta#400', thread_id: 'worker-400', host: 'exhosta' })
-  await afk.ok('slot_park', { issue: 'deanjstone/exhosta#400', note: 'approval prompt, worker live' })
+  await afk.ok('slot_start', { issue: 'deanjstone/homelab#400', thread_id: 'worker-400', host: 'homelab' })
+  await afk.ok('slot_park', { issue: 'deanjstone/homelab#400', note: 'approval prompt, worker live' })
   await afk.ok('status_tick', tick())
   const wake = (body: Record<string, unknown>) => w.post('/wake/check', body, TOKENS.afk)
   return { ...w, afk, wake, tick }
@@ -43,7 +43,7 @@ async function parkedexhosta() {
 
 describe('POST /wake/check: free_slot backs off after an answered wake', () => {
   it('the first poll wakes; once the model has answered it, the same poll stays quiet and recorded, every 10 min', async () => {
-    const { wake, afk, tick, clock } = await parkedexhosta()
+    const { wake, afk, tick, clock } = await parkedhomelab()
     expect((await wake(check())).body).toEqual({ wake: true, reason: 'free_slot', recorded: false })
     await afk.ok('status_tick', tick())
 
@@ -54,14 +54,14 @@ describe('POST /wake/check: free_slot backs off after an answered wake', () => {
   })
 
   it('a wake the model has not answered wakes again, as before', async () => {
-    const { wake, clock } = await parkedexhosta()
+    const { wake, clock } = await parkedhomelab()
     expect((await wake(check())).body).toMatchObject({ wake: true, reason: 'free_slot' })
     clock.advance(10 * MINUTE)
     expect((await wake(check())).body).toMatchObject({ wake: true, reason: 'free_slot' })
   })
 
   it('wakes again when the takeable count changes, then backs off on the new count', async () => {
-    const { wake, afk, tick, clock } = await parkedexhosta()
+    const { wake, afk, tick, clock } = await parkedhomelab()
     await wake(check())
     await afk.ok('status_tick', tick())
     clock.advance(10 * MINUTE)
@@ -75,20 +75,20 @@ describe('POST /wake/check: free_slot backs off after an answered wake', () => {
   })
 
   it('wakes again once the slot set changes: the parked worker finishes and the slot closes', async () => {
-    const { wake, afk, tick, clock } = await parkedexhosta()
+    const { wake, afk, tick, clock } = await parkedhomelab()
     await wake(check())
     await afk.ok('status_tick', tick())
     clock.advance(10 * MINUTE)
     expect((await wake(check())).body).toMatchObject({ wake: false })
 
-    await afk.ok('slot_free', { issue: 'deanjstone/exhosta#400', reason: 'worker finished' })
+    await afk.ok('slot_free', { issue: 'deanjstone/homelab#400', reason: 'worker finished' })
     await afk.ok('status_tick', tick())
     clock.advance(10 * MINUTE)
     expect((await wake(check())).body).toMatchObject({ wake: true, reason: 'free_slot' })
   })
 
   it('wakes again when host_gates_ok goes false and back: the held answer does not outlive a closed gate', async () => {
-    const { wake, afk, tick, clock } = await parkedexhosta()
+    const { wake, afk, tick, clock } = await parkedhomelab()
     await wake(check())
     await afk.ok('status_tick', tick())
     clock.advance(10 * MINUTE)
@@ -98,7 +98,7 @@ describe('POST /wake/check: free_slot backs off after an answered wake', () => {
   })
 
   it('the 4 h heartbeat still wakes a backed-off thread', async () => {
-    const { wake, afk, tick, clock } = await parkedexhosta()
+    const { wake, afk, tick, clock } = await parkedhomelab()
     await wake(check())
     await afk.ok('status_tick', tick())
     let reason = 'quiet'

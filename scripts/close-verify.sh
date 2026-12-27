@@ -274,7 +274,13 @@ check_receipts() {
     fail_check receipts "could not read the body of PR ${pr}"
     return 1
   }
-  comments=$("$GH_BIN" api "repos/${SLUG}/issues/${ISSUE_NUMBER}/comments?per_page=100" --jq '[.[].body] | join("\n")' 2>/dev/null) || {
+  # Only a trusted author's comment can carry a receipt (audit, agent-loop).
+  local trusted_logins
+  trusted_logins=$(jq -c '[.trusted_authors[] | ascii_downcase]' "$root/hooks/trusted-issue-authors.json" 2>/dev/null) || {
+    fail_check receipts "could not read hooks/trusted-issue-authors.json"
+    return 1
+  }
+  comments=$("$GH_BIN" api "repos/${SLUG}/issues/${ISSUE_NUMBER}/comments?per_page=100" --jq "[.[] | select((.user.login // \"\" | ascii_downcase) as \$login | ${trusted_logins} | index(\$login)) | .body] | join(\"\\n\")" 2>/dev/null) || {
     fail_check receipts "could not read the comments of ${TARGET}"
     return 1
   }

@@ -216,12 +216,35 @@ def run_gh(arguments):
     return result.stdout
 
 
+TRUSTED_AUTHORS_FILE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "trusted-issue-authors.json")
+
+
+def trusted_logins(path=TRUSTED_AUTHORS_FILE):
+    """The lower-cased logins in the trusted-authors file. Raises ValueError or OSError when it is unreadable."""
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    logins = data.get("trusted_authors") if isinstance(data, dict) else None
+    if not isinstance(logins, list) or not all(isinstance(login, str) for login in logins):
+        raise ValueError(f"{path} has no trusted_authors list of strings")
+    return {login.lower() for login in logins}
+
+
+def is_trusted(comment, logins):
+    """True when the comment's author is a trusted login. A deleted author has no login and is not trusted."""
+    author = comment.get("author") if isinstance(comment, dict) else None
+    login = author.get("login") if isinstance(author, dict) else None
+    return isinstance(login, str) and login.lower() in logins
+
+
 def issue_comments(repo, number):
-    """The issue's comments, oldest first. Raises OSError, ValueError or subprocess errors when unreadable."""
+    """The issue's comments by trusted authors, oldest first. A record posted by anyone else is not read, so a
+    forged `owner answered:` line cannot drop an item (audit, agent-loop). Raises OSError, ValueError or
+    subprocess errors when unreadable."""
     comments = json.loads(run_gh(["issue", "view", str(number), "-R", repo, "--json", "comments"])).get("comments")
     if not isinstance(comments, list):
         raise ValueError("no comments list")
-    return comments
+    logins = trusted_logins()
+    return [comment for comment in comments if is_trusted(comment, logins)]
 
 
 def holding_record(repo, number, rung):

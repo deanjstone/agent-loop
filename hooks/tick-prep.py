@@ -1069,9 +1069,12 @@ def pause_issues(gh, failing, errors):
         return {}
     try:
         rows = json.loads(run(gh, ["issue", "list", "-R", PAUSE_ISSUE_REPO, "--state", "open", "--label", "needs:owner",
-                                   "--limit", str(PAUSE_ISSUE_LIMIT), "--json", "number,url,title,body"]))
+                                   "--limit", str(PAUSE_ISSUE_LIMIT), "--json", "number,url,title,body,author"]))
+        trusted = trusted_logins()
         found = {}
-        for issue in sorted((r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)),
+        # Anyone can open an issue with a matching title, so only a trusted author's counts as the pause.
+        for issue in sorted((r for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int)
+                             and authored_by(r, trusted)),
                             key=lambda r: r["number"]):
             for item in failing:
                 if item["repo"] not in found and pause_issue_matches(issue, item["repo"], item.get("criterion", "")):

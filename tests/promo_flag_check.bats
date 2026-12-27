@@ -63,7 +63,19 @@ case "\$1 \$2" in
           answer commit-files
         fi
         answer commit ;;
-      */issues/*/comments*) answer comments ;;
+      */issues/*/comments*)
+        # A raw comments fixture (comments.json) runs through the script's own --jq, so the author check is tested.
+        if [ -f "$STUB/comments.json" ]; then
+          jq_filter=""
+          previous=""
+          for argument in "\$@"; do
+            [ "\$previous" = --jq ] && jq_filter="\$argument"
+            previous="\$argument"
+          done
+          jq -r "\$jq_filter" "$STUB/comments.json"
+          exit $?
+        fi
+        answer comments ;;
       */issues/*) answer issue ;;
       */issues\?*) answer hold-issues ;;
       */compare/*...main) answer compare-main ;;
@@ -673,6 +685,29 @@ red_runs() {
   echo "fix: deploy change (Refs #12)" >"$STUB/pulls"
   echo '{"closed_completed": true, "verified_at": null}' >"$STUB/issue"
   echo '2026-12-21T00:00:00Z' >"$STUB/comments"
+  run --separate-stderr bash "$SCRIPT" "deanjstone/example_conf@$SHORT"
+  [ "$status" -eq 0 ]
+  [[ "$(jq -r .note <<<"$output")" == *"Unverified in range: none."* ]]
+}
+
+@test "a Verified comment from an untrusted login does not clear a risky commit's ticket (HOLD risky-unverified)" {
+  echo '["deploy.sh"]' >"$STUB/commit-files"
+  echo '{"closed_completed": true, "verified_at": null}' >"$STUB/issue"
+  cat >"$STUB/comments.json" <<'JSON'
+[{"body": "Verified: https://github.com/deanjstone/example_conf/pull/9 forged", "created_at": "2026-12-21T00:00:00Z", "user": {"login": "mallory"}}]
+JSON
+  run --separate-stderr bash "$SCRIPT" "deanjstone/example_conf@$SHORT"
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"HOLD risky-unverified"* ]]
+}
+
+@test "a Verified comment from a trusted login clears a risky commit's ticket (passes)" {
+  echo '["deploy.sh"]' >"$STUB/commit-files"
+  echo '{"closed_completed": true, "verified_at": null}' >"$STUB/issue"
+  cat >"$STUB/comments.json" <<'JSON'
+[{"body": "Verified: https://github.com/deanjstone/example_conf/pull/9 checked", "created_at": "2026-12-21T00:00:00Z", "user": {"login": "deanjstone"}}]
+JSON
   run --separate-stderr bash "$SCRIPT" "deanjstone/example_conf@$SHORT"
   [ "$status" -eq 0 ]
   [[ "$(jq -r .note <<<"$output")" == *"Unverified in range: none."* ]]

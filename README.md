@@ -45,6 +45,11 @@ The command guards the workers rely on (merge gate, issue-close guard, claim che
 
 See `.env.example` and the `.env.example` in each service. Nothing in this tree holds a real value.
 
+Private values (real domains, addresses, account names, vault paths) come from one settings file outside the repo:
+copy `settings.example.env` to `~/.config/agent-loop/settings.env` (or point `AGENT_LOOP_SETTINGS` at your copy) and
+fill in each value. `bash scripts/private-value.sh <KEY>` reads it after the environment and before the per-key files
+and Secrets Manager. A missing key exits 1 and names the key and the settings file path.
+
 ## Deploy
 
 A push to the `deploy` branch deploys only the apps whose files changed. The jobs run on self-hosted deploy

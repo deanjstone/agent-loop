@@ -23,6 +23,8 @@ pnpm build && pnpm typecheck && pnpm test
 bash scripts/check.sh
 ```
 
+The hook tests also need `gitleaks` on `PATH`: `scripts/handover-give.sh` and the worker scripts refuse to push or post without it. CI installs the pinned version in both the `Hooks and scripts` and `Scrub scan` jobs through `.github/actions/install-gitleaks`.
+
 ## Before you run it
 
 Running the loop needs Linux or WSL2, T3 Code, Claude and a GitHub account. A second host, other model providers,

@@ -34,13 +34,16 @@ pr_json="$("$gh_cmd" pr view "$pr_url" --json additions,deletions,changedFiles,b
 issue_json="$("$gh_cmd" issue view "$issue_number" -R "$issue_repo" --json comments)"
 
 # The verdict is one line: `ok`, or `refuse: <reason>`.
-verdict="$(python3 -I - "$pr_json" "$issue_json" <<'PY'
+trusted_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/hooks/trusted-issue-authors.json"
+verdict="$(python3 -I - "$pr_json" "$issue_json" "$trusted_file" <<'PY'
 import json
 import re
 import sys
 
 pr = json.loads(sys.argv[1])
 issue = json.loads(sys.argv[2])
+with open(sys.argv[3], encoding="utf-8") as handle:
+    trusted = {login.lower() for login in json.load(handle)["trusted_authors"]}
 test_output = re.compile(r"\b\d+ (tests? )?passed\b", re.IGNORECASE)
 
 changed_lines = int(pr.get("additions") or 0) + int(pr.get("deletions") or 0)
@@ -49,7 +52,10 @@ if changed_files == 0 or changed_lines == 0:
     print("refuse: empty diff (no changed files or no changed lines on the PR)")
     raise SystemExit(0)
 
-evidence = [pr.get("body") or ""] + [c.get("body") or "" for c in issue.get("comments") or []]
+evidence = [pr.get("body") or ""] + [
+    c.get("body") or "" for c in issue.get("comments") or []
+    if str((c.get("author") or {}).get("login") or "").lower() in trusted
+]
 if not any(test_output.search(text) for text in evidence):
     print("refuse: no test output (a `N passed` line) in the PR body or the issue")
     raise SystemExit(0)

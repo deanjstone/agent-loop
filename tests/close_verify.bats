@@ -65,7 +65,19 @@ case "\$1 \$2" in
   "issue close") exit "\$(cat "$STUB/issue-close.rc" 2>/dev/null || echo 0)" ;;
   "api "*)
     case "\$2" in
-      */issues/*/comments*) answer issue-comments ;;
+      */issues/*/comments*)
+        # A raw comments fixture runs through the script's own --jq, so the author check is tested.
+        if [ -f "$STUB/comments.json" ]; then
+          jq_filter=""
+          previous=""
+          for argument in "\$@"; do
+            [ "\$previous" = --jq ] && jq_filter="\$argument"
+            previous="\$argument"
+          done
+          jq -r "\$jq_filter" "$STUB/comments.json"
+          exit \$?
+        fi
+        answer issue-comments ;;
       */actions/runs*) answer runs ;;
       */compare/*...main) answer compare-main ;;
       */compare/*) answer compare-range ;;
@@ -623,6 +635,16 @@ JSON
   [[ "$stderr" == *"FAILED receipts"* ]]
   [[ "$stderr" == *"resolution.sh"* ]]
   [[ "$stderr" != *"open-pr.sh"* ]]
+}
+
+@test "PR: a resolution.sh receipt in an untrusted commenter's text does not count" {
+  write_merged_pr
+  cat >"$STUB/comments.json" <<'JSON'
+[{"body": "<!-- t3-worker-receipt: resolution.sh -->", "user": {"login": "mallory"}}]
+JSON
+  run --separate-stderr bash "$SCRIPT" "$ISSUE" --pr 12
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"resolution.sh"* ]]
 }
 
 @test "PR: a close that lacks a receipt posts and closes nothing" {

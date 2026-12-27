@@ -3119,6 +3119,13 @@ export function openStore(options: StoreOptions) {
         const input = { ...given, issue: slotName(given.issue) }
         const handOver = input.merge_on_green === true
         if (handOver && !PR_URL_PATTERN.test(input.ref)) throw new Refused('merge_on_green needs the PR URL (https://github.com/owner/repo/pull/N) as ref')
+        // A hand-over merges the PR by script, so it must be a PR in the slot's own repo: a worker token cannot queue a
+        // PR elsewhere for merge (audit, agent-loop). The PR-body check against the issue runs at merge time.
+        if (handOver) {
+          const issueRepo = input.issue.slice(0, input.issue.lastIndexOf('#')).toLowerCase()
+          const prRepo = new URL(input.ref).pathname.split('/').slice(1, 3).join('/').toLowerCase()
+          if (prRepo !== issueRepo) throw new Refused(`merge_on_green needs a PR in ${input.issue.slice(0, input.issue.lastIndexOf('#'))}, not ${prRepo}`)
+        }
         const row = slotOrRefuse(input.issue)
         requireState(row, 'running', 'await CI on')
         if (row.thread_id !== input.thread_id) {

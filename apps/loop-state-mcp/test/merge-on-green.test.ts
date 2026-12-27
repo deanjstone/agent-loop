@@ -75,6 +75,16 @@ describe('slot_await_ci with merge_on_green (hand-over)', () => {
     expect(await slotOf(worker, A)).toMatchObject({ state: 'running', merge_on_green: false, report: null })
   })
 
+  it('refuses a PR in a repo other than the slot issue, so a worker token cannot queue any PR (audit, agent-loop)', async () => {
+    const { worker } = await started([A])
+
+    const refused = await handOver(worker, A, 'worker-1', { ref: 'https://github.com/deanjstone/other/pull/9001' })
+
+    expect(refused.isError).toBe(true)
+    expect(text(refused)).toMatch(/merge_on_green needs a PR in deanjstone\/argus/)
+    expect(await slotOf(worker, A)).toMatchObject({ state: 'running', merge_on_green: false, report: null })
+  })
+
   it('refuses a thread that does not hold the slot, and a slot that is not running', async () => {
     const { worker, afk } = await started([A])
 

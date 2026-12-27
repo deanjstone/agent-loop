@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# OpenCode CLI wrapper for slot workers on the Vercel AI Gateway, Token Pass (Refs #2563).
+#
+# T3 runs this as the binaryPath of the `opencode-token-pass` provider instance (driver: "opencode").
+# Symlinked onto PATH as ~/.local/bin/opencode-token-pass by scripts/owner-steps/2563.sh.
+# On every real invocation it:
+#   1. Isolates XDG_CONFIG_HOME / XDG_DATA_HOME / XDG_STATE_HOME from global OpenCode (which stays
+#      free-models-only), verifies the isolated policy denies `*` and allows provider `vercel` only,
+#      and loads the sibling `restore-xdg` plugin so tool shells see the caller's original XDG paths.
+#   2. Merges an optional loop-state MCP fragment (loop-state-mcp.json) so a slot can report and
+#      await CI (the same fragment the claude-api wrapper reads, config#2139).
+#   3. Reads CONFIG_OPENCODE_AI_GATEWAY_API_KEY (override: OPENCODE_TOKEN_PASS_BWS_KEY) from Bitwarden
+#      Secrets Manager inside the call only, unsets other provider credentials, and execs the real
+#      opencode CLI with AI_GATEWAY_API_KEY in the child process environment only.
+#
+# Fails closed on a missing or invalid policy or MCP fragment, or a missing/unreadable BWS secret.
+# Metadata flags (--version, -v, --help, -h) pass straight to real opencode so T3 version probes work
+# without the key. The local allowance is not counted here: a 429 or exhausted allowance is a turn
+# failure the tick reads from the OpenCode database (scripts/opencode-worker-limits.sh).
+#
+# Env (tests / overrides):
+#   OPENCODE_TOKEN_PASS_REAL              path to the real opencode binary
+#   OPENCODE_TOKEN_PASS_CONFIG_HOME       isolated XDG_CONFIG_HOME (default: ~/.config/opencode-token-pass)
+#   OPENCODE_TOKEN_PASS_DATA_HOME         isolated XDG_DATA_HOME (default: ~/.local/share/opencode-token-pass)
+#   OPENCODE_TOKEN_PASS_STATE_HOME        isolated XDG_STATE_HOME (default: ~/.local/state/opencode-token-pass)
+#   OPENCODE_TOKEN_PASS_RESTORE_XDG_PLUGIN restore-xdg plugin dir (default: ../opencode-claude-api/plugins/restore-xdg)
+#   OPENCODE_TOKEN_PASS_MCP_FILE          loop-state MCP fragment (default: $CONFIG_HOME/opencode/loop-state-mcp.json)
+#   OPENCODE_TOKEN_PASS_BWS_KEY           BWS secret key name (default: CONFIG_OPENCODE_AI_GATEWAY_API_KEY)
+#   OPENCODE_TOKEN_PASS_BWS_TIMEOUT       seconds for bws secret list (default: 20)
+#   BWS_BIN                               path to bws binary (default: bws)
+#   BWS_TOKEN_FILE                        path to token file (default: ~/.bws_token)
+set -euo pipefail
+
+# Non-interactive spawns (systemd, T3 server) may lack ~/.local/bin and fnm's default bin.
+for extra_dir in "${HOME}/.local/bin" "${HOME}/.local/share/fnm/aliases/default/bin"; do
+  case ":${PATH}:" in
+    *":${extra_dir}:"*) ;;
+    *) PATH="${PATH}:${extra_dir}" ;;
+  esac
+done
+export PATH
+
+SECRET_KEY="${OPENCODE_TOKEN_PASS_BWS_KEY:-CONFIG_OPENCODE_AI_GATEWAY_API_KEY}"
+BWS_BIN="${BWS_BIN:-bws}"
+BWS_TOKEN_FILE="${BWS_TOKEN_FILE:-${HOME}/.bws_token}"
+TIMEOUT_SECONDS="${OPENCODE_TOKEN_PASS_BWS_TIMEOUT:-20}"
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+SELF_DIR="$(dirname "$SELF")"
+
+resolve_real_opencode() {
+  local candidate
+  if [ -n "${OPENCODE_TOKEN_PASS_REAL:-}" ]; then
+    if [ -x "$OPENCODE_TOKEN_PASS_REAL" ] && [ "$(readlink -f "$OPENCODE_TOKEN_PASS_REAL")" != "$SELF" ]; then
+      printf '%s\n' "$OPENCODE_TOKEN_PASS_REAL"
+      return 0
+    fi
+    return 1
+  fi
+  for candidate in \
+    "${HOME}/.local/bin/opencode" \
+    "${HOME}/.local/share/fnm/aliases/default/bin/opencode"; do
+    if [ -x "$candidate" ] && [ "$(readlink -f "$candidate")" != "$SELF" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  local IFS=':' dir
+  for dir in $PATH; do
+    candidate="${dir%/}/opencode"
+    if [ -x "$candidate" ] && [ "$(readlink -f "$candidate")" != "$SELF" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+REAL="$(resolve_real_opencode || true)"
+if [ -z "$REAL" ]; then
+  echo "opencode-token-pass: no opencode binary found (checked ~/.local/bin, fnm default alias and PATH)" >&2
+  exit 127
+fi
+
+# Metadata queries (e.g. T3 versionProbe) need no API key.
+if [ "$#" -eq 1 ]; then
+  case "$1" in
+    --version | -v | --help | -h)
+      exec "$REAL" "$@"
+      ;;
+  esac
+fi
+
+CONFIG_HOME="${OPENCODE_TOKEN_PASS_CONFIG_HOME:-${HOME}/.config/opencode-token-pass}"
+DATA_HOME="${OPENCODE_TOKEN_PASS_DATA_HOME:-${HOME}/.local/share/opencode-token-pass}"
+STATE_HOME="${OPENCODE_TOKEN_PASS_STATE_HOME:-${HOME}/.local/state/opencode-token-pass}"
+
+POLICY_FILE=""
+for candidate in \
+  "${CONFIG_HOME}/opencode/opencode.jsonc" \
+  "${CONFIG_HOME}/opencode/opencode.json"; do
+  if [ -r "$candidate" ]; then
+    POLICY_FILE="$candidate"
+    break
+  fi
+done
+
+if [ -z "$POLICY_FILE" ]; then
+  echo "opencode-token-pass: isolated policy config missing under ${CONFIG_HOME}/opencode/opencode.jsonc; refusing to run" >&2
+  exit 1
+fi
+
+PLUGIN_DIR="${OPENCODE_TOKEN_PASS_RESTORE_XDG_PLUGIN:-$(readlink -f "${SELF_DIR}/../opencode-claude-api/plugins/restore-xdg" 2>/dev/null || true)}"
+if [ -z "$PLUGIN_DIR" ] || [ ! -d "$PLUGIN_DIR" ] || [ ! -r "${PLUGIN_DIR}/server.mjs" ]; then
+  echo "opencode-token-pass: restore-xdg plugin missing under ${PLUGIN_DIR:-${SELF_DIR}/../opencode-claude-api/plugins/restore-xdg}; refusing to run" >&2
+  exit 1
+fi
+
+# The environment-dump guard (config#2695). Unlike restore-xdg it is added only when present:
+# a missing guard must not stop a slot worker.
+GUARD_DIR="$(readlink -f "${SELF_DIR}/../opencode-plugins/env-dump-guard" 2>/dev/null || true)"
+[ -r "${GUARD_DIR}/server.mjs" ] || GUARD_DIR=""
+
+MCP_FILE="${OPENCODE_TOKEN_PASS_MCP_FILE:-${CONFIG_HOME}/opencode/loop-state-mcp.json}"
+PLUGIN_CONFIG_JSON="$(python3 -I - "$PLUGIN_DIR" "$MCP_FILE" "$GUARD_DIR" <<'PY'
+import json, os, sys
+plugin_dir, mcp_file, guard_dir = sys.argv[1:4]
+cfg = {"plugins": [each for each in (plugin_dir, guard_dir) if each]}
+if mcp_file and os.path.exists(mcp_file):
+    try:
+        with open(mcp_file, encoding="utf-8") as handle:
+            mcp_data = json.load(handle)
+    except Exception as exc:
+        sys.stderr.write(f"opencode-token-pass: invalid MCP fragment {mcp_file} ({exc}); refusing to run\n")
+        sys.exit(1)
+    if not isinstance(mcp_data, dict) or not isinstance(mcp_data.get("mcp"), dict):
+        sys.stderr.write(f"opencode-token-pass: invalid MCP fragment {mcp_file} (expected top-level mcp object); refusing to run\n")
+        sys.exit(1)
+    cfg["mcp"] = mcp_data["mcp"]
+print(json.dumps(cfg))
+PY
+)" || exit 1
+
+# Verify the isolated policy denies `*` and allows provider `vercel` only (Refs #2563).
+if ! python3 -I - "$POLICY_FILE" <<'PY'
+import json, re, sys
+path = sys.argv[1]
+try:
+    raw = open(path, encoding="utf-8").read()
+    clean = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("//"))
+    clean = re.sub(r",(\s*[}\]])", r"\1", clean)
+    data = json.loads(clean)
+except Exception as exc:
+    sys.stderr.write(f"opencode-token-pass: invalid isolated policy config {path} ({exc})\n")
+    sys.exit(1)
+
+policies = data.get("policies") if isinstance(data, dict) else None
+if not isinstance(policies, list) or not policies:
+    sys.stderr.write(f"opencode-token-pass: isolated policy config {path} has no policies list\n")
+    sys.exit(1)
+
+has_deny_all = False
+allowed = []
+for entry in policies:
+    if not isinstance(entry, dict) or entry.get("action") != "provider.use":
+        continue
+    effect = entry.get("effect")
+    resource = entry.get("resource")
+    if effect == "deny" and resource == "*":
+        has_deny_all = True
+    elif effect == "allow":
+        allowed.append(resource)
+
+if not has_deny_all or allowed != ["vercel"]:
+    sys.stderr.write(
+        f"opencode-token-pass: isolated policy {path} must deny provider.use '*' and allow only 'vercel' (got allowed={allowed!r})\n"
+    )
+    sys.exit(1)
+PY
+then
+  exit 1
+fi
+
+if ! command -v "$BWS_BIN" >/dev/null 2>&1; then
+  echo "opencode-token-pass: bws not found; refusing to run" >&2
+  exit 1
+fi
+
+bws_token=""
+if [ -n "${BWS_ACCESS_TOKEN:-}" ]; then
+  bws_token="$BWS_ACCESS_TOKEN"
+elif [ -f "$BWS_TOKEN_FILE" ]; then
+  # shellcheck source=/dev/null
+  bws_token="$(. "$BWS_TOKEN_FILE" >/dev/null 2>&1 && printf '%s' "${BWS_ACCESS_TOKEN:-}")"
+fi
+if [ -z "$bws_token" ]; then
+  echo "opencode-token-pass: missing BWS_ACCESS_TOKEN (and $BWS_TOKEN_FILE absent or empty); refusing to run" >&2
+  exit 1
+fi
+
+if command -v timeout >/dev/null 2>&1; then
+  bws_json="$(BWS_ACCESS_TOKEN="$bws_token" timeout "$TIMEOUT_SECONDS" "$BWS_BIN" secret list -o json 2>/dev/null || true)"
+else
+  bws_json="$(BWS_ACCESS_TOKEN="$bws_token" "$BWS_BIN" secret list -o json 2>/dev/null || true)"
+fi
+unset bws_token
+
+if [ -z "$bws_json" ]; then
+  echo "opencode-token-pass: bws secret list failed or returned empty output; refusing to run" >&2
+  exit 1
+fi
+
+api_key="$(python3 -I -c '
+import json, sys
+key = sys.argv[1]
+items = json.load(sys.stdin)
+for item in items:
+    if isinstance(item, dict) and item.get("key") == key:
+        val = item.get("value")
+        if isinstance(val, str):
+            sys.stdout.write(val)
+        break
+' "$SECRET_KEY" <<<"$bws_json" 2>/dev/null || true)"
+unset bws_json
+
+if [ -z "$api_key" ]; then
+  echo "opencode-token-pass: BWS secret ${SECRET_KEY} is missing or empty; refusing to run" >&2
+  exit 1
+fi
+if [[ ! "$api_key" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; then
+  unset api_key
+  echo "opencode-token-pass: BWS secret ${SECRET_KEY} is not a plain API key token; refusing to run" >&2
+  exit 1
+fi
+
+( umask 077; mkdir -p "${DATA_HOME}/opencode" "${STATE_HOME}/opencode" )
+
+if [ "${XDG_CONFIG_HOME+set}" = "set" ]; then
+  export OPENCODE_TOKEN_PASS_ORIG_XDG_CONFIG_HOME_SET=1
+  export OPENCODE_TOKEN_PASS_ORIG_XDG_CONFIG_HOME="$XDG_CONFIG_HOME"
+else
+  unset OPENCODE_TOKEN_PASS_ORIG_XDG_CONFIG_HOME_SET OPENCODE_TOKEN_PASS_ORIG_XDG_CONFIG_HOME
+fi
+if [ "${XDG_DATA_HOME+set}" = "set" ]; then
+  export OPENCODE_TOKEN_PASS_ORIG_XDG_DATA_HOME_SET=1
+  export OPENCODE_TOKEN_PASS_ORIG_XDG_DATA_HOME="$XDG_DATA_HOME"
+else
+  unset OPENCODE_TOKEN_PASS_ORIG_XDG_DATA_HOME_SET OPENCODE_TOKEN_PASS_ORIG_XDG_DATA_HOME
+fi
+if [ "${XDG_STATE_HOME+set}" = "set" ]; then
+  export OPENCODE_TOKEN_PASS_ORIG_XDG_STATE_HOME_SET=1
+  export OPENCODE_TOKEN_PASS_ORIG_XDG_STATE_HOME="$XDG_STATE_HOME"
+else
+  unset OPENCODE_TOKEN_PASS_ORIG_XDG_STATE_HOME_SET OPENCODE_TOKEN_PASS_ORIG_XDG_STATE_HOME
+fi
+
+unset CLAUDE_CODE_OAUTH_TOKEN OPENROUTER_API_KEY ANTHROPIC_API_KEY OPENCODE_CONFIG OPENCODE_CONFIG_DIR
+export OPENCODE_CONFIG_CONTENT="$PLUGIN_CONFIG_JSON"
+export XDG_CONFIG_HOME="$CONFIG_HOME"
+export XDG_DATA_HOME="$DATA_HOME"
+export XDG_STATE_HOME="$STATE_HOME"
+export AI_GATEWAY_API_KEY="$api_key"
+unset api_key PLUGIN_CONFIG_JSON
+exec "$REAL" "$@"

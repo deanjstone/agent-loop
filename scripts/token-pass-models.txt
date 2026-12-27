@@ -1,0 +1,22 @@
+# The models the Vercel Token Pass subscription covers (Refs #2568): the list the T3 picker,
+# the tick's probe (scripts/provider-probe-models.txt) and the launch route (launch-slot.sh
+# --model vercel:<id>) must all match. One OpenCode model id per line, bare of the vercel/
+# prefix, comments start with #.
+#
+# Source: Vercel's Token Pass docs, "Featured models and providers" and "Plans and multipliers",
+# https://vercel.com/docs/ai-gateway/token-pass (read 20 Dec 2026). The subscription
+# caps usage per 5-hour window and per month. Vercel changes the set at billing-period boundaries: run
+# scripts/token-pass-catalog-check.py (it reports any catalog model the config does not
+# disable), update this list, the probe list and envs/hstb/opencode-token-pass/opencode.jsonc
+# together, and cite the docs page in the change.
+#
+# The launch default is zai/glm-5.3 (owner, 20 Dec 2026 11:29 AEDT: any Token Pass model may
+# be chosen, with GLM 5.3 as the default).
+amazon/ergo-1.0
+deepseek/deepseek-v4.1-flash
+deepseek/deepseek-v4.1-flash-1017
+deepseek/deepseek-v4.1-flash-1214
+moonshotai/kimi-k3
+moonshotai/kimi-k3.1-pro
+zai/glm-5.3
+zai/glm-5.3-flash

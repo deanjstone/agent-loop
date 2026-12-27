@@ -1,0 +1,17 @@
+[Unit]
+Description=Ask loop-state every 10 minutes whether the %i tick needs a model turn
+Documentation=https://github.com/deanjstone/example_conf/issues/778
+# argus-install: owner-enables
+# The installer links this timer but never enables it: a wake starts a model turn
+# in the %i thread. The one instance is direction. Enable by hand, after
+# docs/runbooks/loop-wake.md, with
+#   systemctl --user enable --now loop-wake@direction.timer
+# after a dry run: ~/repos/agent-loop/hooks/loop-wake.sh direction --dry-run
+
+[Timer]
+OnCalendar=*:05/10
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

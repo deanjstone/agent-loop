@@ -1,0 +1,5 @@
+# Vendored from deanjstone/example_conf scripts/heavy-lock.sh. Never edit the script here: run
+# scripts/sync-heavy-lock.sh from example_conf against this repo, which rewrites it and this
+# lock. A test of this repo fails on a copy that differs from the sha256 below.
+source deanjstone/example_conf c1ee5e18748a3289fb69adc757aec85b3aed363a
+59c4a32bdf8fd79601b83653520f36a148f3a3848a19ad96d7833b4ff0d5c41f  heavy-lock.sh

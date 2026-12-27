@@ -1,0 +1,202 @@
+# The label framework: the single source of truth for every label in every non-archived repo.
+# example_conf#1313 (Map A), decisions D1 to D11 in #1315 to #1320.
+#
+# After an edit run `python3 scripts/compose_labels.py` and commit labels.json and
+# docs/reference/labels.md with this file. tests/labels_compose.bats fails on a stale copy and
+# tests/check_labels.py fails on a label literal that is not here. hooks/backlog-labels.py is
+# standard-library only, so it reads labels.json, never this file. Nothing here is written to
+# GitHub until `hooks/backlog-labels.py sync --confirm` (Map B, example_conf#1314) runs; sync is the only label writer.
+#
+# Schema (compose_labels.py rejects anything else, including a typo'd key):
+#   families.<family>
+#     description  what the family means (docs table)
+#     exclusive    true: at most one value of the family on an item
+#     required     issues: set at filing | none
+#     waived_when  labels that waive `required` when present on the item
+#     target       issues | prs | both: where the labels apply
+#     labels.<value>  full name is <family>:<value>
+#       color        six lowercase hex digits, quoted; one hue per family, no colour shared across
+#                    families (a ramp only inside wave)
+#       description  GitHub's limit is 100 characters
+#       display      the name the sweep prints (optional)
+#       title_prefix Conventional Commit prefix that derives this value for a PR (optional)
+#       previously   old names to rename in place. old exists and new does not: rename (items keep
+#                    it, no event is written); both exist: merge (add new to each item, delete old,
+#                    report the writes); neither: create
+#     per_repo     true: values are declared under repos.<repo>.area, not here (needs `color`)
+#   standalone.<name>   a label with no family prefix (color, description, target, previously)
+#   reserved.<family>   a family the sync must not create; `values` are the names it would take
+#   retired             names readers tolerate and the sync deletes once their items are exported
+#   repos.<repo>        area: {<value>: {description, previously}} and extras: {<name>: {color, description}}
+version: 1
+
+families:
+  wave:
+    description: Backlog ordering. Wave stays the only ordering field
+    exclusive: true
+    required: issues
+    target: issues
+    labels:
+      w1: { color: "b60205", description: "Backlog wave: W1 (current)", display: W1 }
+      w2: { color: "d93f0b", description: "Backlog wave: W2", display: W2 }
+      w3: { color: "fbca04", description: "Backlog wave: W3", display: W3 }
+      later: { color: "c5def5", description: "Backlog wave: later, unordered", display: Later }
+      held: { color: "bfbfbf", description: "Backlog wave: parked on owner hold, not takeable", display: Held }
+
+  mode:
+    description: Who must be present. Never guessed by the sweep
+    exclusive: true
+    required: issues
+    target: issues
+    labels:
+      afk: { color: "0e8a16", description: "Execution mode: an agent can take it end-to-end", display: AFK }
+      hitl: { color: "1d76db", description: "Execution mode: needs the owner", display: HITL }
+
+  type:
+    description: What kind of change. Values are the Conventional Commit types plus security
+    exclusive: true
+    required: issues
+    # Waived on wayfinder map, grilling, research and prototype items; required on wayfinder:task (D2).
+    waived_when: [wayfinder:map, wayfinder:grilling, wayfinder:research, wayfinder:prototype]
+    target: both
+    labels:
+      bug: { color: "d73a4a", description: "A defect: something broken", title_prefix: fix, previously: [bug] }
+      feat: { color: "006b75", description: "New capability", title_prefix: feat, previously: [enhancement] }
+      docs: { color: "006b75", description: "Documentation only", title_prefix: docs, previously: [documentation] }
+      chore: { color: "006b75", description: "Maintenance with no behaviour change", title_prefix: chore, previously: [chore] }
+      refactor: { color: "006b75", description: "Restructure without changing behaviour", title_prefix: refactor, previously: [refactor] }
+      test: { color: "006b75", description: "Tests only", title_prefix: test, previously: [testing] }
+      ci: { color: "006b75", description: "CI and workflow changes", title_prefix: ci, previously: [ci] }
+      perf: { color: "006b75", description: "Performance improvement", title_prefix: perf, previously: [performance] }
+      build: { color: "006b75", description: "Build system and dependencies", title_prefix: build }
+      security: { color: "8b0000", description: "Security fix or hardening", title_prefix: security, previously: [security] }
+      revert: { color: "e99695", description: "Reverts an earlier change", title_prefix: revert }
+
+  wayfinder:
+    description: Wayfinder item kind. Present on wayfinder items only, in every repo
+    exclusive: true
+    required: none
+    target: issues
+    labels:
+      map: { color: "5a32a3", description: "Wayfinder map issue" }
+      grilling: { color: "7057ff", description: "Wayfinder grilling ticket" }
+      research: { color: "7057ff", description: "Wayfinder research ticket" }
+      prototype: { color: "7057ff", description: "Wayfinder prototype ticket" }
+      task: { color: "7057ff", description: "Wayfinder task ticket" }
+
+  needs:
+    description: Blocked right now on someone. Room for more values later
+    exclusive: false
+    required: none
+    target: issues
+    labels:
+      owner: { color: "d876e3", description: "Blocked right now on the owner's answer", display: Owner }
+      approval: { color: "d876e3", description: "Blocked right now on the owner's yes to a written command", display: Approval }
+      decision: { color: "d876e3", description: "Blocked right now on the owner's answer to one question (a grilling)", display: Decision }
+
+  hygiene:
+    description: Backlog hygiene pass state on the batch issue. Set by the owner-chat flow, never inferred from comments
+    exclusive: true
+    required: none
+    target: issues
+    labels:
+      waiting: { color: "8a6d3b", description: "Hygiene pass: batch posted, waiting for the owner's answer", display: Waiting }
+      answered: { color: "8a6d3b", description: "Hygiene pass: owner answered, not yet applied", display: Answered }
+      applying: { color: "8a6d3b", description: "Hygiene pass: the tick is applying the owner's answers", display: Applying }
+
+  model:
+    description: Worker model exception. Sonnet is the default, so only the exceptions are labels
+    exclusive: true
+    required: none
+    target: issues
+    labels:
+      haiku: { color: "bfdadc", description: "AFK worker model: Haiku (mechanical: docs, labels, small config)", display: Haiku }
+      opus: { color: "0052cc", description: "AFK worker model: Opus, when the budget ladder allows it", display: Opus }
+
+  efficiency:
+    description: Cost steer
+    exclusive: false
+    required: none
+    target: issues
+    labels:
+      exhosta: { color: "f9d0c4", description: "Cuts exhosta load, memory or CI time: owner priority" }
+      orchestrator: { color: "f9d0c4", description: "Cuts Aquila/orchestrator token or tick cost: budget-exempt, exhosta-level priority" }
+      dx: { color: "f9d0c4", description: "Improves developer experience for the owner or agents: efficiency-first priority" }
+
+  steer:
+    description: Fast steer. next is renamed in place to steer:next (D7); Map B does the rename
+    exclusive: false
+    required: none
+    target: issues
+    labels:
+      next: { color: "ff7619", description: "AFK: fill the next free slot with this issue", display: Next, previously: [next] }
+
+  hold:
+    description: Holds a downstream repo action while this issue is open
+    exclusive: false
+    required: none
+    target: issues
+    labels:
+      promotion: { color: "e11d48", description: "Holds promotion flags for this repo while this issue is open", display: Hold-Promo }
+      merge: { color: "c5530a", description: "Holds the merge of any PR that refs this issue while it is open (merge-hold, config#2798)", display: Hold-Merge }
+
+  area:
+    description: "Which component of a repo. Never global: a value exists only where a repo declares it"
+    exclusive: false
+    required: none
+    target: both
+    color: "bfd4f2"
+    per_repo: true
+
+standalone:
+  sweep:
+    color: "5319e7"
+    description: "Mechanical cross-repo change: one thread, one PR per repo (the one-thread-one-repo exemption)"
+    target: issues
+  released:
+    color: "ededed"
+    description: "Written by semantic-release when a change ships. Never set by an agent"
+    target: both
+
+# change:* (expand, migrate, contract) and agent:* (an agent:<profile-id> once the agents repo defines
+# profiles) are reserved by D8: listed so the guard knows them, created nowhere.
+reserved:
+  change:
+    values: [expand, migrate, contract]
+  agent:
+    values: []
+
+# D4: the unused GitHub defaults and every needs-* label go now; the rest after their items are
+# exported. Nothing survives as legacy. wave:triage and mode:both were retired earlier.
+retired:
+  - wave:triage
+  - mode:both
+  - ready-for-agent
+  - ccbot
+  - priority:critical
+  - wontfix
+  - question
+  - duplicate
+  - invalid
+  - help wanted
+  - good first issue
+  - accessibility
+  - needs-info
+  - needs-triage
+
+repos:
+  example_app_6:
+    area:
+      shell: { description: "Area: the shell app", previously: ["app:shell"] }
+      knowledge: { description: "Area: the knowledge app", previously: ["app:knowledge"] }
+      auth: { description: "Area: authentication", previously: [auth] }
+      design: { description: "Area: design", previously: [design] }
+      infra: { description: "Area: infrastructure", previously: [infrastructure] }
+      deploy: { description: "Area: deployment", previously: [deployment] }
+  argus:
+    area:
+      notifications: { description: "Notification channel work", previously: [notifications] }
+      brrr: { description: "brrr push notification service", previously: [brrr] }
+  budget:
+    extras:
+      dependencies: { color: "0366d6", description: "Dependabot dependency updates" }

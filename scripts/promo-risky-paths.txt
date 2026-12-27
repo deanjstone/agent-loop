@@ -1,0 +1,18 @@
+# Risky paths for promo_risky.py (config#2641). One rule per line: <kind> <glob>.
+# A commit that touches a matching path is risky: its promotion flag waits for verification.
+# Globs match the whole path and the basename (fnmatch: * does not stop at /, ** is not special).
+# Add a kind here and a test in tests/promo_risky.bats together.
+migration supabase/migrations/*
+migration migrations/*
+migration *.sql
+installer scripts/install*
+installer scripts/deploy*
+installer install*
+installer deploy.sh
+installer */deploy.sh
+secrets *secrets-manifest*
+secrets *secret*loader*
+secrets *load-secrets*
+secrets *load_secrets*
+systemd *.service
+systemd *.timer

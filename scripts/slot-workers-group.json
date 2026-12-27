@@ -1,0 +1,19 @@
+{
+  "groups": {
+    "workers": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Workers",
+      "icon": null
+    },
+    "waiting": {
+      "id": null,
+      "name": "Waiting",
+      "icon": null
+    },
+    "needs_you": {
+      "id": null,
+      "name": "Needs you",
+      "icon": null
+    }
+  }
+}

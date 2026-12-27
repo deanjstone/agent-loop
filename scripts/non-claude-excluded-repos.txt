@@ -1,0 +1,4 @@
+# Repositories no non-Claude worker may be launched on. One owner/repo per line; case-insensitive.
+# Replace with your own.
+acme-org/tracker
+deanjstone/email

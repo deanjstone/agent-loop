@@ -1,0 +1,42 @@
+# Models the tick probes each run (config#2313), one `<provider> <model>` per line, read by
+# scripts/provider-probe.sh. Snapshot from `opencode models`, `agy models`, `kiro-cli chat --list-models`
+# (open-weight models only; claude-* is never listed for kiro) and the Codex model in use, 15 Dec 2026.
+# Antigravity lists both pools: Gemini and Claude have separate quotas.
+# Data policy per free opencode model (opencode.ai/docs/zen, Privacy, read 17 Dec 2026). Zero-retention
+# models may carry private work; retaining or unsettled models are public repos only.
+opencode deepseek-v4.1-flash-free # zero-retention
+opencode flint-v1.1-free # retains: public repos only
+opencode hy4-flash-free # zero-retention
+opencode iceman-free # retains: public repos only
+opencode mimo-v2.6-flash-free # not settled: public repos only
+opencode muse-ember-1.1-free # retains: public repos only
+opencode nemotron-3.5-lightning-free # retains: public repos only
+opencode nemotron-3.5-super-vl-free # not settled: public repos only
+opencode subq-savant-1.4-free # retains: public repos only
+opencode tidepool-alpha-free # retains: public repos only
+opencode big-pickle # retains: public repos only
+codex gpt-6-luna
+antigravity gemini-4-neon
+antigravity gemini-4-carbon
+antigravity gemini-4-hydrogen
+antigravity claude-sonnet-5-5
+antigravity claude-opus-5-5
+kiro deepseek-3.2
+kiro minimax-m2.5
+kiro minimax-m2.1
+kiro glm-5
+kiro qwen3-coder-next
+# The Token Pass gateway (Refs #2568): a subscription provider the tick probes like the rest,
+# through envs/hstb/bin/opencode-token-pass. Exactly the subscription's models
+# (scripts/token-pass-models.txt, from https://vercel.com/docs/ai-gateway/token-pass), after the
+# free opencode models above (owner order, 17 Dec 2026 10:27 AEDT). It has a capped allowance per
+# window. A 429 or an exhausted allowance on a worker turn
+# holds the model.
+vercel amazon/ergo-1.0
+vercel deepseek/deepseek-v4.1-flash
+vercel deepseek/deepseek-v4.1-flash-1017
+vercel deepseek/deepseek-v4.1-flash-1214
+vercel moonshotai/kimi-k3
+vercel moonshotai/kimi-k3.1-pro
+vercel zai/glm-5.3
+vercel zai/glm-5.3-flash

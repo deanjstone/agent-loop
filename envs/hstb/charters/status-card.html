@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Reference template for the Aquila charter's Status block (envs/hstb/charters/aquila.md; the owner chat renders it) (example_conf/1239, iteration 4, 8 Nov 2026).
+     Replace each {{placeholder}} as the charter's Status block says; repeat a marked row once per item.
+     Theme CSS variables only, no outer background, fixed-pixel heights. -->
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:none}
+body{font-family:var(--font-sans);color:var(--foreground);font-size:14px;line-height:1.35}
+.wrap{display:grid;gap:8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.k{color:var(--muted-foreground,var(--muted));font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.v{font-size:22px;font-weight:600;margin-top:2px}
+.v small{font-size:14px;font-weight:600;color:var(--muted-foreground,var(--muted))}
+.s{font-size:12px;color:var(--muted-foreground,var(--muted));margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.warn{color:var(--warning)}
+.ok{color:var(--success)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ratio{font-size:22px;font-weight:600;color:var(--warning)}
+.ratio small{font-size:12px;font-weight:600}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--secondary);margin-top:8px}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:{{week_used_percent}}%;border-radius:4px;background:var(--warning)}
+.bar b{position:absolute;top:-2px;bottom:-2px;left:{{week_elapsed_percent}}%;width:2px;background:var(--foreground)}
+.item{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--border)}
+.item:first-of-type{border-top:0}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--info)}
+.dot.done{background:var(--success)}
+.item strong{font-size:14px;font-weight:600}
+.item p{margin:0;font-size:12px;color:var(--muted-foreground,var(--muted))}
+.pill{font-family:var(--font-mono);font-size:12px;background:var(--code-background);padding:1px 6px;border-radius:6px}
+.need{border-color:var(--warning)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.kv strong{display:block;font-size:14px;font-weight:600;margin-top:1px}
+.foot{font-size:11px;color:var(--muted-foreground,var(--muted));margin-top:8px}
+</style></head>
+<body><div class="wrap">
+
+<div class="tiles">
+  <div class="card"><div class="k">Slots</div><div class="v">{{slots_running}}<small> / {{slots_cap}}</small></div><div class="s">{{slots_parked}} parked<br>{{slots_waiting}} waiting<br>{{slots_needs_you}} need you<br>{{slots_ready}} ready</div></div>
+  <div class="card"><div class="k">Window</div><div class="v">{{window_used_percent}}%</div><div class="s">{{pressure_level}}<br>resets {{window_resets_at}}</div></div>
+  <div class="card"><div class="k">Chat context</div><div class="v">{{context_k}}k</div><div class="s"><span class="{{context_class}}">{{context_state}}</span><br>floor {{floor_k}}k</div></div>
+</div>
+
+<div class="card">
+  <div class="k">Week · resets {{weekly_resets_at}}</div>
+  <div class="row"><div class="v">{{week_used_percent}}%</div><div class="ratio">{{weekly_pace}}× <small>{{budget_rung}}</small></div></div>
+  <div class="bar"><i></i><b></b></div>
+  <div class="s" style="margin-top:6px">pace sets the rung (1.0 = even) · burn {{burn_per_day}}%/day · allowance {{allowance_per_day}}%/day · tick = even pace</div>
+</div>
+
+<div class="card">
+  <div class="k">Working</div>
+  <!-- one .item per running slot and per issue closed since the last block; use .dot.done for a closed one -->
+  <div class="item"><span class="dot"></span><div><strong>{{repo}}/{{N}}</strong><p>{{one-line state}}</p></div></div>
+</div>
+
+<div class="card need">
+  <div class="k warn">Needs you · {{queue_count}}</div>
+  <!-- one .item per needs:owner issue, grouped by repo order; omit the whole card when the queue is empty -->
+  <div class="item"><div><span class="pill">{{repo}}/{{N}}</span><p style="font-size:14px;margin-top:4px;color:var(--foreground)">{{what the owner has to do}}</p></div></div>
+</div>
+
+<div class="card">
+  <div class="row"><div class="k">Loop</div><div class="k">Directives v{{directives_version}}</div></div>
+  <div class="kv">
+    <div><div class="k">Leases</div><strong>{{leases}}</strong></div>
+    <div><div class="k">AFK</div><strong>{{afk_state}}</strong></div>
+    <div><div class="k">Missed</div><strong>{{missed_ticks}}</strong></div>
+    <div><div class="k">Tick</div><strong>{{last_tick}}</strong></div>
+    <div><div class="k">Next</div><strong>{{next_tick}}</strong></div>
+    <div><div class="k">Children</div><strong>{{children_open}} open</strong></div>
+    <div><div class="k">Flags</div><strong>{{flags_open}}</strong></div>
+    <div><div class="k">Queued</div><strong>{{flags_queued}}</strong></div>
+    <div><div class="k">Promoted</div><strong>{{flags_promoted}}</strong></div>
+    <div><div class="k">Errors</div><strong class="{{errors_class}}">{{errors}}</strong></div>
+  </div>
+  <div class="foot">Last compaction {{pre_k}}k → {{post_k}}k summary, {{floor_k}}k real{{stuck_children_note}}</div>
+</div>
+
+</div></body></html>

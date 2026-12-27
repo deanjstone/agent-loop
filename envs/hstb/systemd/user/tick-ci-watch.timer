@@ -1,0 +1,14 @@
+[Unit]
+Description=Every 2 minutes, wake the direction tick as soon as a slot's CI has finished or its worker has died
+Documentation=https://github.com/acme-org/example_conf/issues/1588
+# The full poll, loop-wake@direction.timer, runs every 10 minutes and is owner-enabled. This
+# watch is enabled by the installer but does nothing unless that timer is enabled too
+# (hooks/ci-watch.py step 1), so it only ever speeds up a poll the owner switched on.
+
+[Timer]
+OnCalendar=*:0/2
+Persistent=false
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

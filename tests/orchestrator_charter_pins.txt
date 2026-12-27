@@ -1,0 +1,1085 @@
+# Pins on the orchestrator charter, read by tests/orchestrator_charter.bats (one test).
+# One row per pin: scope ||| op ||| pattern ||| issue. A pin that cites no issue of its own
+# carries example_conf#796, the issue that introduced the charter.
+#
+# Scopes: charter (the charter and its on-demand docs), main (envs/hstb/charters/orchestrator.md
+# alone), owner (envs/hstb/charters/aquila.md), brief (the rendered worker brief), filling (the
+# Filling a slot section), sec:<heading>, msec:<heading> (main file only), osec:<heading> (owner
+# file only), file:<repo path>. Filters after a |: grep:<fixed>, grepE:<ERE>, from:<ERE>,
+# block:<start ERE>@@<end ERE>, after:<fixed>, lines:<a>-<b>, head:<n>.
+# Ops: has, lacks (fixed text), hasi (case-insensitive fixed), re, relacks, relacksi (ERE),
+# count:N, countge:N, countre:N (line counts), before (A@@B: first A line above first B line),
+# linestarts:N (the Nth line starts with the pattern), lines-lt:N, exists, check:toolsearch.
+#
+# ----- example_conf#796 and the first charter -----
+charter ||| re ||| ^# Orchestrator charter \(Aquila\)$ ||| example_conf#796
+charter ||| has ||| example_conf#796 ||| example_conf#796
+file:envs/hstb/charters/orchestrator.md ||| exists ||| - ||| example_conf#796
+file:envs/hstb/charters.txt ||| re ||| ^direction:~/aquila/opsmgr:orchestrator$ ||| example_conf#867
+charter ||| countre:1 ||| ^\[aquila-tick v1\] Scheduled direction tick, not an owner turn\. Run the tick checklist in CLAUDE\.md\.$ ||| example_conf#796
+charter ||| lacks ||| [afk-tick v1] ||| example_conf#796
+sec:Two roles, two leases ||| has ||| `direction` ||| example_conf#797
+sec:Two roles, two leases ||| has ||| `afk` ||| example_conf#797
+sec:Two roles, two leases ||| has ||| `loop-state` ||| example_conf#797
+sec:Two roles, two leases ||| has ||| `loop-state-afk` ||| example_conf#797
+sec:Two roles, two leases ||| has ||| example_conf#797 ||| example_conf#797
+sec:Tick checklist ||| before ||| ### Direction gate@@### AFK gate ||| example_conf#796
+sec:Tick checklist ||| before ||| ### AFK gate@@### Close ||| example_conf#796
+sec:Tick checklist ||| countge:2 ||| `tick_gate` ||| example_conf#796
+sec:Tick checklist|from:^### Close ||| has ||| `status_tick` on `loop-state` ||| example_conf#796
+sec:Tick checklist|from:^### Close ||| has ||| `status_tick` on `loop-state-afk` ||| example_conf#796
+sec:Tick checklist|block:^### Direction gate@@^### AFK gate ||| has ||| `ledger_read` ||| example_conf#796
+sec:Tick checklist|block:^### Direction gate@@^### AFK gate ||| has ||| Decision queue ||| example_conf#796
+sec:Tick checklist|block:^### Direction gate@@^### AFK gate ||| has ||| Notifications ||| example_conf#796
+sec:Tick checklist|block:^### Direction gate@@^### AFK gate ||| has ||| `outage_observe` ||| example_conf#796
+sec:Tick checklist|block:^### AFK gate@@^### Close ||| has ||| `slot_list` ||| example_conf#796
+sec:Tick checklist|block:^### AFK gate@@^### Close ||| has ||| `pendingRequestCount` ||| example_conf#796
+sec:Tick checklist|block:^### AFK gate@@^### Close ||| has ||| Reconcile ||| example_conf#796
+sec:Tick checklist|block:^### AFK gate@@^### Close ||| has ||| Settle reports ||| example_conf#796
+sec:Tick checklist|block:^### AFK gate@@^### Close ||| has ||| Fill free slots ||| example_conf#796
+sec:Tick checklist|block:^### AFK gate@@^### Close ||| has ||| `slot_rebuild` ||| example_conf#796
+charter ||| has ||| ~/.argus/loop-wake/direction.json ||| example_conf#798
+charter ||| has ||| ~/.argus/loop-wake/afk.json ||| example_conf#798
+charter ||| has ||| example_conf#798 ||| example_conf#798
+charter ||| has ||| `loop-wake@direction.timer` ||| example_conf#798
+charter ||| has ||| no T3 tick schedule other than the one webhook task ||| example_conf#798
+charter ||| has ||| ends in one line ||| example_conf#798
+charter ||| lacks ||| [afk-msg] ||| example_conf#796
+charter ||| lacks ||| [aquila-msg] ||| example_conf#796
+charter ||| lacks ||| Messaging the AFK loop ||| example_conf#796
+charter ||| lacks ||| Messaging Aquila ||| example_conf#796
+charter ||| lacks ||| never its workers ||| example_conf#796
+charter ||| lacks ||| Aquila never steers ||| example_conf#796
+charter ||| lacks ||| Workers are steered by the AFK thread alone ||| example_conf#796
+charter ||| has ||| You steer the workers yourself ||| example_conf#796
+charter|grep:backlog-labels.py needs-owner ||| has ||| GATE-STOP: needs:owner listing failed ||| example_conf#794
+charter ||| relacks ||| gh search issues .*needs:owner ||| example_conf#794
+charter ||| has ||| example_conf#794 ||| example_conf#794
+charter ||| has ||| `owner_turn` ||| example_conf#796
+charter ||| has ||| `tick_gate` ||| example_conf#796
+charter ||| has ||| `status_tick` ||| example_conf#796
+charter ||| has ||| `status_read` ||| example_conf#796
+charter ||| has ||| `outage_observe` ||| example_conf#796
+charter ||| has ||| `ledger_read` ||| example_conf#796
+charter ||| has ||| `child_start` ||| example_conf#796
+charter ||| has ||| `child_close` ||| example_conf#796
+charter ||| has ||| `notify_claim` ||| example_conf#796
+charter ||| has ||| `away_note` ||| example_conf#796
+charter ||| has ||| `slot_unpark` ||| example_conf#796
+charter ||| has ||| `slot_start` ||| example_conf#796
+charter ||| has ||| `slot_park` ||| example_conf#796
+charter ||| has ||| `slot_close` ||| example_conf#796
+charter ||| has ||| `slot_free` ||| example_conf#796
+charter ||| has ||| `slot_list` ||| example_conf#796
+charter ||| has ||| `slot_rebuild` ||| example_conf#796
+charter ||| has ||| `slot_report` ||| example_conf#796
+charter ||| has ||| `lease_read` ||| example_conf#796
+charter ||| has ||| `lease_move` ||| example_conf#796
+charter ||| has ||| `lease_failover` ||| example_conf#796
+charter ||| has ||| `lease_reclaim` ||| example_conf#796
+charter ||| relacks ||| watch\.txt|morning\.md|slot-watch ||| example_conf#796
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\*|grepE:^[0-9]\. ||| linestarts:1 ||| 1. Ready (un-parked) slots first ||| example_conf#796
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\*|grepE:^[0-9]\. ||| linestarts:2 ||| 2. Issues labelled `steer:next` ||| example_conf#796
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\*|grepE:^[0-9]\. ||| linestarts:3 ||| 3. `take_next` entries ||| example_conf#796
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\*|grepE:^[0-9]\. ||| linestarts:4 ||| 4. The queue ||| example_conf#796
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\*|grepE:^[0-9]\. ||| linestarts:5 ||| 5. Held AFK issues in `example_app_9` last ||| example_conf#796
+charter ||| has ||| remove `steer:next` from the issue ||| example_conf#796
+charter ||| has ||| Blocked means `blocked>0` in the queue output, and nothing else. ||| example_conf#796
+sec:Filling a slot ||| has ||| **Dead worker: resume in its own thread, never relaunch** ||| example_conf#1663
+sec:Filling a slot ||| has ||| OOM kill by the kernel or systemd-oomd, a T3 restart, a provider failure ||| example_conf#1663
+sec:Filling a slot ||| has ||| resumed **in its own thread and worktree** ||| example_conf#1663
+sec:Filling a slot ||| has ||| that worktree's own branch pushed out ||| example_conf#1777
+sec:Filling a slot ||| has ||| the draft PR is the handover ||| example_conf#1777
+sec:Filling a slot ||| lacks ||| git push origin --delete wip/<issue>-<slug> ||| example_conf#1777
+sec:Filling a slot ||| has ||| archived, deleted, or on a host that is off ||| example_conf#1663
+sec:Filling a slot ||| has ||| worker died: thread <thread id> ||| example_conf#1663
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| restarted with that same thread id ||| example_conf#1663
+charter ||| has ||| worker died: thread <id> ||| example_conf#1663
+charter ||| lacks ||| is resumed in the same thread with the addendum ||| example_conf#1663
+charter ||| has ||| is settled the same way, if it is still open ||| example_conf#1663
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| backlog-labels.py queue --takeable --ranked`, taking rows in `rank` order ||| example_conf#1092
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `lane=slot` fills a worker slot ||| example_conf#1092
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `lane=child` is a research issue, started as a research child by the Research lane rule, never in a worker slot ||| example_conf#1092
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| lacks ||| backlog-labels.py queue --takeable`, ||| example_conf#1092
+charter ||| has ||| plain `--takeable` is enough here ||| example_conf#1092
+charter|grep:`child_close` the finished ones with evidence and, in the same step, ||| has ||| t3-settle-thread.sh <thread_id> ||| example_conf#1699
+charter ||| has ||| `unsettled_workers.children` ||| example_conf#1699
+charter ||| has ||| `unsettled_workers.held` ||| example_conf#1699
+charter ||| has ||| scripts/settle-held.sh <owner/repo>#<N> <thread_id> ||| example_conf#1699
+charter ||| has ||| is not started again ||| example_conf#1699
+file:docs/reference/tick-charter/research-lane-and-away.md ||| has ||| Answered issues are skipped ||| example_conf#1699
+charter ||| countre:1 ||| \*\*Research lane\.\*\* ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| queue --takeable --ranked --lane child ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| `t3_thread_launch` ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| in the T3 project of the issue's own repo ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| `child_start` ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| never `slot_start` ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| at most one research child running at a time ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| up to **3** ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| "It is a child lane" is not a named gate ||| example_conf#1680
+charter|grep:**Research lane.** ||| has ||| the status block's `errors` ||| example_conf#1680
+charter ||| lacks ||| started as a `delegate_task` child ||| example_conf#1680
+sec:Overnight review ||| has ||| Research lane ||| example_conf#1680
+charter|grep:AFK quiet|grep:`lane=child` row ||| has ||| `lane=child` row ||| example_conf#1680
+charter ||| has ||| `slot_start` with the issue, the worker's `thread_id`, your `caller_thread_id` and your `host` ||| example_conf#796
+charter ||| has ||| Post `Verified: <verify-claim results, CI run or tree check, PR state>` ||| example_conf#796
+charter ||| has ||| verify-claim.sh merged ||| example_conf#796
+charter ||| has ||| `max_slots` ||| example_conf#796
+charter ||| has ||| `repo_holds` ||| example_conf#796
+charter ||| has ||| `take_next` ||| example_conf#796
+charter ||| has ||| `ordering` ||| example_conf#796
+charter ||| has ||| `version` ||| example_conf#796
+brief ||| has ||| Assess the issue ||| example_conf#1559
+brief ||| has ||| A question only the owner can answer ||| example_conf#1559
+brief ||| has ||| `watch_pull_request` ||| example_conf#1559
+brief ||| has ||| skip-CI marker ||| example_conf#1559
+brief ||| has ||| merge tree ||| example_conf#1559
+brief ||| has ||| foreground subagents ||| example_conf#1559
+brief ||| has ||| own `pendingRequestCount` ||| example_conf#1559
+brief ||| has ||| no `rm -rf` on a path built by command substitution ||| example_conf#1559
+brief ||| has ||| Never remove your own worktree. ||| example_conf#1559
+brief ||| has ||| `[afk-nudge] <issue> <outcome>` ||| example_conf#1559
+brief ||| has ||| Not real failures ||| example_conf#1559
+charter ||| relacksi ||| \[(skip ci|ci skip|no ci|skip actions|actions skip)\] ||| example_conf#1559
+brief ||| relacksi ||| \[(skip ci|ci skip|no ci|skip actions|actions skip)\] ||| example_conf#1559
+charter|block:^\*\*Launch:\*\*@@^2\. `slot_start` ||| has ||| `title` ||| example_conf#1111
+charter|block:^\*\*Launch:\*\*@@^2\. `slot_start` ||| has ||| `<repo>/<N> <short summary>` ||| example_conf#1111
+charter|block:^\*\*Launch:\*\*@@^2\. `slot_start` ||| has ||| never `<repo>#<N>` ||| example_conf#1111
+charter|block:^\*\*Launch:\*\*@@^2\. `slot_start` ||| relacks ||| title.*`<repo>#<N>: ||| example_conf#1111
+charter ||| has ||| scripts/t3-project-for.sh ||| example_conf#1675
+charter ||| has ||| Only exit 3 is "no project" ||| config#2425
+charter ||| has ||| `repositoryIdentity.canonicalKey` ||| example_conf#1675
+charter ||| has ||| never pick a project by its title ||| example_conf#1675
+msec:Worker brief ||| has ||| scripts/launch-slot.sh ||| example_conf#1559
+msec:Worker brief ||| has ||| scripts/launch-slot-addendum.md ||| example_conf#1559
+msec:Worker brief ||| lines-lt:15 ||| - ||| example_conf#1559
+charter ||| lacks ||| **Resource discipline.** ||| example_conf#1559
+charter ||| lacks ||| **Release pattern.** ||| example_conf#1559
+charter ||| lacks ||| **Deploy push.** ||| example_conf#1559
+charter ||| has ||| separate `mode:hitl` issue for the checkpoint ||| argus#720
+charter ||| has ||| C: free space ||| argus#720
+charter ||| has ||| Held AFK issues in `example_app_9` ||| argus#720
+charter ||| has ||| /.t3/worktrees/<repo>/<branch-slug> ||| argus#720
+brief ||| has ||| {date}_capture-{seq}_{type}_{repo|general}_{slug}.md ||| argus#720
+charter ||| has ||| approval waiting in T3 thread <id> ||| example_conf#787
+charter ||| has ||| `t3_pending_request_list` does not include approval requests ||| example_conf#836
+charter ||| has ||| `pending_approvals` ||| example_conf#836
+charter ||| has ||| `slots.pending_approvals` ||| example_conf#836
+charter ||| re ||| ^\*\*Subagents:\*\* ||| example_conf#796
+charter ||| has ||| Every slot runs in its own worker thread ||| example_conf#796
+charter ||| has ||| never with `run_in_background` ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| each role ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| `lease_failover` ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| `lease_reclaim` ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| **Drain** ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| /wake/check ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| second safeguard ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| Never call `tick_gate` or `status_tick` for a role whose lease you do not hold ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| **Children follow the `direction` lease, not the host** ||| example_conf#796
+sec:exhosta standby and handback ||| lacks ||| launches no children ||| example_conf#796
+sec:exhosta standby and handback ||| has ||| `host` ||| example_conf#796
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| on its own host ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| on exhosta too ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| runs one way ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| stays readable after a handback ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| cannot be read by a exhosta holder ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| GitHub and the ledger only ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| starts no replacement ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| `child_close` ||| example_conf#1355
+sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| host and thread id ||| example_conf#1355
+charter|grep:1. **When it is due.** ||| has ||| Only the thread that holds `direction` starts it, on its own host ||| example_conf#1355
+charter ||| lacks ||| Only the HSTB primary starts it ||| example_conf#1355
+charter|grep:1. **When it is due.** ||| has ||| `hygiene.last` lives on each host ||| example_conf#1355
+sec:Owner-directed handover ||| has ||| leave the others open for the receiver ||| example_conf#1355
+sec:Budget ||| has ||| **Compact at 250k** ||| example_conf#1228
+sec:Budget ||| has ||| example_conf#1228 ||| example_conf#1228
+sec:Budget ||| lacks ||| 200k ||| example_conf#1228
+sec:Budget ||| has ||| **Context ceiling 400k** ||| example_conf#1228
+sec:Budget ||| lacks ||| Compact at 120k ||| example_conf#1228
+charter ||| lacks ||| budget-signals --cwd ~/afk ||| example_conf#1228
+sec:Budget ||| has ||| example_conf#1235 ||| example_conf#1235
+sec:Budget ||| has ||| contextUsage ||| example_conf#1235
+sec:Budget ||| has ||| `compaction.floor_tokens` ||| example_conf#1235
+sec:Budget ||| has ||| summary alone ||| example_conf#1235
+sec:Budget ||| has ||| fixed prefix ||| example_conf#1235
+sec:Budget ||| has ||| never say a compaction failed ||| example_conf#1235
+charter ||| re ||| ^22\. \*\(retired ||| example_conf#1622
+sec:Budget ||| has ||| You never switch your own model ||| example_conf#1239
+sec:Budget ||| has ||| prompt cache is per model ||| example_conf#1239
+sec:Budget ||| has ||| example_conf#1228 ||| example_conf#1239
+sec:Budget ||| has ||| Workers run Haiku by default and Opus only on your judgement ||| example_conf#1239
+charter ||| lacks ||| with no model switching ||| example_conf#1239
+charter ||| lacks ||| You run Sonnet 5.5 on every turn ||| example_conf#1239
+charter ||| has ||| explicit yes ||| example_conf#796
+brief ||| has ||| that exact command, once ||| example_conf#796
+owner ||| has ||| void 24h after the approval ||| example_conf#796
+owner ||| has ||| explicit yes ||| example_conf#796
+charter ||| relacks ||| --level[ =]critical ||| example_conf#796
+sec:Degraded thread and rotation ||| has ||| says "rotate" ||| example_conf#796
+sec:Degraded thread and rotation ||| has ||| `lease_move` ||| example_conf#796
+sec:Degraded thread and rotation ||| has ||| both leases ||| example_conf#796
+filling|grep:Load gate ||| has ||| `max_load` ||| example_conf#809
+filling|grep:Load gate ||| has ||| default 6 ||| example_conf#809
+filling|grep:Load gate ||| has ||| /proc/loadavg ||| example_conf#809
+filling|grep:Load gate ||| has ||| {print $2} ||| example_conf#809
+filling|grep:Load gate ||| has ||| 00:30–05:00 ||| example_conf#809
+filling|grep:Load gate ||| has ||| AEDT ||| example_conf#809
+filling|grep:Load gate ||| has ||| start no new slot ||| example_conf#809
+filling|grep:Load gate ||| has ||| Running workers carry on ||| example_conf#809
+filling|grep:Load gate ||| has ||| `errors` ||| example_conf#809
+filling|grep:Load gate ||| has ||| load gate: ||| example_conf#809
+filling|grep:Load gate ||| has ||| your own host ||| example_conf#809
+charter|grep:The directives record gives ||| has ||| `max_load` ||| example_conf#809
+sec:Tick checklist ||| has ||| weekly_used_percent ||| example_conf#1590
+sec:Tick checklist ||| has ||| weekly_resets_at ||| example_conf#1590
+sec:Tick checklist ||| has ||| `reserve_percent` ||| example_conf#1590
+sec:Tick checklist ||| has ||| `host_caps` ||| example_conf#1590
+sec:Tick checklist ||| has ||| top level only ||| example_conf#1590
+sec:Tick checklist ||| has ||| `weekly_resets_local` ||| example_conf#1589
+sec:Tick checklist ||| has ||| never convert `weekly_resets_at` yourself ||| example_conf#1589
+charter ||| lacks ||| weekly_pace_cap ||| example_conf#1590
+charter ||| relacks ||| \*\*Weekly ladder\*\* ||| example_conf#1590
+charter ||| lacks ||| burn ÷ allowance ||| example_conf#1590
+charter ||| lacks ||| ratio = burn ||| example_conf#1590
+charter ||| lacks ||| no longer gates anything ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| weekly pace ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| elapsed ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| over +5 ||| argus/247
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| over +10 ||| argus/247
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| over +15 ||| argus/247
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| allowance is spent ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| 2 points under it ||| argus/247
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| no_opus ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| no_new_slots ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| gate_only ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| pressure.level ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| directives cap ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| headroom ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| burn_per_day ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| information ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| relacks ||| ratio = burn ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| relacks ||| Rungs on the ratio ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| relacks ||| above 1\.0([^0-9]|$) ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| relacks ||| above 1\.2([^0-9]|$) ||| example_conf#1590
+sec:Filling a slot|grep:**Budget ladder** ||| relacks ||| slot cap is 1 ||| example_conf#1590
+charter|grep:The slot cap ||| has ||| directives cap ||| example_conf#1590
+charter|grep:The slot cap ||| lacks ||| lowers it to 1 ||| example_conf#1590
+charter|grep:**Batch and size:** ||| lacks ||| or 1 once the budget ladder ||| example_conf#1590
+charter ||| lacks ||| weekly-<weekly_resets_at> ||| example_conf#1570
+charter ||| lacks ||| window-<window_resets_at> ||| example_conf#1570
+sec:Filling a slot ||| has ||| `host_caps` ||| example_conf#872
+sec:Filling a slot ||| has ||| your own host ||| example_conf#872
+sec:Filling a slot|grep:**Worker model** ||| has ||| Sonnet ||| example_conf#872
+sec:Filling a slot|grep:**Worker model** ||| has ||| default ||| example_conf#872
+sec:Filling a slot|grep:**Worker model** ||| has ||| `model:haiku` ||| example_conf#872
+sec:Filling a slot|grep:**Worker model** ||| has ||| `model:opus` ||| example_conf#872
+sec:Filling a slot|grep:**Worker model** ||| has ||| no_opus ||| example_conf#872
+sec:Filling a slot|grep:**Worker model** ||| has ||| Haiku ||| example_conf#872
+sec:Filling a slot|grep:**Worker model** ||| has ||| Opus ||| example_conf#872
+filling|grep:Memory gate ||| has ||| `max_memory_pressure` ||| example_conf#872
+filling|grep:Memory gate ||| has ||| /proc/pressure/memory ||| example_conf#872
+filling|grep:Memory gate ||| has ||| some avg60 ||| example_conf#872
+filling|grep:Memory gate ||| has ||| absent ||| example_conf#872
+filling|grep:Memory gate ||| has ||| ignore ||| example_conf#872
+filling|grep:Memory gate ||| has ||| your own host ||| example_conf#872
+filling|grep:Memory gate ||| has ||| memory gate: ||| example_conf#872
+filling|grep:Memory gate ||| has ||| `errors` ||| example_conf#872
+filling|grep:Memory gate ||| has ||| Running workers carry on ||| example_conf#872
+charter|grep:The directives record gives ||| has ||| `max_memory_pressure` ||| example_conf#872
+filling|grep:Disk gate ||| has ||| `max_disk_percent` ||| exhosta#390
+filling|grep:Disk gate ||| has ||| df ||| exhosta#390
+filling|grep:Disk gate ||| has ||| `/` ||| exhosta#390
+filling|grep:Disk gate ||| has ||| absent ||| exhosta#390
+filling|grep:Disk gate ||| has ||| ignore ||| exhosta#390
+filling|grep:Disk gate ||| has ||| your own host ||| exhosta#390
+filling|grep:Disk gate ||| has ||| disk gate: ||| exhosta#390
+filling|grep:Disk gate ||| has ||| `errors` ||| exhosta#390
+filling|grep:Disk gate ||| has ||| Running workers carry on ||| exhosta#390
+filling|grep:Disk gate ||| has ||| host_gates ||| exhosta#390
+charter|grep:The directives record gives ||| has ||| `max_disk_percent` ||| exhosta#390
+charter|grep:**Overrides** are ||| has ||| `max_disk_percent` ||| exhosta#390
+sec:Notifications ||| has ||| example_conf#1570 ||| example_conf#1570
+sec:Notifications ||| has ||| example_conf#1572 ||| example_conf#1572
+sec:Notifications ||| has ||| example_conf#1734 ||| example_conf#1734
+sec:Notifications ||| has ||| docs/reference/brrr.md ||| example_conf#1570
+sec:Notifications ||| has ||| `[tick-report]` ||| example_conf#1572
+sec:Notifications ||| has ||| `t3_thread_send` ||| example_conf#1572
+sec:Notifications ||| has ||| `mode: "queue"` ||| example_conf#1572
+sec:Notifications ||| has ||| `clientRequestId` ||| example_conf#1572
+sec:Notifications ||| has ||| one item per message ||| example_conf#1572
+sec:Notifications ||| has ||| already sent this tick run ||| config#2589
+sec:Notifications ||| has ||| markdown link ||| example_conf#1572
+sec:Notifications ||| has ||| Nothing to report: send nothing ||| example_conf#1572
+sec:Notifications ||| has ||| away or present ||| example_conf#1572
+sec:Notifications ||| hasi ||| decisions ||| example_conf#1572
+sec:Notifications ||| hasi ||| promotion flags ||| example_conf#1572
+sec:Notifications ||| hasi ||| stalls ||| example_conf#1572
+sec:Notifications ||| hasi ||| errors ||| example_conf#1572
+sec:Notifications ||| hasi ||| outages ||| example_conf#1572
+sec:Notifications ||| hasi ||| budget ||| example_conf#1572
+sec:Notifications ||| has ||| No push on a promotion ||| example_conf#1570
+charter ||| lacks ||| brrr-notify-hook.sh ||| example_conf#1734
+charter ||| lacks ||| **The tick pushes nothing** (owner ||| example_conf#1570
+charter ||| lacks ||| **brrr fallback.** ||| example_conf#1570
+charter ||| lacks ||| do not call `notify_claim` again ||| example_conf#1570
+charter ||| lacks ||| Working in a child thread is not away ||| example_conf#1572
+charter ||| lacks ||| aquila-decisions ||| example_conf#1572
+charter ||| lacks ||| aquila-loop ||| example_conf#1572
+charter ||| lacks ||| aquila-window ||| example_conf#1572
+charter ||| lacks ||| db-outage ||| example_conf#1572
+charter ||| lacks ||| push one `window`-class ||| example_conf#1572
+charter ||| lacks ||| waits for the owner chat's next status block ||| example_conf#1572
+charter ||| lacks ||| select:PushNotification ||| example_conf#1570
+charter ||| lacks ||| ,PushNotification` ||| example_conf#1570
+charter ||| lacks ||| Notify** (away only) ||| example_conf#1570
+charter ||| lacks ||| notify per step 9 ||| example_conf#1570
+charter ||| lacks ||| the brrr fallback ||| example_conf#1570
+sec:Tick checklist|grepE:^9\. \*\*Collect ||| has ||| for the owner to action ||| example_conf#1576
+sec:Tick checklist|grepE:^9\. \*\*Collect ||| has ||| critical ||| example_conf#1576
+sec:Tick checklist|grepE:^9\. \*\*Collect ||| has ||| example_conf#1576 ||| example_conf#1576
+sec:Tick checklist|grepE:^9\. \*\*Collect ||| lacks ||| each verified close ||| example_conf#1576
+sec:Notifications ||| has ||| Routine verified closes ||| example_conf#1576
+sec:Notifications ||| has ||| status card ||| example_conf#1576
+sec:Notifications ||| lacks ||| - **Verified closes:** ||| example_conf#1576
+sec:Tick checklist|grep:18a. **Report to the owner chat** ||| has ||| recommended action ||| example_conf#1576
+sec:Notifications ||| has ||| recommended action ||| example_conf#1576
+sec:Notifications ||| has ||| literal command or answer ||| example_conf#1576
+sec:Notifications ||| has ||| why ||| example_conf#1576
+sec:Notifications ||| has ||| `owner_threads` ||| example_conf#1572
+sec:Notifications ||| has ||| `lease_read` ||| example_conf#1572
+sec:Notifications ||| has ||| ~/.argus/loop-wake/owner.thread ||| example_conf#1572
+sec:Notifications ||| has ||| never from memory ||| example_conf#1572
+charter|grep:`owner_thread_set` ||| has ||| ~/.argus/loop-wake/owner.thread ||| example_conf#1572
+sec:Tick checklist ||| re ||| ^9\. \*\*Collect ||| example_conf#1572
+charter ||| lacks ||| 9. **No push.** ||| example_conf#1572
+sec:Tick checklist|grep:18a. **Report to the owner chat** ||| has ||| `[tick-report]` ||| example_conf#1572
+sec:Tick checklist|grep:18a. **Report to the owner chat** ||| has ||| example_conf#1572 ||| example_conf#1572
+charter ||| before ||| 18. `status_tick` on `loop-state-afk`@@18a. **Report to the owner chat** ||| example_conf#1572
+charter ||| before ||| 18a. **Report to the owner chat**@@19. *(retired ||| example_conf#1572
+charter|grep:18a. **Report to the owner chat** ||| has ||| `owner_thread_id` ||| example_conf#1622
+charter|grep:18a. **Report to the owner chat** ||| has ||| `owner_quiet` ||| example_conf#1622
+charter|grep:18a. **Report to the owner chat** ||| has ||| `CRITICAL:` ||| example_conf#1622
+charter|grep:18a. **Report to the owner chat** ||| has ||| --digest-sent ||| example_conf#1622
+charter|grep:18a. **Report to the owner chat** ||| lacks ||| single-thread mode ||| example_conf#1622
+charter|grep:**Notifications on the exhosta:** ||| has ||| `[tick-report]` ||| example_conf#1572
+charter|grep:**Notifications on the exhosta:** ||| has ||| sends one push instead ||| example_conf#1572
+charter|grep:**Notifications on the exhosta:** ||| has ||| `away_note` ||| example_conf#1572
+file:envs/hstb/charters/status-card.html ||| exists ||| - ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| width:{{week_used_percent}}% ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| relacksi ||| #[0-9a-f]{3,6}\b|rgb\( ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| relacks ||| ^html,body\{[^}]*background:(#|rgb|var) ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{slots_running}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{slots_cap}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{slots_parked}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{slots_waiting}} ||| config#2882
+file:envs/hstb/charters/status-card.html ||| has ||| {{slots_needs_you}} ||| config#2882
+file:envs/hstb/charters/status-card.html ||| has ||| {{slots_ready}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{window_used_percent}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{pressure_level}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{context_k}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{floor_k}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{pre_k}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{post_k}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{weekly_resets_at}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{week_used_percent}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{burn_per_day}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{allowance_per_day}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{weekly_pace}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{budget_rung}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{queue_count}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{directives_version}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{leases}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{afk_state}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{missed_ticks}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{last_tick}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{next_tick}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{children_open}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{flags_open}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{flags_queued}} ||| config#1518
+file:envs/hstb/charters/status-card.html ||| has ||| {{flags_promoted}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| has ||| {{errors}} ||| example_conf#1239
+file:envs/hstb/charters/status-card.html ||| lacks ||| budget_ratio ||| example_conf#1239
+sec:Tick checklist|grep:**Pending approvals.** ||| has ||| `caller_thread_id` ||| example_conf#906
+sec:Tick checklist|grep:**Reconcile** ||| has ||| `caller_thread_id` ||| example_conf#906
+sec:Tick checklist|block:\*\*Settle reports\*\*@@^15\. ||| countge:3 ||| `caller_thread_id` ||| example_conf#906
+sec:Filling a slot|grep:`slot_start` with the issue ||| has ||| `caller_thread_id` ||| example_conf#906
+sec:exhosta standby and handback|grep:**Drain** ||| has ||| `caller_thread_id` ||| example_conf#906
+sec:exhosta standby and handback|grep:**Drain** ||| has ||| `host` ||| example_conf#906
+sec:exhosta standby and handback ||| has ||| refus ||| example_conf#906
+charter ||| has ||| run `lease_read` and route the role first ||| example_conf#906
+filling|grep:Load gate ||| has ||| `max_io_pressure` ||| example_conf#886
+filling|grep:Load gate ||| has ||| /proc/pressure/io ||| example_conf#886
+filling|grep:Load gate ||| has ||| full avg60 ||| example_conf#886
+filling|grep:Load gate ||| has ||| absent ||| example_conf#886
+filling|grep:Load gate ||| has ||| ignore ||| example_conf#886
+filling|grep:Load gate ||| has ||| falls back ||| example_conf#886
+filling|grep:Load gate ||| has ||| io gate: ||| example_conf#886
+filling|grep:Load gate ||| has ||| load5 ||| example_conf#886
+charter|grep:The directives record gives ||| has ||| `max_io_pressure` ||| example_conf#886
+charter|grep:**Budget exemption** ||| has ||| `budget_exempt_repos` ||| example_conf#1026
+charter|grep:**Budget exemption** ||| has ||| outside the normal slot cap ||| example_conf#1026
+charter|grep:**Budget exemption** ||| has ||| `no_new_slots` ||| example_conf#1026
+charter|grep:**Budget exemption** ||| has ||| `gate_only` ||| example_conf#1026
+charter|grep:**Budget exemption** ||| has ||| `max_slots` ||| example_conf#1026
+charter|grep:**Budget exemption** ||| has ||| host caps ||| example_conf#1026
+charter|grep:**Budget exemption** ||| has ||| one slot per repo ||| example_conf#1058
+charter|grep:**Budget exemption** ||| has ||| load and memory gates ||| example_conf#1026
+charter|grep:**Budget exemption** ||| has ||| Sonnet or Haiku ||| example_conf#1058
+charter|grep:**Budget exemption** ||| lacks ||| start the slot only when ||| example_conf#1026
+charter|grep:**Worker model** ||| has ||| goes to `needs:owner` ||| example_conf#1026
+charter|grep:The directives record gives ||| has ||| `budget_exempt_repos` ||| example_conf#1026
+charter|grepE:^10\. `tick_gate` on `loop-state-afk` ||| has ||| `budget_exempt_repos` ||| example_conf#1026
+charter|grepE:^18\. `status_tick` on `loop-state-afk` ||| has ||| `budget_exempt_repos` ||| example_conf#1026
+charter ||| has ||| Keep launched threads out of `~/aquila` ||| example_conf#1031
+charter ||| has ||| scratch: true ||| example_conf#1031
+charter ||| has ||| ~/aquila-children ||| example_conf#1031
+charter ||| has ||| target.projectId ||| example_conf#1031
+charter|grep:Keep launched threads out of `~/aquila` ||| has ||| owner_turn ||| example_conf#1031
+brief ||| has ||| **Resource discipline.** ||| example_conf#1098
+brief ||| has ||| NODE_OPTIONS=--max-old-space-size=1536 ||| example_conf#1098
+brief ||| has ||| one heavy command at a time ||| example_conf#1098
+brief ||| has ||| vitest run --maxWorkers=1 ||| example_conf#1098
+brief ||| has ||| `free -m` ||| example_conf#1098
+brief ||| has ||| 2000 MB ||| example_conf#1098
+brief ||| has ||| /proc/pressure/memory ||| example_conf#1098
+brief ||| has ||| `some avg60` ||| example_conf#1098
+brief ||| has ||| under 10 ||| example_conf#1098
+brief ||| has ||| one headless browser page ||| example_conf#1098
+brief ||| has ||| no subagents for build or test work ||| example_conf#1098
+brief ||| has ||| killed by systemd-oomd ||| example_conf#1098
+brief ||| has ||| re-runnable ||| example_conf#1098
+sec:Filling a slot ||| has ||| start no other slot on its host ||| example_conf#1098
+sec:Filling a slot ||| has ||| OOM kill ||| example_conf#1098
+sec:Filling a slot ||| has ||| resumed **in its own thread and worktree** ||| example_conf#1098
+sec:Filling a slot ||| has ||| never relaunched ||| example_conf#1098
+sec:Degradation and errors ||| has ||| actions.runner.* ||| example_conf#1098
+sec:Degradation and errors ||| has ||| ~/aquila/state/paused-runners.txt ||| example_conf#1098
+sec:Degradation and errors ||| has ||| runner-watchdog ||| example_conf#1098
+sec:Degradation and errors ||| has ||| owner ||| example_conf#1098
+sec:Owner-directed handover ||| has ||| "Take over leases" ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| "take control of leases" ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `lease_move` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `direction` then `afk` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| does not need to be reachable ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `owner_turn` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `stepping_away: true` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| handoff comment ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| continue on the existing PR ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `t3_thread_interrupt` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `stop: true` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `slot_free` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| snooze ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| keeps the leases until the receiver takes them ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| stops its worker in the same step ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| outside the ledger ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| orphan ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `slot_start` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| Never stop or disable `loop-wake` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `quiet('not_holder')` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `[aquila-wsl]` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `lease_read` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| `/aquila-handover` ||| example_conf#1094
+sec:Owner-directed handover ||| has ||| "rotate" ||| example_conf#1094
+charter ||| re ||| ^## exhosta standby and handback$ ||| example_conf#1094
+charter ||| re ||| ^## Owner-directed handover$ ||| example_conf#1094
+charter ||| re ||| ^## Cross-env control$ ||| example_conf#1094
+charter|grep:The directives record gives ||| has ||| `overrides` ||| example_conf#1096
+sec:Tick checklist ||| has ||| hooks/directives_effective.py ||| example_conf#1096
+sec:Tick checklist ||| has ||| directives_effective.py ||| example_conf#1096
+sec:Tick checklist ||| lacks ||| sed -n '/^---$/,/^---$/p' ||| example_conf#1096
+sec:Tick checklist ||| has ||| now < until ||| example_conf#1096
+sec:Tick checklist ||| has ||| expired ||| example_conf#1096
+sec:Tick checklist ||| has ||| overrides_applied ||| example_conf#1096
+sec:Tick checklist ||| has ||| later entry ||| example_conf#1096
+charter|grep:The slot cap ||| has ||| effective ||| example_conf#1096
+filling|grepE:^\*\*[LM][a-z]+ gate ||| countre:2 ||| host_gates ||| example_conf#1097
+filling|grepE:^\*\*[LM][a-z]+ gate ||| has ||| host_gates ||| example_conf#1097
+charter|grep:The directives record gives ||| has ||| `host_gates` ||| example_conf#1097
+sec:Tick checklist ||| has ||| directives_effective.py --host ||| example_conf#1097
+sec:Tick checklist ||| has ||| **Wave check, every tick** ||| example_conf#1197
+charter ||| has ||| **Wave check** (example_conf#1197) ||| example_conf#1197
+charter ||| has ||| backlog-labels.py rows ||| example_conf#1197
+charter ||| has ||| ~/.argus/loop-wake/wave-check.since ||| example_conf#1197
+charter ||| has ||| Label follow-ups with a wave you choose ||| example_conf#1197
+charter ||| lacks ||| Label follow-ups `wave:later` ( ||| example_conf#1197
+charter|grep:Label follow-ups with a wave you choose ||| has ||| `type:` ||| example_conf#1325
+charter|grep:Label follow-ups with a wave you choose ||| has ||| wayfinder:task ||| example_conf#1325
+charter|grep:one batch on a rolling example_conf issue labelled `needs:owner` ||| has ||| type:chore ||| example_conf#1325
+brief ||| has ||| **Shell commands that ask.** ||| example_conf#1203
+brief ||| has ||| Read and Grep tools ||| example_conf#1203
+brief ||| has ||| `git -C <abs path>` ||| example_conf#1203
+brief ||| has ||| never `cd <repo> && git ||| example_conf#1203
+brief ||| has ||| git -C /home/example/repos/agent-loop show origin/main:apps/loop-state-mcp/deploy.sh ||| example_conf#1203
+brief ||| has ||| no `bash -c '...'` wrapper ||| example_conf#1203
+brief ||| has ||| no script outside your worktree ||| example_conf#1203
+brief ||| has ||| example_conf#1686 ||| example_conf#1203
+charter|grep:- **Directives record** ||| has ||| directives_set ||| example_conf#1154
+charter|grep:- **Directives record** ||| has ||| owner_turn ||| example_conf#1154
+charter|grep:- **Directives record** ||| has ||| caller_thread_id ||| example_conf#1154
+charter|grep:- **Directives record** ||| has ||| expected_version ||| example_conf#1154
+charter|grep:- **Directives record** ||| has ||| reason ||| example_conf#1154
+charter|grep:- **Directives record** ||| has ||| without `version` ||| example_conf#1154
+charter|grep:- **Directives record** ||| lacks ||| squash-merged PR ||| example_conf#1154
+charter ||| lacks ||| bumped by exactly one ||| example_conf#1154
+charter ||| lacks ||| directives PR ||| example_conf#1154
+charter ||| lacks ||| ~/.argus/directives.md ||| example_conf#1154
+charter ||| lacks ||| BACKLOG_DIRECTIVES ||| example_conf#1154
+charter ||| lacks ||| copy the directives ||| example_conf#1154
+sec:Tick checklist|grep:directives_effective.py --host ||| lacks ||| --file ||| example_conf#1154
+sec:Tick checklist ||| has ||| GATE-STOP: directives read from loop-state failed ||| example_conf#1154
+sec:Tick checklist ||| has ||| **Backlog hygiene, Wednesday and Sunday** ||| example_conf#1217
+sec:Tick checklist ||| has ||| **Map auto-close, every tick** ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| ~/.argus/loop-wake/hygiene.last ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| 10:00 AEDT ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| older than that slot ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| most recent Wednesday or Sunday ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| example_conf#1445 ||| example_conf#1445
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| ~/.argus/loop-wake/events.log ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| hygiene started ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| hygiene due ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| `t3_thread_launch` ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| `child_start` ||| example_conf#1217
+charter|block:^\*\*Backlog hygiene\*\* (example_conf#1217@@^## Worker brief ||| has ||| one batch on a rolling example_conf issue labelled `needs:owner` ||| example_conf#1217
+charter|grep:Keep launched threads out of `~/aquila` ||| has ||| T3 refuses `target.projectId` ||| example_conf#1217
+charter ||| has ||| **Map auto-close** (example_conf#1217) ||| example_conf#1217
+charter ||| has ||| needs no owner approval ||| example_conf#1217
+charter|block:^\*\*Map auto-close\*\*@@^\*\*Backlog hygiene\*\* ||| has ||| verify-claim.sh closed ||| example_conf#1217
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `efficiency:exhosta` or `efficiency:orchestrator` first ||| example_conf#1270
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `order_groups` is `[bug, map_child, exhosta, rest]` ||| example_conf#1270
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| then bugs; then map children; then `deanjstone/exhosta` issues; then the rest ||| example_conf#1270
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| The script ranks both labels itself ||| example_conf#1270
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| lacks ||| The script does not know ||| example_conf#1270
+charter|grepE:^2\. `slot_start` with the issue ||| has ||| `budget_exempt: true` ||| example_conf#1270
+charter|grepE:^2\. `slot_start` with the issue ||| has ||| `efficiency:orchestrator` ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| `efficiency:orchestrator` ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| `budget_exempt: true` ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| `no_new_slots` ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| `gate_only` ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| one exempt slot at a time ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| Sonnet or Haiku only ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| `slots.budget_exempt_running` ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| `takeable_exempt` ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| argus#1171 ||| example_conf#1270
+charter|grep:**Efficiency exemption** ||| has ||| `status_read` `slots.budget_exempt_running` is 0 ||| example_conf#2019
+charter|grep:**Efficiency exemption** ||| lacks ||| counted toward no cap ||| example_conf#2019
+file:docs/reference/tick-charter/gates.md ||| has ||| an `awaiting_ci` slot never holds the place ||| example_conf#2019
+file:docs/reference/tick-charter/gates.md ||| has ||| quote the figure in your reason ||| example_conf#2019
+charter|grep:**Worker model** ||| has ||| `efficiency:orchestrator` ||| example_conf#1270
+charter|grep:**Worker model** ||| has ||| `budget_exempt_repos` ||| example_conf#1270
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| ~/.argus/loop-wake/work-order.json ||| example_conf#1263
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| `needs_model` ||| example_conf#1263
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| never quiet ||| example_conf#1263
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| do it by hand ||| example_conf#1263
+sec:Tick checklist ||| has ||| work order's `wave_check.issues` ||| example_conf#1263
+sec:Tick checklist ||| has ||| work order's `map_close.candidates` ||| example_conf#1263
+sec:Tick checklist ||| has ||| `work_order.quiet_exit` is true ||| example_conf#1263
+sec:Tick checklist ||| has ||| A handed-over row (`new: false`) stays an item ||| config#2474
+sec:Tick checklist ||| lacks ||| t3_update ||| example_conf#1286
+charter ||| has ||| `loop-wake` moves it to the order ||| example_conf#1263
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| `trunk_health` ||| example_conf#1275
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| lacks ||| Not yet in the work order, so still yours each tick: `trunk-health.sh` ||| example_conf#1275
+sec:Tick checklist ||| has ||| work order's `trunk_health` ||| example_conf#1275
+charter|grep:**Health check, every tick** ||| has ||| work order's `trunk_health` ||| example_conf#1275
+charter|grep:**Health check, every tick** ||| has ||| verdict `none` ||| example_conf#1275
+charter|grep:**Health check, every tick** ||| has ||| `new` ||| example_conf#1275
+charter ||| has ||| HEALTH: fail <criterion> ||| example_conf#1275
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| `flags` ||| example_conf#1276
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| `decision_queue_lines` ||| example_conf#1276
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| `t3_link` ||| example_conf#1276
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| `hygiene_due` ||| example_conf#1276
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| has ||| example_conf#1276 ||| example_conf#1276
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| lacks ||| still yours each tick: the flag watch ||| example_conf#1276
+sec:Tick checklist|grep:**Work order** (example_conf#1263) ||| lacks ||| the link expiry check (`t3_environment_links`) ||| example_conf#1276
+charter|grep:16a. **Flag watch** ||| has ||| work order's `flags` ||| example_conf#1276
+charter|grep:16a. **Flag watch** ||| has ||| tick-prep ||| example_conf#1276
+charter|grep:16a. **Flag watch** ||| has ||| `flags.last` ||| example_conf#1276
+charter ||| has ||| work order's `flags.decision_queue_lines` ||| example_conf#1276
+charter ||| has ||| **By hand:** when `flags` carries an `error` ||| example_conf#1276
+charter ||| has ||| wakes the thread only through `promoted_followup` ||| example_conf#1276
+charter|grep:16a. **Flag watch** ||| lacks ||| approving never wakes you ||| example_conf#1276
+charter|grep:**Work order** (example_conf#1263) ||| lacks ||| A flag never wakes you ||| example_conf#1276
+charter|grep:16a. **Flag watch** ||| has ||| example_conf#1351 ||| example_conf#1351
+charter ||| lacks ||| never wakes the thread ||| example_conf#1276
+charter ||| lacks ||| no push, no `notify_claim` and no wake. Step 16a ||| example_conf#1276
+charter|grep:**Link health:** ||| has ||| work order's `t3_link` ||| example_conf#1600
+charter|grep:**Link health:** ||| has ||| `t3_environment_links` ||| example_conf#1600
+charter|grep:**Link health:** ||| has ||| The link renews on its own ||| example_conf#1600
+sec:Tick checklist|grep:**Backlog hygiene, Wednesday and Sunday** ||| has ||| work order's `hygiene_due` ||| example_conf#1276
+charter|grep:1. **When it is due.** ||| has ||| work order's `hygiene_due` ||| example_conf#1276
+charter|grep:1. **When it is due.** ||| has ||| hygiene.last ||| example_conf#1276
+charter ||| lacks ||| T3 update trigger ||| example_conf#1286
+charter ||| lacks ||| t3-auto-update-orchestrator ||| example_conf#1286
+charter ||| lacks ||| t3_update ||| example_conf#1286
+charter ||| lacks ||| t3-auto-update.sh --dry-run ||| example_conf#1286
+charter ||| has ||| T3 updates run only from the host timers in the overnight quiet window; you never start one ||| example_conf#1286
+charter ||| re ||| ^21\. \*\(retired ||| example_conf#1286
+charter ||| re ||| ^22\. \*\(retired ||| example_conf#1286
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| example_conf#1169 ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `slot_await_ci` ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `awaiting_ci` ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `ci_ref` ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `gh pr checks ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `gh run list ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| gh run rerun ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| once per slot and ref ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| Memory gate first ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `slot_resume_ci` ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `resumed: false` ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| `t3_thread_send` ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| checks green ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| checks red ||| example_conf#1169
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| Never merge a worker's PR ||| example_conf#1169
+charter|grepE:^13\. \*\*Reconcile\*\* ||| has ||| except one whose slot is `awaiting_ci` ||| example_conf#1169
+charter|grep:AFK quiet: ||| has ||| `slots.awaiting_ci` ||| example_conf#1169
+charter|grep:**Monitor:** ||| has ||| `awaiting_ci` ||| example_conf#1169
+sec:Filling a slot|grepE:^1\. Ready ||| has ||| same thread id ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| `slot_await_ci` ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| no `watch_pull_request` ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| no `[afk-nudge]` ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| `checks green` ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| merge ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| `checks red: <job>` ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| not in your tool list ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| awaiting cap is full ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| run `watch_pull_request` on the PR (the fallback in the merge rule below) ||| example_conf#1169
+brief|grep:**Release your slot while CI runs** ||| has ||| `ref` the PR URL ||| example_conf#1169
+brief ||| lacks ||| After the landing ||| example_conf#1169
+charter ||| has ||| `owner/repo@sha` ||| example_conf#1438
+charter ||| has ||| bare SHA is read in the issue's repo ||| example_conf#1777
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| a slot that waited before example_conf#1777 ||| example_conf#1777
+brief|grep:**Release your slot while CI runs** ||| lacks ||| `owner/repo@sha` ||| example_conf#1777
+sec:Turns: tick, nudge or owner ||| has ||| example_conf#1247 ||| example_conf#1247
+sec:Turns: tick, nudge or owner ||| has ||| runs the whole checklist ||| example_conf#1247
+sec:Turns: tick, nudge or owner ||| has ||| never skips ||| example_conf#1247
+sec:Turns: tick, nudge or owner ||| has ||| steps 2–6, 10 and 16a–18 ||| example_conf#1247
+sec:Turns: tick, nudge or owner ||| has ||| The event's own step is added to the list ||| example_conf#1247
+sec:Turns: tick, nudge or owner ||| has ||| over 15 min old ||| example_conf#1247
+sec:Verifying a close|grep:2. Main CI on the merge SHA ||| has ||| verify-claim.sh pushed <owner/repo>@<merge-sha> ||| example_conf#1247
+sec:Verifying a close|grep:2. Main CI on the merge SHA ||| has ||| (in_progress) ||| example_conf#1247
+sec:Verifying a close|grep:2. Main CI on the merge SHA ||| has ||| every run ||| example_conf#1247
+sec:Verifying a close|grep:2. Main CI on the merge SHA ||| has ||| (skipped) ||| example_conf#1247
+sec:Verifying a close|grep:2. Main CI on the merge SHA ||| has ||| example_conf#1247 ||| example_conf#1247
+charter|grep:**Work order** (example_conf#1263) ||| has ||| `awaiting_ci` (`waiting` and `done` ||| example_conf#1379
+charter|grep:**Work order** (example_conf#1263) ||| has ||| `awaiting_ci_done` ||| example_conf#1379
+charter|grep:13a. **Awaiting CI** ||| has ||| 13a. **Awaiting CI** ||| example_conf#1379
+charter ||| has ||| work order's `awaiting_ci.done` ||| example_conf#1379
+charter ||| has ||| example_conf#1379 ||| example_conf#1379
+charter ||| relacks ||| `next`|labels/next([^a-zA-Z0-9:%_-]|$) ||| example_conf#1413
+file:envs/hstb/afk/directives.md ||| relacks ||| `next`|labels/next([^a-zA-Z0-9:%_-]|$) ||| example_conf#1413
+charter ||| has ||| labelled `steer:next` ||| example_conf#1413
+charter ||| has ||| labels/steer%3Anext ||| example_conf#1413
+charter ||| has ||| `take_next` ||| example_conf#1413
+sec:Turns: tick, nudge or owner ||| has ||| **Own thread id** ||| example_conf#1453
+sec:Turns: tick, nudge or owner ||| has ||| `t3_thread_configure` with no `threadId` ||| example_conf#1453
+sec:Turns: tick, nudge or owner ||| has ||| start of every turn ||| example_conf#1453
+sec:Turns: tick, nudge or owner ||| has ||| from memory ||| example_conf#1453
+sec:Turns: tick, nudge or owner ||| has ||| inherited ||| example_conf#1453
+sec:Turns: tick, nudge or owner ||| has ||| direction.thread ||| example_conf#1453
+sec:Turns: tick, nudge or owner ||| has ||| you are not Aquila ||| example_conf#1453
+sec:Turns: tick, nudge or owner ||| has ||| Make no loop-state write ||| example_conf#1453
+charter ||| lacks ||| t3_thread_configuration ||| example_conf#1453
+brief ||| has ||| scripts/heavy-lock.sh ||| example_conf#1488
+brief ||| has ||| host-wide ||| example_conf#1488
+brief ||| has ||| scripts/check.sh` takes it itself ||| example_conf#1488
+brief ||| has ||| Waiting on it is normal ||| example_conf#1488
+brief ||| has ||| Do not kill ||| example_conf#1488
+brief ||| has ||| HEAVY_LOCK_TIMEOUT ||| example_conf#1488
+charter|grepE:^12\. \*\*Pending approvals ||| has ||| `pendingRequestCount` ||| example_conf#1516
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| note `approval waiting in T3 thread <id>` ||| example_conf#1516
+charter ||| has ||| **Approval cleared** (example_conf#1516 ||| example_conf#1516
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| work order's `approval_cleared.cleared` ||| example_conf#1516
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| `pendingRequestCount` ||| example_conf#1516
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| `slot_unpark` ||| example_conf#1516
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| remove `needs:owner` ||| example_conf#1516
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| same thread id ||| example_conf#1516
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| un-nudged ||| example_conf#1516
+charter|grepE:^\*\*Work order\*\* ||| has ||| `approval_cleared` ||| example_conf#1516
+charter|grepE:^1\. Ready \(un-parked\) slots first ||| has ||| `approval cleared` ||| example_conf#1516
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| work order's `worker_failed.failed` ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| `t3_thread_read` ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| `environmentId` ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| out of memory ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| `slot_free` ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| worker died: thread <thread id> ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| Dead worker: resume in its own thread ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| status block ||| example_conf#1655
+charter|grep:**Failed worker** (example_conf#1655 ||| has ||| handover-give.sh ||| example_conf#1655
+charter|grepE:^\*\*Work order\*\* ||| has ||| `worker_failed` ||| example_conf#1655
+charter|grepE:^\*\*Work order\*\* ||| has ||| `worker <thread> failed: <error>` ||| example_conf#1655
+charter ||| has ||| Post-merge: see 13a. ||| example_conf#1910
+file:docs/reference/tick-charter/step-details.md|grep:**Idle worker** (example_conf#1910) ||| has ||| `worker_idle.idle` ||| example_conf#1910
+file:docs/reference/tick-charter/step-details.md ||| countge:1 ||| **Post-merge wait and `report_only`** ||| example_conf#1910
+file:docs/reference/tick-charter/step-details.md ||| has ||| `report_only` ||| example_conf#1910
+file:docs/reference/tick-charter/step-details.md ||| has ||| checks green: post your Resolution and report ||| example_conf#1910
+file:docs/reference/tick-charter/step-details.md ||| has ||| revert your merged PR first ||| example_conf#1910
+main|grep:- **Ledger:** ||| has ||| example_conf#1758 ||| example_conf#1758
+main|grep:- **Ledger:** ||| has ||| before `slot_free` ||| example_conf#1758
+main|grep:- **Ledger:** ||| has ||| handover-give.sh ||| example_conf#1758
+main|grep:- **Ledger:** ||| has ||| `failed` ||| example_conf#1758
+main|grep:- **Ledger:** ||| has ||| status block ||| example_conf#1758
+main|grep:- **Ledger:** ||| has ||| worker died: thread <thread id> ||| example_conf#1758
+main|grep:- **Ledger:** ||| has ||| Dead worker thread: <thread id> ||| example_conf#1758
+main|grep:**Failed worker** (example_conf#1655 ||| has ||| Dead worker, Ledger ||| example_conf#1758
+main|grep:- `failed` → ||| has ||| Dead worker, Ledger ||| example_conf#1758
+charter|grep:**Read the checks.** ||| has ||| Dead worker, Ledger ||| example_conf#1758
+file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| example_conf#1758 ||| example_conf#1758
+file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| handover-give.sh ||| example_conf#1758
+file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| `t3_thread_read` ||| example_conf#1758
+file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| `failed` ||| example_conf#1758
+file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| other host ||| example_conf#1758
+file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| status block ||| example_conf#1758
+brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| example_conf#1758 ||| example_conf#1758
+brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| scripts/heavy-lock.sh ||| example_conf#1758
+brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| `pnpm install` ||| example_conf#1758
+brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| `pnpm build` ||| example_conf#1758
+brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| never bare ||| example_conf#1758
+brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| 137 ||| example_conf#1758
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| example_conf#1529 ||| example_conf#1529
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| `state: ready` ||| example_conf#1529
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| `t3_thread_send` ||| example_conf#1529
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| slot full: stop at the next safe point, run no heavy command, wait for the orchestrator ||| example_conf#1529
+charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| state: running ||| example_conf#1529
+charter|grepE:^1\. Ready \(un-parked\) slots first|after:A ready slot whose note starts `approval cleared` ||| has ||| same thread id ||| example_conf#1529
+charter|grepE:^1\. Ready \(un-parked\) slots first|after:A ready slot whose note starts `approval cleared` ||| has ||| `resume` ||| example_conf#1529
+charter|grepE:^1\. Ready \(un-parked\) slots first|after:A ready slot whose note starts `approval cleared` ||| has ||| start no new worker ||| example_conf#1529
+charter|grepE:^1\. Ready \(un-parked\) slots first|after:A ready slot whose note starts `approval cleared` ||| lacks ||| send no wake ||| example_conf#1529
+charter|grepE:^13\. \*\*Reconcile\*\* ||| has ||| held ||| example_conf#1529
+charter|grep:**Read the checks.** ||| has ||| slot_free`d with that reason and, in the same step, unassigned ||| example_conf#1530
+charter|grep:**Read the checks.** ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
+charter|grep:- `failed` → ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
+charter|grep:- `complete` → ||| has ||| stays open (a Not before marker) is unassigned ||| example_conf#1530
+brief|grep:**Not yet due → set the marker.** ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
+charter|block:^- \*\*Give\.\*\*@@^- \*\*|grep:`slot_free` each slot ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
+file:envs/hstb/skills/aquila-handover/SKILL.md|grep:`slot_free` each of those slots ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
+charter ||| has ||| **A slot that ends with its issue open unassigns it.** ||| example_conf#1530
+charter|grepE:^\*\*Work order\*\* ||| has ||| `ghost_assignments` ||| example_conf#1530
+charter|lines:14-19 ||| has ||| tick thread ||| example_conf#1535
+charter|lines:14-19 ||| has ||| `Aquila` ||| example_conf#1535
+charter|lines:14-19 ||| has ||| `Ops Manager` ||| example_conf#1535
+charter|lines:14-19 ||| has ||| ~/aquila/opsmgr ||| example_conf#1535
+charter|lines:14-19 ||| has ||| fresh session ||| example_conf#1535
+charter|lines:14-19 ||| has ||| envs/hstb/charters/aquila.md ||| example_conf#1535
+charter ||| has ||| example_conf#1535 ||| example_conf#1535
+sec:Split mode ||| has ||| `owner_threads` ||| example_conf#1535
+sec:Split mode ||| has ||| `lease_read` ||| example_conf#1535
+sec:Split mode ||| has ||| Split mode ||| example_conf#1535
+sec:Split mode ||| has ||| never call `owner_turn` ||| example_conf#1535
+sec:Split mode ||| has ||| status card ||| example_conf#1535
+sec:Split mode ||| has ||| aquila.md ||| example_conf#1535
+charter ||| lacks ||| Single-thread mode ||| example_conf#1539
+charter ||| relacksi ||| single-thread mode ||| example_conf#1539
+sec:Split mode ||| has ||| only mode ||| example_conf#1539
+charter|grep:**owner turn** ||| has ||| `caller_thread_id` ||| example_conf#1539
+sec:Split mode ||| has ||| register the owner chat ||| example_conf#1535
+sec:Split mode ||| has ||| `owner_thread_set` ||| example_conf#1535
+sec:Split mode ||| has ||| the owner chat ||| example_conf#1535
+sec:Split mode ||| has ||| send the owner there ||| example_conf#1535
+sec:Turns: tick, nudge or owner ||| has ||| tick webhook ||| example_conf#1535
+sec:Turns: tick, nudge or owner ||| has ||| `{"source": "loop-wake" ||| example_conf#1535
+sec:Turns: tick, nudge or owner ||| has ||| {"issue", "outcome"} ||| example_conf#1535
+sec:Turns: tick, nudge or owner ||| has ||| hint ||| example_conf#1535
+sec:Turns: tick, nudge or owner ||| has ||| fresh session ||| example_conf#1535
+charter ||| has ||| arm no Monitor ||| example_conf#1535
+charter ||| has ||| step 22 is skipped ||| example_conf#1535
+sec:Turns: tick, nudge or owner|grep:**nudge** ||| has ||| [owner-relay] ||| example_conf#1535
+charter ||| has ||| [owner-relay] directives: ||| example_conf#1535
+charter|grep:[owner-relay] directives: ||| has ||| expected_version ||| example_conf#1535
+charter|grep:[owner-relay] directives: ||| has ||| refuses ||| example_conf#1535
+charter|grep:13b. **Owner answers** ||| has ||| `slot_unpark` ||| example_conf#1535
+charter|grep:13b. **Owner answers** ||| has ||| needs:owner ||| example_conf#1535
+charter|grep:13b. **Owner answers** ||| has ||| approval waiting ||| example_conf#1535
+charter|grep:13b. **Owner answers** ||| has ||| owner answered ||| example_conf#1535
+charter ||| before ||| 13a. **Awaiting CI**@@13b. **Owner answers** ||| example_conf#1535
+charter ||| before ||| 13b. **Owner answers**@@14. **Settle reports** ||| example_conf#1535
+sec:Decision queue ||| has ||| aquila.md ||| example_conf#1535
+sec:Decision queue ||| has ||| every open issue labelled `needs:owner` ||| example_conf#1535
+sec:Decision queue ||| has ||| step 13b ||| example_conf#1535
+sec:Decision queue ||| lacks ||| **Approved live step:** ||| example_conf#1535
+charter|grep:Presence|head:3 ||| has ||| `ledger_read` ||| example_conf#1535
+charter|grep:Presence comes only from ||| has ||| owner ||| example_conf#1535
+sec:Split mode ||| has ||| `ledger_read` ||| example_conf#1535
+sec:Split mode ||| has ||| `owner` ||| example_conf#1535
+charter ||| has ||| **Own thread id** ||| example_conf#1453
+charter ||| has ||| ~/.argus/loop-wake/direction.thread ||| example_conf#1453
+charter ||| has ||| you are not Aquila ||| example_conf#1453
+charter ||| has ||| Make no loop-state write ||| example_conf#1453
+sec:Budget ||| has ||| Sonnet 5.6 ||| example_conf#1535
+sec:Budget ||| has ||| created by a Sonnet thread ||| example_conf/1539
+sec:Budget ||| has ||| You never switch your own model ||| example_conf#1535
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| scripts/tick-read.sh ||| example_conf#1558
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| one line of JSON ||| example_conf#1558
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| `tick_gate` ||| example_conf#1558
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| `gates` ||| example_conf#1558
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| GATE-STOP ||| example_conf#1558
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| `refreshed` ||| example_conf#1558
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| work order ||| example_conf#1558
+sec:Tick checklist|grep:**First call** (example_conf#1558) ||| has ||| by hand ||| example_conf#1558
+charter ||| before ||| **First call** (example_conf#1558)@@1. **Read the world** ||| example_conf#1558
+sec:Tick checklist ||| count:1 ||| **Tool loading** ||| example_conf#1560
+sec:Tick checklist ||| check:toolsearch ||| - ||| example_conf#1560
+charter|grep:**A close that reaches a host:** ||| has ||| scripts/promo-flag-check.sh ||| example_conf#1560
+charter|grep:**A close that reaches a host:** ||| has ||| owner/repo#N ||| example_conf#1560
+charter|grep:**A close that reaches a host:** ||| has ||| CI-only, no deploy benefit ||| example_conf#1554
+charter|grep:**A close that reaches a host:** ||| has ||| ask the owner ||| example_conf#1554
+charter|grep:**Unflagged pushes** ||| has ||| scripts/promo-flag-check.sh ||| example_conf#1560
+charter|grep:**Unflagged pushes** ||| has ||| CI-only, no deploy benefit ||| example_conf#1554
+charter|grep:**Unflagged pushes** ||| has ||| ask the owner ||| example_conf#1554
+sec:Ground rules ||| has ||| scripts/gh-paced.sh ||| example_conf#1560
+sec:Ground rules ||| re ||| sub-issue|sub_issues ||| example_conf#1560
+sec:Ground rules ||| has ||| **Dry runs need no ask.** ||| example_conf#1560
+sec:Ground rules ||| has ||| **Read the docs before trialling a hosted service.** ||| example_conf#1560
+sec:Degradation and errors ||| has ||| **Known tool-shape errors** ||| example_conf#1560
+sec:Degradation and errors ||| has ||| t3_thread_read ||| example_conf#1560
+sec:Degradation and errors ||| has ||| fromEnd ||| example_conf#1560
+sec:Degradation and errors ||| has ||| gh search issues ||| example_conf#1560
+sec:Degradation and errors ||| has ||| open|closed ||| example_conf#1560
+sec:Degradation and errors ||| has ||| gh run rerun <run id> --failed ||| example_conf#1560
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `afk` lease ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| both hosts ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| HSTB ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `host: exhosta` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| linked exhosta environment ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| --host exhosta ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| --environment-id ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_environment_links` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_thread_launch` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `environmentId` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `slot_start` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| one tick thread ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| standby ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| starts nothing ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| primary is alive ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| example_conf#1568 ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| exhosta's gates ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| ssh exhosta 'bash ~/repos/agent-loop/scripts/tick-read.sh --gates' ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `exhosta.start_ok` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `gates` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| never estimate ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| no exhosta slot ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `errors` ||| example_conf#1568
+file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_link` ||| example_conf#1568
+charter ||| relacks ||| a slot starts only on the host you run on ||| example_conf#1568
+charter ||| relacks ||| Start a slot only on the host you are running on ||| example_conf#1568
+charter ||| relacks ||| Reconcile, nudge and settle only your own host's slots. The other host ||| example_conf#1568
+sec:exhosta standby and handback ||| has ||| Pass the slot's `host` ||| example_conf#1568
+sec:exhosta standby and handback ||| has ||| A standby reconciles, nudges and settles only its own host ||| example_conf#1568
+sec:exhosta standby and handback ||| has ||| Start nothing, on either host, without the `afk` lease ||| example_conf#1568
+sec:Filling a slot|grep:**Host caps:** ||| has ||| Starting slots under Cross-env control ||| example_conf#1568
+sec:Filling a slot|grep:**Host caps:** ||| has ||| on the starting host ||| example_conf#1568
+charter|grep:**Thread title** ||| has ||| `t3_thread_update` ||| example_conf#1556
+charter|grep:**Thread title** ||| has ||| `Aquila <D Mon>` ||| example_conf#1556
+charter|grep:**Thread title** ||| has ||| `Aquila 🏠 <D Mon>` ||| example_conf#1556
+charter|grep:**Thread title** ||| has ||| TZ=Australia/Sydney date '+%-d %b' ||| example_conf#1556
+charter|grep:**Thread title** ||| has ||| first turn ||| example_conf#1556
+charter|grep:**Thread title** ||| has ||| no daily rotation ||| example_conf#1556
+charter|grep:**Thread title** ||| has ||| example_conf#1556 ||| example_conf#1556
+owner|grep:**Thread title** ||| has ||| `t3_thread_update` ||| example_conf#1556
+owner|grep:**Thread title** ||| has ||| `Aquila <D Mon>` ||| example_conf#1556
+owner|grep:**Thread title** ||| has ||| `Aquila 🏠 <D Mon>` ||| example_conf#1556
+owner|grep:**Thread title** ||| has ||| TZ=Australia/Sydney date '+%-d %b' ||| example_conf#1556
+owner|grep:**Thread title** ||| has ||| first turn ||| example_conf#1556
+owner|grep:**Thread title** ||| has ||| no daily rotation ||| example_conf#1556
+brief ||| has ||| revert the merged PR ||| agents#25
+brief ||| has ||| Never fix forward on a red `main` ||| agents#25
+brief|grep:**Release your slot while CI runs** ||| has ||| fix it in the PR and push ||| agents#25
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| reverted first, never fixed forward ||| agents#25
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| lacks ||| checks red: <job>, <run URL>: fix it in this thread ||| agents#25
+charter ||| has ||| never recommends fix-forward ||| agents#25
+sec:Overnight review ||| has ||| `overnight <date>` ||| example_conf#1509
+sec:Overnight review ||| has ||| `direction` lease ||| example_conf#1509
+sec:Overnight review ||| has ||| once per date ||| example_conf#1509
+sec:Overnight review ||| has ||| `lease_failover` ||| example_conf#1509
+sec:Overnight review ||| has ||| without the lease ||| example_conf#1509
+sec:Overnight review ||| has ||| ❌/⚠️ ||| example_conf#1509
+sec:Overnight review ||| has ||| File suspected bugs ||| example_conf#1509
+sec:Overnight review ||| has ||| never research ||| example_conf#1509
+sec:Overnight review ||| has ||| No thread is opened ||| example_conf#1509
+sec:Overnight review ||| has ||| `consolidation-review` ||| example_conf#1509
+sec:Overnight review ||| has ||| deanjstone/example_memory ||| example_conf#1509
+sec:Overnight review ||| has ||| real merge commit ||| example_conf#1509
+sec:Overnight review ||| has ||| needs:owner ||| example_conf#1509
+sec:Overnight review ||| has ||| deanjstone/research ||| example_conf#1509
+sec:Overnight review ||| has ||| `wayfinder:research` ||| example_conf#1509
+sec:Overnight review ||| has ||| `source:*` ||| example_conf#1509
+sec:Overnight review ||| has ||| `mode:afk` ||| example_conf#1509
+sec:Overnight review ||| has ||| scrape_bookmarks ||| example_conf#1509
+sec:Overnight review ||| has ||| `child_start` ||| example_conf#1509
+sec:Overnight review ||| has ||| `findings/<date>-<slug>.md` ||| example_conf#1509
+sec:Overnight review ||| has ||| `verdict:*` ||| example_conf#1509
+sec:Overnight review ||| has ||| up to **3** research children ||| example_conf#1509
+sec:Overnight review ||| has ||| outside `~/aquila` ||| example_conf#1509
+sec:Overnight review ||| has ||| load and budget gates ||| example_conf#1509
+sec:Overnight review ||| has ||| wait for the next night ||| example_conf#1509
+sec:Overnight review ||| has ||| `[tick-report] digest` ||| example_conf#1509
+sec:Overnight review ||| has ||| one line each ||| example_conf#1509
+sec:Overnight review ||| has ||| adopt or adapt ||| example_conf#1509
+sec:Overnight review ||| has ||| No follow-up ticket or map is filed until the owner orders it ||| example_conf#1509
+sec:Overnight review ||| has ||| A pass verdict only appears in the digest ||| example_conf#1509
+sec:Overnight review ||| has ||| 22:00 ||| example_conf#1509
+sec:Overnight review ||| has ||| 05:00 ||| example_conf#1509
+sec:Overnight review ||| has ||| CRITICAL: ||| example_conf#1509
+owner ||| has ||| Overnight review ||| example_conf#1509
+owner|grep:Overnight review ||| has ||| digest ||| example_conf#1509
+owner|grep:Overnight review ||| has ||| needs:owner ||| example_conf#1509
+owner|grep:Overnight review ||| has ||| until the owner orders ||| example_conf#1509
+charter|grep:**Fill every free slot.** ||| has ||| example_conf/1678 ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| has ||| `queue --takeable` is non-empty ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| has ||| unless a named gate below blocks it ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| window ladder ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| budget ladder ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| load gate ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| memory gate ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| disk gate ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| host cap ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| prioritised worker ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| quiet window ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| hasi ||| repo_holds ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| has ||| lists every skipped row ||| example_conf#1678
+charter|grep:**Fill every free slot.** ||| has ||| the rule that blocks it ||| example_conf#1678
+charter|grep:**No self-invented holds.** ||| has ||| pre-emptive budget hold ||| example_conf#1678
+charter|grep:**No self-invented holds.** ||| has ||| sudden drop in usage ||| example_conf#1678
+charter|grep:**No self-invented holds.** ||| has ||| a second worker might push the pace past an edge ||| example_conf#1678
+charter|grep:**No self-invented holds.** ||| has ||| a repro or a held issue elsewhere ||| example_conf#1678
+charter|grep:**No self-invented holds.** ||| has ||| above 1.25 ||| example_conf#1678
+charter|grep:**No self-invented holds.** ||| has ||| `no_opus` is not `no_new_slots` ||| example_conf#1678
+sec:Filling a slot|grep:**Budget ladder** ||| has ||| example_conf/1678 ||| example_conf#1678
+sec:Filling a slot|grep:**Skip:** ||| has ||| No other reason skips a row ||| example_conf#1678
+charter|grep:**AFK quiet:** ||| has ||| Fill every free slot ||| example_conf#1678
+charter ||| has ||| `start_order` ||| example_conf#1681
+sec:Filling a slot|grep:Ready (un-parked) slots first ||| has ||| start_order.entries ||| example_conf#1681
+sec:Filling a slot|grep:Ready (un-parked) slots first ||| has ||| slot_resume_ci ||| example_conf#1681
+charter|grep:15. **Fill free slots** ||| has ||| start_order.entries ||| example_conf#1681
+charter ||| has ||| `owner_relays` ||| example_conf#1682
+charter ||| has ||| {"source": "owner-relay"} ||| example_conf#1682
+charter ||| has ||| by webhook now ||| example_conf#1682
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| example_conf#1688 ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| `t3_thread_interrupt` ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| re-read ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| `approval_request` ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| note `approval interrupted in T3 thread <id>: <literal command>` ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| without `pending_approvals` ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| never park with a live prompt ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| never answers ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| prompts again ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| one audit comment ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| `mcp:launch` ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| never the owner chat or the tick ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| 05:00 digest ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| never `CRITICAL:` ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| `needs:owner` ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| has ||| frees its place ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| lacks ||| leave it un-nudged ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^    - \*\*Approval cleared ||| lacks ||| note `approval waiting in T3 thread <id>` (the note ||| example_conf#1688
+charter|block:^12\. \*\*Pending approvals@@^13\. \*\*Reconcile|grep:**Research children** (example_conf#1701) ||| has ||| `pendingRequestCount` ||| example_conf#1701
+charter|block:^12\. \*\*Pending approvals@@^13\. \*\*Reconcile|grep:**Research children** (example_conf#1701) ||| has ||| docs/reference/tick-charter/step-details.md ||| example_conf#1701
+charter|block:^12\. \*\*Pending approvals@@^13\. \*\*Reconcile|grep:**Research children** (example_conf#1701) ||| has ||| no slot ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| `ledger_read` ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| `pendingRequestCount` ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| `approval_request` ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| `t3_thread_interrupt` ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| never answer the prompt ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| no `slot_park` ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| audit comment ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| interrupted, not answered ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| same thread ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| `t3_thread_send` ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| Rewrite it without an explicit method ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| no -X GET ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| without a variable URL ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| is not rewritten ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| `needs:owner` ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| prompts again ||| example_conf#1701
+file:docs/reference/tick-charter/step-details.md|grep:**Research children** (example_conf#1701 ||| has ||| `environmentId` ||| example_conf#1701
+charter|grep:13b. **Owner answers** ||| has ||| approval interrupted ||| example_conf#1688
+charter|grep:13b. **Owner answers** ||| has ||| approval answered: <comment link> ||| example_conf#1688
+charter|grep:13b. **Owner answers** ||| has ||| `resume` ||| example_conf#1688
+charter|grepE:^1\. Ready \(un-parked\) slots first ||| has ||| A ready slot whose note starts `approval answered` ||| example_conf#1688
+charter|grepE:^1\. Ready \(un-parked\) slots first|after:A ready slot whose note starts `approval answered` ||| has ||| same thread id ||| example_conf#1688
+charter|grepE:^1\. Ready \(un-parked\) slots first|after:A ready slot whose note starts `approval answered` ||| has ||| `resume` ||| example_conf#1688
+charter|grepE:^1\. Ready \(un-parked\) slots first|after:A ready slot whose note starts `approval answered` ||| has ||| start no new worker ||| example_conf#1688
+charter|grep:**Quiet hours** ||| has ||| approval interrupts ||| example_conf#1688
+charter|grepE:^18\. `status_tick` on `loop-state-afk` ||| has ||| interrupt ||| example_conf#1688
+file:docs/reference/tick-charter/overnight-review.md|grepE:^5\. \*\*Run research overnight ||| has ||| plain `curl URL` ||| example_conf#1701
+file:docs/reference/tick-charter/overnight-review.md|grepE:^5\. \*\*Run research overnight ||| has ||| no `-X GET` ||| example_conf#1701
+file:docs/reference/tick-charter/overnight-review.md|grepE:^5\. \*\*Run research overnight ||| has ||| literal URLs ||| example_conf#1701
+file:docs/reference/tick-charter/research-lane-and-away.md|grep:**Research lane.** ||| has ||| plain `curl URL` ||| example_conf#1701
+charter|grep:**A refused `slot_start` after a reclaim** ||| has ||| example_conf/1737 ||| example_conf#1737
+charter|grep:**A refused `slot_start` after a reclaim** ||| has ||| `slot_list` ||| example_conf#1737
+charter|grep:**A refused `slot_start` after a reclaim** ||| has ||| stop only your own worker ||| example_conf#1737
+charter|grep:**A refused `slot_start` after a reclaim** ||| has ||| leave the assignee ||| example_conf#1737
+charter|grep:**A refused `slot_start` after a reclaim** ||| has ||| post no comment ||| example_conf#1737
+charter|grep:**A refused `slot_start` after a reclaim** ||| has ||| no slot holds the issue ||| example_conf#1737
+main|grep:A refused slot write ||| has ||| refused `slot_start` after a reclaim ||| example_conf#1737
+main|grep:- **Directives record** ||| has ||| `changes` ||| example_conf#1676
+main|grep:- **Directives record** ||| has ||| owner's order ||| example_conf#1676
+main|grep:- **Directives record** ||| has ||| revert ||| example_conf#1676
+main|grep:- **Directives record** ||| has ||| same turn ||| example_conf#1676
+main|grep:- **Directives record** ||| has ||| `patch` ||| example_conf#1676
+main|grep:- **Directives record** ||| has ||| `record` ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| `changes` ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| owner's order ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| `patch` ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| `record` ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| set ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| unset ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| add ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| remove ||| example_conf#1676
+file:docs/reference/tick-charter/owner-turn.md|grep:- **Directives record** ||| has ||| patch: ||| example_conf#1676
+msec:Worker brief ||| has ||| read-all-docs ||| example_conf#1408
+file:scripts/launch-slot-addendum.md ||| has ||| read every applicable doc page ||| example_conf#1408
+msec:Worker brief ||| lacks ||| read every applicable doc page ||| example_conf#1408
+msec:Filling a slot|grep:scoped-budget-lift.md ||| has ||| budget_rung_without_override ||| config#1965
+msec:Filling a slot|grep:scoped-budget-lift.md ||| has ||| lift_scope_in_ordering ||| config#1965
+file:docs/reference/tick-charter/scoped-budget-lift.md ||| has ||| budget_rung_without_override ||| config#1965
+file:docs/reference/tick-charter/scoped-budget-lift.md ||| has ||| lift_scope_in_ordering ||| config#1965
+
+# ----- the status card is retired from the thread (owner, 14 Dec 2026) -----
+osec:Status block ||| has ||| one plain-text status line, never a rendered card ||| example_conf#1239
+osec:Status block ||| has ||| <context_tokens> ||| example_conf#1239
+osec:Status block ||| has ||| <compaction.floor_tokens> ||| example_conf#1239
+osec:Status block ||| has ||| <weekly_used_percent>% ||| example_conf#1239
+osec:Status block ||| has ||| <weekly_pace>× ||| example_conf#1239
+osec:Status block ||| has ||| <budget_rung> ||| example_conf#1239
+osec:Status block ||| lacks ||| <budget_ratio> ||| example_conf#1239
+osec:Status block ||| lacks ||| html_preview ||| example_conf#1239
+osec:Status block ||| lacks ||| html_render ||| example_conf#1239
+osec:Status block ||| lacks ||| status-card.html ||| example_conf#1239
+file:docs/reference/tick-charter/step-details.md ||| has ||| whose owner step runs *after* this promotion ||| example_conf#2047
+# ----- config#2615: the probe runs from its timer; the tick reads tick-read.sh's provider_probe -----
+sec:Tick checklist|grep:**Provider probe** ||| has ||| provider-probe.timer ||| config#2615
+sec:Tick checklist|grep:**Provider probe** ||| has ||| `provider_probe` ||| config#2615
+sec:Tick checklist|grep:**Provider probe** ||| lacks ||| bash ~/repos/agent-loop/scripts/provider-probe.sh ||| config#2615
+file:docs/reference/tick-charter/step-details.md ||| has ||| provider_readings ||| config#2398
+
+# ----- config#2568: the Token Pass gateway as a subscription provider on the tick side -----
+file:docs/reference/tick-charter/worker-model.md ||| has ||| subscription provider ||| config#2568
+file:docs/reference/tick-charter/worker-model.md ||| has ||| never a default and never a fallback ||| config#2568
+file:docs/reference/tick-charter/worker-model.md ||| has ||| free OpenCode models ||| config#2568
+file:docs/reference/tick-charter/worker-model.md ||| has ||| 429 or an exhausted allowance ||| config#2568
+file:docs/reference/tick-charter/step-details.md ||| has ||| Token Pass ||| config#2568
+file:docs/reference/tick-charter/step-details.md ||| has ||| vercel ||| config#2568
+file:docs/reference/tick-charter/step-details.md ||| has ||| never left running ||| config#2568
+file:docs/reference/tick-charter/step-details.md ||| has ||| "out_until": null ||| config#2398
+sec:Ground rules|grep:**Standing orders** ||| has ||| `standing_orders` ||| example_conf#1623
+sec:Ground rules|grep:**Standing orders** ||| has ||| cite the order ||| example_conf#1623
+sec:Tick checklist|grep:**First call** ||| has ||| `standing_orders` ||| example_conf#1623
+sec:Tick checklist|grep:**First call** ||| has ||| `owner_quiet_hours` ||| example_conf#1623
+sec:Notifications|grep:**Quiet hours** ||| has ||| `owner_quiet_hours` ||| example_conf#1623
+
+# ----- priority start order and the provider move (config#2462) -----
+sec:Tick checklist|grep:**First call** ||| has ||| priority entries first when the directives' `priority` class is set ||| config#2462
+sec:Tick checklist|grep:**First call** ||| has ||| `new_launches` (`priority` when priority work waits, so launch priority work only ||| config#2462
+sec:Tick checklist|grep:Fill free slots ||| has ||| launch priority work only ||| config#2462
+msec:Filling a slot|grep:paused: true ||| has ||| launch priority work only ||| config#2462
+msec:Standing orders|grep:cap-out to Haiku ||| has ||| before a non-priority worker moves to a paid provider ||| config#2462
+msec:Standing orders|grep:cap-out to Haiku ||| has ||| If any waits, free the slot and give it to that work ||| config#2462
+file:docs/reference/tick-charter/step-details.md ||| has ||| Before a non-priority worker moves to a paid provider ||| config#2462
+file:docs/reference/tick-charter/step-details.md ||| has ||| If any priority work waits, free the slot and give it to that priority work ||| config#2462
+
+# ----- config#2588: no wait inside a tick -----
+charter ||| has ||| never wait in-tick with `sleep` ||| config#2588
+charter ||| has ||| `hooks/tick-background-guard.py` refuses Monitor, background tasks, any `sleep` of 20 s or more and any Bash timeout over 120 s ||| config#2588
+charter|block:^13a\. \*\*Awaiting CI\*\*@@^13b\. ||| has ||| the next wake finishes the close ||| config#2588
+sec:Verifying a close|grep:2. Main CI on the merge SHA ||| has ||| the next wake finishes the close ||| config#2588
+charter ||| has ||| hooks/research-verdict-gate.py check <owner/repo#N> ||| config#2602
+charter ||| has ||| Research child: verdict gate (step-details ||| config#2602

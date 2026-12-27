@@ -1,0 +1,4 @@
+# The agent-guardrails commit the installers take the moved guard hooks from (config#2509).
+# scripts/guardrails-fetch.sh reads this file; a missing, malformed or mismatched pin fails the install.
+repo=deanjstone/agent-guardrails
+sha=e17d86a1285c533b5244f9fab318aa8811e43d85

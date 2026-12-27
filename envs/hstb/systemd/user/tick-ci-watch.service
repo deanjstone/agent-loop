@@ -1,0 +1,17 @@
+[Unit]
+Description=ci-watch: start loop-wake@direction when an awaiting_ci slot's CI has newly finished or a running slot's worker thread has failed
+Documentation=https://github.com/acme-org/example_conf/issues/1588
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Same environment as loop-wake@.service: no login profile, gh and python3 in /usr/bin.
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:%h/.local/bin
+Environment=LOOP_WAKE_HOST=hstb
+# The HSTB lease holder launches exhosta slots too (argus/58).
+Environment=TICK_PREP_SLOT_HOSTS=hstb,exhosta
+ExecStart=/usr/bin/python3 %h/repos/agent-loop/hooks/ci-watch.py direction
+TimeoutStartSec=2min
+StandardOutput=journal
+StandardError=journal

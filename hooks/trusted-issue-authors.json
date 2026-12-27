@@ -1,0 +1,4 @@
+{
+  "note": "Logins whose issues the AFK loop, the new-issue sweep and the tick act on (acme-org/tracker#43). Any other author's issue is skipped and its comments are not read. Add an owner app as its GitHub login.",
+  "trusted_authors": ["deanjstone", "acme-org"]
+}

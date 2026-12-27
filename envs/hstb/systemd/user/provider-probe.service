@@ -1,0 +1,16 @@
+[Unit]
+Description=Probe every worker provider model and write ~/.argus/loop-wake/provider-probe.json
+Documentation=https://github.com/acme-org/config/issues/2615
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# A user unit never sources a login profile: the provider CLIs live in ~/.local/bin and the fnm
+# alias dir; python3 and bash are in /usr/bin.
+Environment=PATH=%h/.local/share/fnm/aliases/default/bin:%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=%h/repos/agent-loop/scripts/provider-probe.sh
+# Model calls are bounded by the script (20 s each, parallel); a hung provider cannot stack runs.
+TimeoutStartSec=10min
+StandardOutput=journal
+StandardError=journal

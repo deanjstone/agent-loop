@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Owner exception (16 Dec 2026 07:52 AEDT, config#2426): allow provider
+  // `anthropic` on the dedicated claude-api slot-worker route only.
+  // Global ~/.config/opencode/opencode.jsonc stays free-models-only.
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "anthropic", "effect": "allow" }
+  ]
+}

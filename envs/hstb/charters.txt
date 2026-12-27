@@ -1,0 +1,14 @@
+# Orchestrator charters: <role>:<workspace>[:<charter>]. install-hstb.sh links
+# envs/hstb/charters/<charter>.md (default: <role>) to <workspace>/CLAUDE.md (deploy_charters in
+# scripts/lib.sh). A charter not written yet is skipped.
+# The role is what other readers key on; loop-state-mcp-headers.mjs gives a session the role of the
+# most specific workspace that contains it (example_conf#1622, owner decisions 13-14).
+# direction: the tick thread's charter, nested in the owner's pathway at ~/aquila/opsmgr (moved from
+# ~/aquila/tick by config#2366 so a tick-only project settings file, the 5m cache TTL, has a directory
+# no owner chat shares). The tick thread ("Ops Manager") reads this file because the owner charter hands
+# tick sessions to it. The headers helper sends both orchestrator tokens to the direction lease holder's
+# thread (example_conf#1812), and also to a session whose cwd is here.
+# owner: the owner's pathway (T3 project "Aquila"), ~/aquila, with the owner-facing charter; the
+# headers helper sends it direction (for owner_turn) on loop-state and worker on loop-state-afk.
+direction:~/aquila/opsmgr:orchestrator
+owner:~/aquila:aquila

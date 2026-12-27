@@ -1,0 +1,14 @@
+[Unit]
+Description=Every 10 minutes, run the provider probe (interval in scripts/provider-probe.conf)
+Documentation=https://github.com/acme-org/config/issues/2615
+
+[Timer]
+# Keep in step with PROVIDER_PROBE_INTERVAL_SECONDS in scripts/provider-probe.conf: tick-read.sh
+# marks the reading stale after twice this interval. Independent of the budget rung: the probe
+# covers non-Claude providers and never waits on a gate.
+OnCalendar=*:0/10
+AccuracySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

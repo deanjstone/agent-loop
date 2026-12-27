@@ -1,0 +1,623 @@
+{
+  "version": 1,
+  "generated_by": "python3 scripts/compose_labels.py from labels/labels.yml; do not edit",
+  "families": {
+    "wave": {
+      "description": "Backlog ordering. Wave stays the only ordering field",
+      "exclusive": true,
+      "required": "issues",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "wave:w1",
+        "wave:w2",
+        "wave:w3",
+        "wave:later",
+        "wave:held"
+      ]
+    },
+    "mode": {
+      "description": "Who must be present. Never guessed by the sweep",
+      "exclusive": true,
+      "required": "issues",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "mode:afk",
+        "mode:hitl"
+      ]
+    },
+    "type": {
+      "description": "What kind of change. Values are the Conventional Commit types plus security",
+      "exclusive": true,
+      "required": "issues",
+      "waived_when": [
+        "wayfinder:map",
+        "wayfinder:grilling",
+        "wayfinder:research",
+        "wayfinder:prototype"
+      ],
+      "target": "both",
+      "per_repo": false,
+      "labels": [
+        "type:bug",
+        "type:feat",
+        "type:docs",
+        "type:chore",
+        "type:refactor",
+        "type:test",
+        "type:ci",
+        "type:perf",
+        "type:build",
+        "type:security",
+        "type:revert"
+      ]
+    },
+    "wayfinder": {
+      "description": "Wayfinder item kind. Present on wayfinder items only, in every repo",
+      "exclusive": true,
+      "required": "none",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "wayfinder:map",
+        "wayfinder:grilling",
+        "wayfinder:research",
+        "wayfinder:prototype",
+        "wayfinder:task"
+      ]
+    },
+    "needs": {
+      "description": "Blocked right now on someone. Room for more values later",
+      "exclusive": false,
+      "required": "none",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "needs:owner",
+        "needs:approval",
+        "needs:decision"
+      ]
+    },
+    "hygiene": {
+      "description": "Backlog hygiene pass state on the batch issue. Set by the owner-chat flow, never inferred from comments",
+      "exclusive": true,
+      "required": "none",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "hygiene:waiting",
+        "hygiene:answered",
+        "hygiene:applying"
+      ]
+    },
+    "model": {
+      "description": "Worker model exception. Sonnet is the default, so only the exceptions are labels",
+      "exclusive": true,
+      "required": "none",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "model:haiku",
+        "model:opus"
+      ]
+    },
+    "efficiency": {
+      "description": "Cost steer",
+      "exclusive": false,
+      "required": "none",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "efficiency:exhosta",
+        "efficiency:orchestrator",
+        "efficiency:dx"
+      ]
+    },
+    "steer": {
+      "description": "Fast steer. next is renamed in place to steer:next (D7); Map B does the rename",
+      "exclusive": false,
+      "required": "none",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "steer:next"
+      ]
+    },
+    "hold": {
+      "description": "Holds a downstream repo action while this issue is open",
+      "exclusive": false,
+      "required": "none",
+      "waived_when": [],
+      "target": "issues",
+      "per_repo": false,
+      "labels": [
+        "hold:promotion",
+        "hold:merge"
+      ]
+    },
+    "area": {
+      "description": "Which component of a repo. Never global: a value exists only where a repo declares it",
+      "exclusive": false,
+      "required": "none",
+      "waived_when": [],
+      "target": "both",
+      "per_repo": true,
+      "labels": []
+    }
+  },
+  "labels": {
+    "wave:w1": {
+      "family": "wave",
+      "color": "b60205",
+      "description": "Backlog wave: W1 (current)",
+      "display": "W1",
+      "target": "issues",
+      "previously": []
+    },
+    "wave:w2": {
+      "family": "wave",
+      "color": "d93f0b",
+      "description": "Backlog wave: W2",
+      "display": "W2",
+      "target": "issues",
+      "previously": []
+    },
+    "wave:w3": {
+      "family": "wave",
+      "color": "fbca04",
+      "description": "Backlog wave: W3",
+      "display": "W3",
+      "target": "issues",
+      "previously": []
+    },
+    "wave:later": {
+      "family": "wave",
+      "color": "c5def5",
+      "description": "Backlog wave: later, unordered",
+      "display": "Later",
+      "target": "issues",
+      "previously": []
+    },
+    "wave:held": {
+      "family": "wave",
+      "color": "bfbfbf",
+      "description": "Backlog wave: parked on owner hold, not takeable",
+      "display": "Held",
+      "target": "issues",
+      "previously": []
+    },
+    "mode:afk": {
+      "family": "mode",
+      "color": "0e8a16",
+      "description": "Execution mode: an agent can take it end-to-end",
+      "display": "AFK",
+      "target": "issues",
+      "previously": []
+    },
+    "mode:hitl": {
+      "family": "mode",
+      "color": "1d76db",
+      "description": "Execution mode: needs the owner",
+      "display": "HITL",
+      "target": "issues",
+      "previously": []
+    },
+    "type:bug": {
+      "family": "type",
+      "color": "d73a4a",
+      "description": "A defect: something broken",
+      "title_prefix": "fix",
+      "target": "both",
+      "previously": [
+        "bug"
+      ]
+    },
+    "type:feat": {
+      "family": "type",
+      "color": "006b75",
+      "description": "New capability",
+      "title_prefix": "feat",
+      "target": "both",
+      "previously": [
+        "enhancement"
+      ]
+    },
+    "type:docs": {
+      "family": "type",
+      "color": "006b75",
+      "description": "Documentation only",
+      "title_prefix": "docs",
+      "target": "both",
+      "previously": [
+        "documentation"
+      ]
+    },
+    "type:chore": {
+      "family": "type",
+      "color": "006b75",
+      "description": "Maintenance with no behaviour change",
+      "title_prefix": "chore",
+      "target": "both",
+      "previously": [
+        "chore"
+      ]
+    },
+    "type:refactor": {
+      "family": "type",
+      "color": "006b75",
+      "description": "Restructure without changing behaviour",
+      "title_prefix": "refactor",
+      "target": "both",
+      "previously": [
+        "refactor"
+      ]
+    },
+    "type:test": {
+      "family": "type",
+      "color": "006b75",
+      "description": "Tests only",
+      "title_prefix": "test",
+      "target": "both",
+      "previously": [
+        "testing"
+      ]
+    },
+    "type:ci": {
+      "family": "type",
+      "color": "006b75",
+      "description": "CI and workflow changes",
+      "title_prefix": "ci",
+      "target": "both",
+      "previously": [
+        "ci"
+      ]
+    },
+    "type:perf": {
+      "family": "type",
+      "color": "006b75",
+      "description": "Performance improvement",
+      "title_prefix": "perf",
+      "target": "both",
+      "previously": [
+        "performance"
+      ]
+    },
+    "type:build": {
+      "family": "type",
+      "color": "006b75",
+      "description": "Build system and dependencies",
+      "title_prefix": "build",
+      "target": "both",
+      "previously": []
+    },
+    "type:security": {
+      "family": "type",
+      "color": "8b0000",
+      "description": "Security fix or hardening",
+      "title_prefix": "security",
+      "target": "both",
+      "previously": [
+        "security"
+      ]
+    },
+    "type:revert": {
+      "family": "type",
+      "color": "e99695",
+      "description": "Reverts an earlier change",
+      "title_prefix": "revert",
+      "target": "both",
+      "previously": []
+    },
+    "wayfinder:map": {
+      "family": "wayfinder",
+      "color": "5a32a3",
+      "description": "Wayfinder map issue",
+      "target": "issues",
+      "previously": []
+    },
+    "wayfinder:grilling": {
+      "family": "wayfinder",
+      "color": "7057ff",
+      "description": "Wayfinder grilling ticket",
+      "target": "issues",
+      "previously": []
+    },
+    "wayfinder:research": {
+      "family": "wayfinder",
+      "color": "7057ff",
+      "description": "Wayfinder research ticket",
+      "target": "issues",
+      "previously": []
+    },
+    "wayfinder:prototype": {
+      "family": "wayfinder",
+      "color": "7057ff",
+      "description": "Wayfinder prototype ticket",
+      "target": "issues",
+      "previously": []
+    },
+    "wayfinder:task": {
+      "family": "wayfinder",
+      "color": "7057ff",
+      "description": "Wayfinder task ticket",
+      "target": "issues",
+      "previously": []
+    },
+    "needs:owner": {
+      "family": "needs",
+      "color": "d876e3",
+      "description": "Blocked right now on the owner's answer",
+      "display": "Owner",
+      "target": "issues",
+      "previously": []
+    },
+    "needs:approval": {
+      "family": "needs",
+      "color": "d876e3",
+      "description": "Blocked right now on the owner's yes to a written command",
+      "display": "Approval",
+      "target": "issues",
+      "previously": []
+    },
+    "needs:decision": {
+      "family": "needs",
+      "color": "d876e3",
+      "description": "Blocked right now on the owner's answer to one question (a grilling)",
+      "display": "Decision",
+      "target": "issues",
+      "previously": []
+    },
+    "hygiene:waiting": {
+      "family": "hygiene",
+      "color": "8a6d3b",
+      "description": "Hygiene pass: batch posted, waiting for the owner's answer",
+      "display": "Waiting",
+      "target": "issues",
+      "previously": []
+    },
+    "hygiene:answered": {
+      "family": "hygiene",
+      "color": "8a6d3b",
+      "description": "Hygiene pass: owner answered, not yet applied",
+      "display": "Answered",
+      "target": "issues",
+      "previously": []
+    },
+    "hygiene:applying": {
+      "family": "hygiene",
+      "color": "8a6d3b",
+      "description": "Hygiene pass: the tick is applying the owner's answers",
+      "display": "Applying",
+      "target": "issues",
+      "previously": []
+    },
+    "model:haiku": {
+      "family": "model",
+      "color": "bfdadc",
+      "description": "AFK worker model: Haiku (mechanical: docs, labels, small config)",
+      "display": "Haiku",
+      "target": "issues",
+      "previously": []
+    },
+    "model:opus": {
+      "family": "model",
+      "color": "0052cc",
+      "description": "AFK worker model: Opus, when the budget ladder allows it",
+      "display": "Opus",
+      "target": "issues",
+      "previously": []
+    },
+    "efficiency:exhosta": {
+      "family": "efficiency",
+      "color": "f9d0c4",
+      "description": "Cuts exhosta load, memory or CI time: owner priority",
+      "target": "issues",
+      "previously": []
+    },
+    "efficiency:orchestrator": {
+      "family": "efficiency",
+      "color": "f9d0c4",
+      "description": "Cuts Aquila/orchestrator token or tick cost: budget-exempt, exhosta-level priority",
+      "target": "issues",
+      "previously": []
+    },
+    "efficiency:dx": {
+      "family": "efficiency",
+      "color": "f9d0c4",
+      "description": "Improves developer experience for the owner or agents: efficiency-first priority",
+      "target": "issues",
+      "previously": []
+    },
+    "steer:next": {
+      "family": "steer",
+      "color": "ff7619",
+      "description": "AFK: fill the next free slot with this issue",
+      "display": "Next",
+      "target": "issues",
+      "previously": [
+        "next"
+      ]
+    },
+    "hold:promotion": {
+      "family": "hold",
+      "color": "e11d48",
+      "description": "Holds promotion flags for this repo while this issue is open",
+      "display": "Hold-Promo",
+      "target": "issues",
+      "previously": []
+    },
+    "hold:merge": {
+      "family": "hold",
+      "color": "c5530a",
+      "description": "Holds the merge of any PR that refs this issue while it is open (merge-hold, config#2798)",
+      "display": "Hold-Merge",
+      "target": "issues",
+      "previously": []
+    },
+    "sweep": {
+      "family": null,
+      "color": "5319e7",
+      "description": "Mechanical cross-repo change: one thread, one PR per repo (the one-thread-one-repo exemption)",
+      "target": "issues",
+      "previously": []
+    },
+    "released": {
+      "family": null,
+      "color": "ededed",
+      "description": "Written by semantic-release when a change ships. Never set by an agent",
+      "target": "both",
+      "previously": []
+    }
+  },
+  "aliases": {
+    "bug": "type:bug",
+    "enhancement": "type:feat",
+    "documentation": "type:docs",
+    "chore": "type:chore",
+    "refactor": "type:refactor",
+    "testing": "type:test",
+    "ci": "type:ci",
+    "performance": "type:perf",
+    "security": "type:security",
+    "next": "steer:next"
+  },
+  "reserved": {
+    "change": [
+      "expand",
+      "migrate",
+      "contract"
+    ],
+    "agent": []
+  },
+  "retired": [
+    "wave:triage",
+    "mode:both",
+    "ready-for-agent",
+    "ccbot",
+    "priority:critical",
+    "wontfix",
+    "question",
+    "duplicate",
+    "invalid",
+    "help wanted",
+    "good first issue",
+    "accessibility",
+    "needs-info",
+    "needs-triage"
+  ],
+  "repos": {
+    "example_app_6": {
+      "labels": {
+        "area:shell": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "Area: the shell app",
+          "target": "both",
+          "previously": [
+            "app:shell"
+          ]
+        },
+        "area:knowledge": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "Area: the knowledge app",
+          "target": "both",
+          "previously": [
+            "app:knowledge"
+          ]
+        },
+        "area:auth": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "Area: authentication",
+          "target": "both",
+          "previously": [
+            "auth"
+          ]
+        },
+        "area:design": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "Area: design",
+          "target": "both",
+          "previously": [
+            "design"
+          ]
+        },
+        "area:infra": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "Area: infrastructure",
+          "target": "both",
+          "previously": [
+            "infrastructure"
+          ]
+        },
+        "area:deploy": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "Area: deployment",
+          "target": "both",
+          "previously": [
+            "deployment"
+          ]
+        }
+      },
+      "aliases": {
+        "app:shell": "area:shell",
+        "app:knowledge": "area:knowledge",
+        "auth": "area:auth",
+        "design": "area:design",
+        "infrastructure": "area:infra",
+        "deployment": "area:deploy"
+      }
+    },
+    "argus": {
+      "labels": {
+        "area:notifications": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "Notification channel work",
+          "target": "both",
+          "previously": [
+            "notifications"
+          ]
+        },
+        "area:brrr": {
+          "family": "area",
+          "color": "bfd4f2",
+          "description": "brrr push notification service",
+          "target": "both",
+          "previously": [
+            "brrr"
+          ]
+        }
+      },
+      "aliases": {
+        "notifications": "area:notifications",
+        "brrr": "area:brrr"
+      }
+    },
+    "budget": {
+      "labels": {
+        "dependencies": {
+          "family": null,
+          "color": "0366d6",
+          "description": "Dependabot dependency updates",
+          "target": "both",
+          "previously": []
+        }
+      },
+      "aliases": {}
+    }
+  }
+}

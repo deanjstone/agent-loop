@@ -1,0 +1,14 @@
+# opencode models a slot may launch on with --model opencode (config#2285). One id per line, in order:
+# scripts/launch-slot.sh runs scripts/opencode-preflight.sh over them and takes the first that answers.
+# Snapshot of the free (-free) models `opencode models` listed on 12 Dec 2026. Edit to change the pool.
+opencode/deepseek-v4.1-flash-free
+opencode/flint-v1.1-free
+opencode/hy4-flash-free
+opencode/iceman-free
+opencode/mimo-v2.6-flash-free
+opencode/muse-ember-1.1-free
+opencode/nemotron-3.5-lightning-free
+opencode/nemotron-3.5-super-vl-free
+opencode/seaglass-alpha-free
+opencode/subq-savant-1.4-free
+opencode/tidepool-alpha-free

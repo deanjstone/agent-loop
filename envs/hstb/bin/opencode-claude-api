@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+# OpenCode CLI wrapper for T3's claude-api provider instance (config#2426).
+#
+# T3 runs this as providerInstances.claude-api.config.binaryPath (driver: "opencode",
+# symlinked onto PATH as ~/.local/bin/opencode-claude-api by scripts/owner-steps/2426.sh).
+# On every real invocation it:
+#   1. Isolates XDG_CONFIG_HOME / XDG_DATA_HOME / XDG_STATE_HOME from global OpenCode
+#      (which stays free-models-only under ~/.config/opencode/opencode.jsonc), verifies
+#      that the isolated policy denies `*` and allows provider `anthropic` only, and loads
+#      the sibling `restore-xdg` OpenCode plugin via OPENCODE_CONFIG_CONTENT so OpenCode's
+#      tool shells inherit the caller's original XDG paths rather than the isolated ones
+#      (config#2434).
+#   2. Enforces the local monthly credit cap (default USD 100, no auto-reload) via
+#      budget-signals --check-credits claude-api (isolated opencode.db + recorded baseline).
+#   3. Reads CONFIG_T3_OPENCODE_ANTHROPIC_API_KEY (override: CLAUDE_API_BWS_KEY) from Bitwarden
+#      Secrets Manager inside the call only, unsets other provider credentials, and execs
+#      the real opencode CLI with ANTHROPIC_API_KEY in the child process environment only.
+#
+# Fails closed on missing/invalid policy, reached cap, or missing/unreadable BWS secret.
+# Metadata flags (--version, -v, --help, -h) pass straight to real opencode without cap or
+# BWS checks so T3 version probes stay fast and work even when capped.
+#
+# Env (tests / overrides):
+#   OPENCODE_CLAUDE_API_REAL         path to the real opencode binary
+#   OPENCODE_CLAUDE_API_CONFIG_HOME  isolated XDG_CONFIG_HOME (default: ~/.config/opencode-claude-api)
+#   OPENCODE_CLAUDE_API_DATA_HOME    isolated XDG_DATA_HOME (default: ~/.local/share/opencode-claude-api)
+#   OPENCODE_CLAUDE_API_STATE_HOME          isolated XDG_STATE_HOME (default: ~/.local/state/opencode-claude-api)
+#   OPENCODE_CLAUDE_API_RESTORE_XDG_PLUGIN  path to restore-xdg plugin dir (default: ../opencode-claude-api/plugins/restore-xdg)
+#   OPENCODE_CLAUDE_API_MCP_FILE            optional loop-state MCP fragment merged into OPENCODE_CONFIG_CONTENT (default: $CONFIG_HOME/opencode/loop-state-mcp.json)
+#   BUDGET_SIGNALS_BIN               path to budget-signals (default: sibling budget-signals)
+#   CLAUDE_API_BWS_KEY               BWS secret key name (default: CONFIG_T3_OPENCODE_ANTHROPIC_API_KEY)
+#   CLAUDE_API_BWS_TIMEOUT           seconds for bws secret list (default: 20)
+#   BWS_BIN                          path to bws binary (default: bws)
+#   BWS_TOKEN_FILE                   path to token file (default: ~/.bws_token)
+set -euo pipefail
+
+# Non-interactive spawns (systemd, T3 server) may lack ~/.local/bin and fnm's default bin.
+for extra_dir in "${HOME}/.local/bin" "${HOME}/.local/share/fnm/aliases/default/bin"; do
+  case ":${PATH}:" in
+    *":${extra_dir}:"*) ;;
+    *) PATH="${PATH}:${extra_dir}" ;;
+  esac
+done
+export PATH
+
+SECRET_KEY="${CLAUDE_API_BWS_KEY:-CONFIG_T3_OPENCODE_ANTHROPIC_API_KEY}"
+BWS_BIN="${BWS_BIN:-bws}"
+BWS_TOKEN_FILE="${BWS_TOKEN_FILE:-${HOME}/.bws_token}"
+TIMEOUT_SECONDS="${CLAUDE_API_BWS_TIMEOUT:-20}"
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+SELF_DIR="$(dirname "$SELF")"
+
+resolve_real_opencode() {
+  local candidate
+  if [ -n "${OPENCODE_CLAUDE_API_REAL:-}" ]; then
+    if [ -x "$OPENCODE_CLAUDE_API_REAL" ] && [ "$(readlink -f "$OPENCODE_CLAUDE_API_REAL")" != "$SELF" ]; then
+      printf '%s\n' "$OPENCODE_CLAUDE_API_REAL"
+      return 0
+    fi
+    return 1
+  fi
+  for candidate in \
+    "${HOME}/.local/bin/opencode" \
+    "${HOME}/.local/share/fnm/aliases/default/bin/opencode"; do
+    if [ -x "$candidate" ] && [ "$(readlink -f "$candidate")" != "$SELF" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  local IFS=':' dir
+  for dir in $PATH; do
+    candidate="${dir%/}/opencode"
+    if [ -x "$candidate" ] && [ "$(readlink -f "$candidate")" != "$SELF" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+REAL="$(resolve_real_opencode || true)"
+if [ -z "$REAL" ]; then
+  echo "opencode-claude-api: no opencode binary found (checked ~/.local/bin, fnm default alias and PATH)" >&2
+  exit 127
+fi
+
+# Metadata queries (e.g. T3 versionProbe) need no cap check or API key.
+if [ "$#" -eq 1 ]; then
+  case "$1" in
+    --version | -v | --help | -h)
+      exec "$REAL" "$@"
+      ;;
+  esac
+fi
+
+CONFIG_HOME="${OPENCODE_CLAUDE_API_CONFIG_HOME:-${HOME}/.config/opencode-claude-api}"
+DATA_HOME="${OPENCODE_CLAUDE_API_DATA_HOME:-${HOME}/.local/share/opencode-claude-api}"
+STATE_HOME="${OPENCODE_CLAUDE_API_STATE_HOME:-${HOME}/.local/state/opencode-claude-api}"
+
+POLICY_FILE=""
+for candidate in \
+  "${CONFIG_HOME}/opencode/opencode.jsonc" \
+  "${CONFIG_HOME}/opencode/opencode.json"; do
+  if [ -r "$candidate" ]; then
+    POLICY_FILE="$candidate"
+    break
+  fi
+done
+
+if [ -z "$POLICY_FILE" ]; then
+  echo "opencode-claude-api: isolated policy config missing under ${CONFIG_HOME}/opencode/opencode.jsonc; refusing to run" >&2
+  exit 1
+fi
+
+PLUGIN_DIR="${OPENCODE_CLAUDE_API_RESTORE_XDG_PLUGIN:-$(readlink -f "${SELF_DIR}/../opencode-claude-api/plugins/restore-xdg" 2>/dev/null || true)}"
+if [ -z "$PLUGIN_DIR" ] || [ ! -d "$PLUGIN_DIR" ] || [ ! -r "${PLUGIN_DIR}/server.mjs" ]; then
+  echo "opencode-claude-api: restore-xdg plugin missing under ${PLUGIN_DIR:-${SELF_DIR}/../opencode-claude-api/plugins/restore-xdg}; refusing to run" >&2
+  exit 1
+fi
+
+# The environment-dump guard (config#2695). Unlike restore-xdg it is added only when present:
+# a missing guard must not stop a slot worker.
+GUARD_DIR="$(readlink -f "${SELF_DIR}/../opencode-plugins/env-dump-guard" 2>/dev/null || true)"
+[ -r "${GUARD_DIR}/server.mjs" ] || GUARD_DIR=""
+
+MCP_FILE="${OPENCODE_CLAUDE_API_MCP_FILE:-${CONFIG_HOME}/opencode/loop-state-mcp.json}"
+PLUGIN_CONFIG_JSON="$(python3 -I - "$PLUGIN_DIR" "$MCP_FILE" "$GUARD_DIR" <<'PY'
+import json, os, sys
+plugin_dir, mcp_file, guard_dir = sys.argv[1:4]
+cfg = {"plugins": [each for each in (plugin_dir, guard_dir) if each]}
+if mcp_file and os.path.exists(mcp_file):
+    try:
+        with open(mcp_file, encoding="utf-8") as handle:
+            mcp_data = json.load(handle)
+    except Exception as exc:
+        sys.stderr.write(f"opencode-claude-api: invalid MCP fragment {mcp_file} ({exc}); refusing to run\n")
+        sys.exit(1)
+    if not isinstance(mcp_data, dict) or not isinstance(mcp_data.get("mcp"), dict):
+        sys.stderr.write(f"opencode-claude-api: invalid MCP fragment {mcp_file} (expected top-level mcp object); refusing to run\n")
+        sys.exit(1)
+    cfg["mcp"] = mcp_data["mcp"]
+print(json.dumps(cfg))
+PY
+)" || exit 1
+
+# Verify the isolated policy denies `*` and allows provider `anthropic` only (owner exception, config#2426).
+if ! python3 -I - "$POLICY_FILE" <<'PY'
+import json, re, sys
+path = sys.argv[1]
+try:
+    raw = open(path, encoding="utf-8").read()
+    clean = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("//"))
+    clean = re.sub(r",(\s*[}\]])", r"\1", clean)
+    data = json.loads(clean)
+except Exception as exc:
+    sys.stderr.write(f"opencode-claude-api: invalid isolated policy config {path} ({exc})\n")
+    sys.exit(1)
+
+policies = data.get("policies") if isinstance(data, dict) else None
+if not isinstance(policies, list) or not policies:
+    sys.stderr.write(f"opencode-claude-api: isolated policy config {path} has no policies list\n")
+    sys.exit(1)
+
+has_deny_all = False
+allowed = []
+for entry in policies:
+    if not isinstance(entry, dict) or entry.get("action") != "provider.use":
+        continue
+    effect = entry.get("effect")
+    resource = entry.get("resource")
+    if effect == "deny" and resource == "*":
+        has_deny_all = True
+    elif effect == "allow":
+        allowed.append(resource)
+
+if not has_deny_all or allowed != ["anthropic"]:
+    sys.stderr.write(
+        f"opencode-claude-api: isolated policy {path} must deny provider.use '*' and allow only 'anthropic' (got allowed={allowed!r})\n"
+    )
+    sys.exit(1)
+PY
+then
+  exit 1
+fi
+
+# Enforce the local monthly credit cap before fetching BWS or launching OpenCode.
+BUDGET_SIGNALS="${BUDGET_SIGNALS_BIN:-}"
+if [ -z "$BUDGET_SIGNALS" ]; then
+  if [ -x "${SELF_DIR}/budget-signals" ]; then
+    BUDGET_SIGNALS="${SELF_DIR}/budget-signals"
+  else
+    BUDGET_SIGNALS="$(command -v budget-signals || true)"
+  fi
+fi
+if [ -z "$BUDGET_SIGNALS" ] || [ ! -x "$BUDGET_SIGNALS" ]; then
+  echo "opencode-claude-api: budget-signals not found; refusing to run without local monthly credit cap enforcement" >&2
+  exit 1
+fi
+
+if ! OPENCODE_CLAUDE_API_DATA_HOME="$DATA_HOME" "$BUDGET_SIGNALS" --check-credits claude-api >/dev/null; then
+  echo "opencode-claude-api: refusing to start (monthly credit cap or provider gate blocked)" >&2
+  exit 1
+fi
+
+if ! command -v "$BWS_BIN" >/dev/null 2>&1; then
+  echo "opencode-claude-api: bws not found; refusing to run" >&2
+  exit 1
+fi
+
+bws_token=""
+if [ -n "${BWS_ACCESS_TOKEN:-}" ]; then
+  bws_token="$BWS_ACCESS_TOKEN"
+elif [ -f "$BWS_TOKEN_FILE" ]; then
+  # shellcheck source=/dev/null
+  bws_token="$(. "$BWS_TOKEN_FILE" >/dev/null 2>&1 && printf '%s' "${BWS_ACCESS_TOKEN:-}")"
+fi
+if [ -z "$bws_token" ]; then
+  echo "opencode-claude-api: missing BWS_ACCESS_TOKEN (and $BWS_TOKEN_FILE absent or empty); refusing to run" >&2
+  exit 1
+fi
+
+if command -v timeout >/dev/null 2>&1; then
+  bws_json="$(BWS_ACCESS_TOKEN="$bws_token" timeout "$TIMEOUT_SECONDS" "$BWS_BIN" secret list -o json 2>/dev/null || true)"
+else
+  bws_json="$(BWS_ACCESS_TOKEN="$bws_token" "$BWS_BIN" secret list -o json 2>/dev/null || true)"
+fi
+unset bws_token
+
+if [ -z "$bws_json" ]; then
+  echo "opencode-claude-api: bws secret list failed or returned empty output; refusing to run" >&2
+  exit 1
+fi
+
+if command -v jq >/dev/null 2>&1; then
+  api_key="$(jq -r --arg k "$SECRET_KEY" '[.[] | select(.key == $k)][0].value // empty' <<<"$bws_json" 2>/dev/null || true)"
+else
+  api_key="$(python3 -I -c '
+import json, sys
+key = sys.argv[1]
+items = json.load(sys.stdin)
+for item in items:
+    if isinstance(item, dict) and item.get("key") == key:
+        val = item.get("value")
+        if isinstance(val, str):
+            sys.stdout.write(val)
+        break
+' "$SECRET_KEY" <<<"$bws_json" 2>/dev/null || true)"
+fi
+unset bws_json
+
+if [ -z "$api_key" ]; then
+  echo "opencode-claude-api: BWS secret ${SECRET_KEY} is missing or empty; refusing to run" >&2
+  exit 1
+fi
+if [[ ! "$api_key" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; then
+  unset api_key
+  echo "opencode-claude-api: BWS secret ${SECRET_KEY} is not a plain API key token; refusing to run" >&2
+  exit 1
+fi
+
+( umask 077; mkdir -p "${DATA_HOME}/opencode" "${STATE_HOME}/opencode" )
+
+if [ "${XDG_CONFIG_HOME+set}" = "set" ]; then
+  export OPENCODE_CLAUDE_API_ORIG_XDG_CONFIG_HOME_SET=1
+  export OPENCODE_CLAUDE_API_ORIG_XDG_CONFIG_HOME="$XDG_CONFIG_HOME"
+else
+  unset OPENCODE_CLAUDE_API_ORIG_XDG_CONFIG_HOME_SET OPENCODE_CLAUDE_API_ORIG_XDG_CONFIG_HOME
+fi
+if [ "${XDG_DATA_HOME+set}" = "set" ]; then
+  export OPENCODE_CLAUDE_API_ORIG_XDG_DATA_HOME_SET=1
+  export OPENCODE_CLAUDE_API_ORIG_XDG_DATA_HOME="$XDG_DATA_HOME"
+else
+  unset OPENCODE_CLAUDE_API_ORIG_XDG_DATA_HOME_SET OPENCODE_CLAUDE_API_ORIG_XDG_DATA_HOME
+fi
+if [ "${XDG_STATE_HOME+set}" = "set" ]; then
+  export OPENCODE_CLAUDE_API_ORIG_XDG_STATE_HOME_SET=1
+  export OPENCODE_CLAUDE_API_ORIG_XDG_STATE_HOME="$XDG_STATE_HOME"
+else
+  unset OPENCODE_CLAUDE_API_ORIG_XDG_STATE_HOME_SET OPENCODE_CLAUDE_API_ORIG_XDG_STATE_HOME
+fi
+
+unset CLAUDE_CODE_OAUTH_TOKEN OPENROUTER_API_KEY OPENCODE_CONFIG OPENCODE_CONFIG_DIR
+export OPENCODE_CONFIG_CONTENT="$PLUGIN_CONFIG_JSON"
+export XDG_CONFIG_HOME="$CONFIG_HOME"
+export XDG_DATA_HOME="$DATA_HOME"
+export XDG_STATE_HOME="$STATE_HOME"
+export ANTHROPIC_API_KEY="$api_key"
+unset api_key PLUGIN_CONFIG_JSON
+exec "$REAL" "$@"

@@ -1,0 +1,42 @@
+{
+  "version": 20,
+  "cadence_minutes": 30,
+  "max_slots": 2,
+  "host_caps": {
+    "exhosta": 1,
+    "hstb": 2
+  },
+  "reserve_percent": 5,
+  "max_memory_pressure": 20,
+  "repo_holds": [
+    {
+      "repo": "acme-org/app",
+      "reason": "owner hold"
+    },
+    {
+      "repo": "acme-org/app",
+      "reason": "owner hold"
+    }
+  ],
+  "take_next": [],
+  "ordering": [
+    "bugs first",
+    "then maps"
+  ],
+  "order_groups": [
+    "bug",
+    "exhosta",
+    "map_child",
+    "rest"
+  ],
+  "map_order": [
+    "acme-org/app#1"
+  ],
+  "trunk_repos": [
+    "acme-org/app",
+    "acme-org/app"
+  ],
+  "budget_exempt_repos": [
+    "acme-org/app"
+  ]
+}

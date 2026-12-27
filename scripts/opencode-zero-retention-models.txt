@@ -1,0 +1,5 @@
+# opencode models that keep no prompt data (opencode.ai/docs/zen, Privacy, read 13 Dec 2026).
+# scripts/launch-slot.sh (issue 2334) lets only these take work from a repo that is not PUBLIC.
+# A model not listed here counts as retaining.
+opencode/deepseek-v4.1-flash-free
+opencode/hy4-flash-free

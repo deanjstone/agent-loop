@@ -260,7 +260,7 @@ not a tool: it opens the db file on the host, with no role check, so running it 
 live step. It validates every file before writing, skips a version already imported with the same
 record, and refuses one at or below the current version with a different record. Make the JSON
 with `hooks/directives_effective.py`'s `read_front_matter` in example_conf
-(`python3 -c 'import json,sys; sys.path.insert(0,"hooks"); from directives_effective import read_front_matter as r; print(json.dumps(r(open(sys.argv[1]).read()), default=lambda d: d.isoformat()))' envs/wsl2/afk/directives.md`).
+(`python3 -c 'import json,sys; sys.path.insert(0,"hooks"); from directives_effective import read_front_matter as r; print(json.dumps(r(open(sys.argv[1]).read()), default=lambda d: d.isoformat()))' <directives-file.md>`).
 
 ## Loop status and the quiet-tick gate
 
@@ -981,7 +981,7 @@ once by hand: `tailscale serve --bg --https=3791 http://127.0.0.1:3791`, which p
 **Registration** lives in example_conf, not here: `register_loop_state_mcp` adds one
 user-scope `loop-state` entry to `~/.claude.json` on WSL2, whose headersHelper
 (`hooks/loop-state-mcp-headers.mjs`) sends the token of the orchestrator workspace the
-session runs in (the charter map `envs/wsl2/charters.txt`: `~/aquila`, `~/afk`) and the `worker` token anywhere
+session runs in (the charter map `envs/hstb/charters.txt`: `~/aquila`, `~/afk`) and the `worker` token anywhere
 else. `scripts/loop-state-client-token.sh` writes the three tokens to `~/.argus/loop-state/`.
 
 **Turn-start cost** (example_conf#669, measured against T3's 90 s MCP registration limit,

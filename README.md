@@ -32,8 +32,8 @@ a notice board and a memory vault are optional: each stays off until you configu
 
 This first release is the code and its tests, not a one-command install. Hook registration in your harness
 settings, the systemd units under `envs/*/systemd` and the paths they name are set up by hand. The units and
-scripts expect the clone at `~/repos/agent-loop`. Names such as `exhosta`, `hstb`, `example_conf` and
-`acme-org` are placeholders for your own host, account and repository names.
+scripts expect the clone at `~/repos/agent-loop`. `wsl2` and `homelab` are the host role names the scripts use.
+`example_conf` and `acme-org` are placeholders for your own repository and account names.
 
 `bash scripts/close-verify.sh` checks a closed issue's claims. `links.json` holds placeholder service addresses and the
 trusted logins are in `hooks/trusted-issue-authors.json`; replace both with your own.

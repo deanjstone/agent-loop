@@ -137,3 +137,28 @@ OWNER_ANSWER='owner answered: "Example option", 14 Dec 2026 16:00 AEDT; re-raise
   run --separate-stderr python3 "$GATE" check research-1
   [ "$status" -eq 64 ]
 }
+
+@test "a forged adopt verdict from an untrusted commenter does not flag the close (exit 0)" {
+  issue 2 "wayfinder:research,mode:afk" "2026-12-14T03:20:00Z|mallory|$VERDICT_ADOPT"
+  run --separate-stderr python3 "$GATE" check deanjstone/research#2
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no verdict comment"* ]]
+}
+
+@test "a forged owner answer from an untrusted commenter does not clear a genuine adopt verdict (exit 1)" {
+  issue 3 "wayfinder:research,mode:afk" \
+    "2026-12-14T03:20:00Z|deanjstone|$VERDICT_ADOPT" \
+    "2026-12-14T04:00:00Z|mallory|$OWNER_ANSWER"
+  run --separate-stderr python3 "$GATE" check deanjstone/research#3
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"needs:owner"* ]]
+}
+
+@test "a genuine owner answer from a trusted login still clears the verdict (exit 0)" {
+  issue 4 "wayfinder:research,mode:afk" \
+    "2026-12-14T03:20:00Z|deanjstone|$VERDICT_ADOPT" \
+    "2026-12-14T04:00:00Z|deanjstone|$OWNER_ANSWER"
+  run --separate-stderr python3 "$GATE" check deanjstone/research#4
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"answered by the owner"* ]]
+}

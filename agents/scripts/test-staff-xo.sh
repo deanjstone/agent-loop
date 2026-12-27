@@ -90,7 +90,7 @@ for phrase in \
   "owner's pathway" \
   'Answer to the name' \
   "Don't sign GitHub comments" \
-  'Aquila (HSTB)' \
+  'Aquila (WSL2)' \
   '`staff-tick`' \
   'the Aquila Tick project is tied to' \
   '`owner_turn` and nothing else' \
@@ -184,7 +184,7 @@ for phrase in \
   'the only session called Aquila' \
   'Answer to the name' \
   'Single-thread mode' \
-  'Aquila (HSTB)' \
+  'Aquila (WSL2)' \
   'status card, the data map' \
   'tick-webhook-post.sh'; do
   expect_not_in "profiles/$tick.md" "$phrase"

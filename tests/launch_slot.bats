@@ -1061,7 +1061,7 @@ PY2
 
 @test "no --model: a live Slots prefer opencode ordering entry picks opencode, through preflight (config#2285)" {
   write_opencode_stub
-  printf "%s\n" '{"version":8,"record":{"ordering":["Slots prefer opencode (owner, 12 Dec 2026 ~15:03 AEDT): use opencode models first."]}}' >"$BATS_TEST_TMPDIR/prefer.json"
+  printf "%s\n" '{"version":8,"record":{"ordering":["Slots prefer opencode: use opencode models first."]}}' >"$BATS_TEST_TMPDIR/prefer.json"
   OPENCODE_PASS="ok-two" run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --directives-file "$BATS_TEST_TMPDIR/prefer.json"
   section_json 't3_thread_launch' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/launch.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["modelSelection"]')" = "{'instanceId': 'opencode', 'model': 'ok-two', 'options': {}}" ]

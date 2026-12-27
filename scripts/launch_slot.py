@@ -911,8 +911,8 @@ def resolve_antigravity(argv):
 
 
 def prefers_opencode(data):
-    """True when a live `ordering` entry says slots prefer opencode (the owner's "Slots prefer opencode", v267;
-    config#2285). A worker_model_default, when live, still wins."""
+    """True when a live `ordering` entry holds the phrase "slots prefer opencode" (config#2285).
+    A worker_model_default, when live, still wins."""
     ordering = data.get("ordering") or []
     return any(isinstance(entry, str) and "slots prefer opencode" in entry.lower() for entry in ordering)
 

@@ -1,7 +1,7 @@
 import { parse, stringify } from 'yaml'
 
-/** The record limit the owner approved for one ticket file (13 Dec 2026). */
-export const MAX_RECORD_BYTES = 128 * 1024
+/** The record limit for one ticket file; matches the source package (argus apps/ticket-store). */
+export const MAX_RECORD_BYTES = 256 * 1024
 
 export const TICKET_TYPES = ['bug', 'security', 'efficiency', 'feat', 'dev'] as const
 export type TicketType = (typeof TICKET_TYPES)[number]

@@ -259,3 +259,21 @@ describe('browser auth on /task/run-plan', () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe('owner token on every data route', () => {
+  it.each([
+    ['POST', '/chat'],
+    ['POST', '/task/feedback'],
+    ['GET', '/vector/search?q=x'],
+    ['POST', '/context/read'],
+    ['POST', '/context/write'],
+  ])('refuses %s %s from an allowed origin with no token', async (method, path) => {
+    const res = await app.request(path, { method, headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : '{}' });
+    expect(res.status).toBe(401);
+  });
+
+  it('keeps /health open to an allowed origin', async () => {
+    const res = await app.request('/health', { headers: { Origin: ALLOWED_ORIGIN } });
+    expect(res.status).toBe(200);
+  });
+});

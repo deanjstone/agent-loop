@@ -8,7 +8,7 @@ import { checkBitwarden, queryBwStatus } from '../lib/bitwarden-check.js';
 import { fail, ok as okColor } from '../lib/ui.js';
 
 const HOME = homedir();
-const EXAMPLE_VAULT_DIR = join(HOME, 'EXAMPLE_VAULT');
+const EXAMPLE_VAULT_DIR = process.env['ARGUS_VAULT_ROOT'] ?? join(HOME, 'EXAMPLE_VAULT');
 const CLAUDE_MD = join(HOME, '.claude/CLAUDE.md');
 const SKILLS_DIR = join(HOME, '.claude/skills');
 

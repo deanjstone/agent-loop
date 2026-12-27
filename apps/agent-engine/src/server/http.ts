@@ -37,8 +37,8 @@ app.use('*', async (c, next) => {
 });
 // A browser request from an origin not in ARGUS_CORS_ORIGINS is refused on every route.
 app.use('*', browserAccess.cors);
-app.use('/task/run-plan', browserAccess.requireOwner);
-app.use('/task/live-notes/*', browserAccess.requireOwner);
+// Every route that reads or acts on data needs the owner's token from a browser.
+for (const path of ['/chat', '/task/*', '/vector/*', '/context/*']) app.use(path, browserAccess.requireOwner);
 const PORT = parseInt(process.env['ARGUS_PORT'] ?? '3747', 10);
 const VAULT_ROOT = resolve(process.env['ARGUS_VAULT_ROOT'] ?? '/mnt/c/Users/example/Obsidian/EXAMPLE_VAULT');
 
@@ -260,11 +260,19 @@ const server = createServer(async (req, res) => {
     body = Buffer.concat(chunks).toString();
   }
 
-  const honoReq = new Request(url.toString(), {
-    method: req.method ?? 'GET',
-    headers,
-    body: body ?? null,
-  });
+  let honoReq: Request;
+  try {
+    honoReq = new Request(url.toString(), {
+      method: req.method ?? 'GET',
+      headers,
+      body: body ?? null,
+    });
+  } catch {
+    // Request refuses some methods (TRACE); an unhandled rejection here would end the process.
+    res.writeHead(405, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'method not allowed' }));
+    return;
+  }
 
   const honoRes = await app.fetch(honoReq);
   res.writeHead(honoRes.status, Object.fromEntries(honoRes.headers.entries()));
@@ -280,4 +288,4 @@ if (isMainModule) {
   });
 }
 
-export { app };
+export { app, server };

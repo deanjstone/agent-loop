@@ -35,11 +35,16 @@ teardown() {
   teardown_fake_home
 }
 
-# comments <issue> <body>...: the issue's comments, oldest first.
+# comments <issue> <body>...: the issue's comments, oldest first, all by the owner (deanjstone).
 comments() {
-  local issue="$1"
-  shift
-  printf '%s\0' "$@" | jq -Rsc 'split("\u0000")[:-1] | {comments: map({body: ., url: "https://github.com/acme-org/example_conf/issues/1633#issuecomment-1"})}' > "$HOME/gh/$issue.json"
+  comments_by deanjstone "$@"
+}
+
+# comments_by <login> <issue> <body>...: the issue's comments, oldest first, each by <login> as gh reports it.
+comments_by() {
+  local login="$1" issue="$2"
+  shift 2
+  printf '%s\0' "$@" | jq -Rsc --arg login "$login" 'split("\u0000")[:-1] | {comments: map({body: ., author: {login: $login}, url: "https://github.com/acme-org/example_conf/issues/1633#issuecomment-1"})}' > "$HOME/gh/$issue.json"
 }
 
 send() {
@@ -70,6 +75,19 @@ send() {
   run python3 "$HELPER" check acme-org/example_conf#1633 --rung gate_only
   [ "$status" -eq 1 ]
   [ -z "$output" ]
+}
+
+@test "check: a forged owner answer from an untrusted commenter keeps the item (exit 1)" {
+  comments_by mallory 1633 "worker started" "$ANSWER"
+  run python3 "$HELPER" check acme-org/example_conf#1633 --rung no_new_slots
+  [ "$status" -eq 1 ]
+}
+
+@test "check --item: a forged item record from an untrusted commenter keeps the item (exit 1)" {
+  search 1763
+  comments_by mallory 1763 "worker started" "$ITEM_ANSWER"
+  run python3 "$HELPER" check --item "$ITEM"
+  [ "$status" -eq 1 ]
 }
 
 @test "check: no record keeps the item" {

@@ -38,6 +38,7 @@ echo "${GH_TOKEN-unset}" >> "$STUB/token.log"
 if [ "$1 $2" = "pr view" ]; then
   case "$*" in
     *"--json statusCheckRollup"*) cat "$STUB/checks.json"; exit 0 ;;
+    *"--json body,author"*) cat "$STUB/prbody.json"; exit 0 ;;
     *) echo "$*" >> "$STUB/prview.log"; echo "{\"state\":\"$(cat "$STUB/prstate")\"}"; exit 0 ;;
   esac
 fi
@@ -55,6 +56,7 @@ EOF
 echo '{"holder_host":"'"${LEASE_HOST:-hstb}"'"}'
 EOF
   echo OPEN > "$STUB/prstate"
+  pr_body "Refs #10" deanjstone
   chmod +x "$STUB/merge" "$STUB/lease"
   export CI_WATCH_MERGE_COMMAND="$STUB/merge" CI_WATCH_LEASE_COMMAND="$STUB/lease"
   cat > "$STUB/systemctl" <<'EOF'
@@ -74,6 +76,9 @@ EOF
 
 teardown() { rm -rf "$STUB"; teardown_fake_home; }
 
+pr_body() {
+  jq -nc --arg body "$1" --arg login "$2" '{body: $body, author: {login: $login}}' > "$STUB/prbody.json"
+}
 slot() {
   printf '{"slots":[{"issue":"deanjstone/argus#10","thread_id":"thr-10","state":"awaiting_ci","host":"%s","ci_ref":"%s"}]}' "$1" "$PR" > "$STUB/slots.json"
 }
@@ -443,6 +448,35 @@ print('ok')
 "
   [ "$status" -eq 0 ]
   [[ "$output" == *ok* ]]
+}
+
+green_checks() {
+  echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
+}
+
+@test "a handed-over PR that does not ref the slot's issue is not merged and goes to the tick" {
+  handover_slot; green_checks
+  pr_body "Refs #11" deanjstone
+  run python3 "$SCRIPT" direction
+  [ "$status" -eq 0 ]
+  [ "$(merges)" = 0 ]
+  [ "$(started)" = 1 ]
+  [[ "$output" == *"not merged: the PR body has no Refs line for deanjstone/argus#10"* ]]
+}
+
+@test "a handed-over PR by an untrusted author is not merged" {
+  handover_slot; green_checks
+  pr_body "Refs #10" mallory
+  run python3 "$SCRIPT" direction
+  [ "$(merges)" = 0 ]
+  [[ "$output" == *"the PR author is not trusted"* ]]
+}
+
+@test "a handed-over PR with the qualified Refs line is merged" {
+  handover_slot; green_checks
+  pr_body "Refs deanjstone/argus#10" deanjstone
+  run python3 "$SCRIPT" direction
+  [ "$(merges)" = 1 ]
 }
 
 @test "a pending handed-over slot: no merge, no wake" {

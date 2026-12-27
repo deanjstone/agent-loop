@@ -43,6 +43,7 @@ Exit 0 on every outcome but a usage error (64): a watch that fails waits for the
 
 import importlib.util
 import json
+import re
 import os
 import shlex
 import subprocess
@@ -137,6 +138,22 @@ def pr_state(prep, gh, url):
     return json.loads(prep.run(gh, ["pr", "view", url, "--json", "state"]))["state"]
 
 
+def hand_over_refusal(prep, gh, slot):
+    """None when the PR may be merged for this slot, else why not. A worker names the PR it hands over, so the PR
+    must be a trusted author's and its body must ref the slot's issue: `Refs owner/repo#N`, or `Refs #N` when the
+    PR is in the issue's own repo. Raises prep.StepError when the PR cannot be read."""
+    pr = json.loads(prep.run(gh, ["pr", "view", slot["pr"], "--json", "body,author"]))
+    login = str((pr.get("author") or {}).get("login") or "").lower()
+    if login not in prep.trusted_logins():
+        return "the PR author is not trusted"
+    repo, number = slot["issue"].rsplit("#", 1)
+    pr_repo = "/".join(slot["pr"].split("/")[3:5])
+    prefix = "(?:{})".format(re.escape(repo)) + ("?" if pr_repo.lower() == repo.lower() else "")
+    if not re.search(r"\bRefs\s+{}#{}(?!\d)".format(prefix, int(number)), pr.get("body") or "", re.IGNORECASE):
+        return "the PR body has no Refs line for {}".format(slot["issue"])
+    return None
+
+
 def read_merge_tries(path):
     try:
         tries = json.loads(path.read_text())
@@ -191,6 +208,15 @@ def merge_handed_over(prep, handover, gh, merge_command, guard_command, host, le
             continue
         if state != "OPEN":
             lines.append("{} is {}: not merged".format(slot["issue"], state))
+            continue
+        try:
+            refusal = hand_over_refusal(prep, gh, slot)
+        except (prep.StepError, OSError, ValueError, KeyError) as exc:
+            errors.append("merge {}: {}".format(slot["issue"], exc))
+            continue
+        if refusal is not None:
+            to_wake.append(key)
+            lines.append("{}: not merged: {}".format(slot["issue"], refusal))
             continue
         if is_opencode_slot(slot):
             refusal = opencode_guard_refusal(slot, guard_command, errors)

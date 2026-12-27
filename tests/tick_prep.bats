@@ -860,7 +860,8 @@ health_line() { grep -E "^$1 " "$STUB/health.log"; }
 # per-host trunk-health.seen file cannot tell: each host starts with none.
 
 # pause_issues JSON: the open needs:owner issues of example_conf that `gh issue list` answers.
-pause_issues() { printf '%s\n' "$1" > "$STUB/pause-issues.json"; }
+# An issue with no author in the fixture is the owner's.
+pause_issues() { jq -c 'map({author: {login: "deanjstone"}} + .)' <<<"$1" > "$STUB/pause-issues.json"; }
 
 fail_budget() {
   active deanjstone/budget
@@ -879,6 +880,14 @@ fail_budget() {
   [ "$(field 'd["needs_model"]')" = False ]
   grep -q -- '-R acme-org/example_conf' "$STUB/issue-list.log"
   grep -q -- '--label needs:owner' "$STUB/issue-list.log"
+}
+
+@test "pause issue: an issue opened by an untrusted author does not count as the pause" {
+  fail_budget
+  pause_issues '[{"number":1715,"author":{"login":"mallory"},"url":"https://github.com/acme-org/example_conf/issues/1715","title":"needs:owner: trunk-health paused budget","body":"Repo acme-org/budget failed the broken deploy check."}]'
+  run_trunk
+  [ "$status" -eq 0 ]
+  [ "$(field 'd["trunk_health"][0].get("pause_issue")')" = None ]
 }
 
 @test "pause issue: the lowest-numbered of several duplicates is the one named" {

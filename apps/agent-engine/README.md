@@ -85,7 +85,7 @@ header is a browser request:
   another user's token `403`, and missing config `503`.
 
 A request with no `Origin` (agent-cli, scripts, `curl`) needs no token and behaves as before.
-The `/task/live-notes/*` routes sit behind the same gate.
+`/chat`, `/task/*`, `/vector/*` and `/context/*` sit behind the same gate.
 
 | Variable | Example |
 |---|---|
@@ -137,7 +137,7 @@ The `plans` schema must also be in the project's exposed schemas (`db_schema`), 
 rejects every call. See `docs/supabase-config.md` in example_app_6.
 
 Callers send the same token as a bearer token. Browser access with a Supabase session token
-applies to `/task/run-plan` and the live-notes routes only; see [Browser access](#browser-access).
+applies to the chat, task, vector, context and live-notes routes; see [Browser access](#browser-access).
 
 ## Live notes
 

@@ -52,6 +52,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/../hooks/gh-loop-env.sh"
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 GH_BIN="${GH_BIN:-gh}"
+# The trusted logins as a jq array literal, lower-cased, for the Verified: comment filter. An unreadable list stops the
+# check: with no trusted logins, no comment could clear a hold.
+TRUSTED_LOGINS_JSON=$(jq -c '[.trusted_authors[] | ascii_downcase]' "$root/hooks/trusted-issue-authors.json" 2>/dev/null) || {
+  echo "promo-flag-check: cannot read hooks/trusted-issue-authors.json" >&2
+  exit 2
+}
 REPOS_FILE="${PROMO_FLAG_CHECK_REPOS:-$HOME/repos/example_hub/apps/example_hub/promotion-repos.txt}"
 STATE_DIR="${PROMO_FLAG_STATE_DIR:-$HOME/.argus/loop-wake}"
 NOW="${PROMO_FLAG_NOW:-$(date +%s)}"
@@ -407,9 +413,10 @@ ticket_state_json() {
   issue_json=$("$GH_BIN" api "repos/${repo_part}/issues/${number}" \
     --jq '{closed_completed: (.state == "closed" and .state_reason == "completed"), verified_at: null}' 2>/dev/null) \
     || issue_json='{"closed_completed": false, "verified_at": null}'
-  # The newest comment that starts with `Verified:`; a `Verified: pending` line is not one.
+  # The newest comment that starts with `Verified:`, by a trusted author (hooks/trusted-issue-authors.json): a
+  # `Verified: pending` line is not one, and an untrusted commenter's line is not read (audit, agent-loop).
   verified_at=$("$GH_BIN" api "repos/${repo_part}/issues/${number}/comments?per_page=100" \
-    --jq '[.[] | select((.body // "") | startswith("Verified:")) | select((.body | startswith("Verified: pending")) | not) | .created_at] | max // empty' 2>/dev/null) || verified_at=""
+    --jq "[.[] | select((.user.login // \"\" | ascii_downcase) as \$login | ${TRUSTED_LOGINS_JSON} | index(\$login)) | select((.body // \"\") | startswith(\"Verified:\")) | select((.body | startswith(\"Verified: pending\")) | not) | .created_at] | max // empty" 2>/dev/null) || verified_at=""
   jq --arg at "$verified_at" '.verified_at = (if $at == "" then null else $at end)' <<<"$issue_json"
 }
 # The tickets a commit's merged pull requests name (title and body), when its message names none.

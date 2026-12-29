@@ -1342,7 +1342,7 @@ def read_homelab():
 homelab = read_homelab()
 
 # ---- the start order (example_conf#1681) ----
-# The 24 Nov 2026 ticks started atto#18 (21:03 AEDT) and then homelab#507 and ex_mem_svc#23 (22:23 AEDT) with a
+# The 24 Nov 2026 ticks started atto#18 (21:03 AEDT) and then exhosta#507 and ex_mem_svc#23 (22:23 AEDT) with a
 # ready slot and a CI-green slot waiting, because the order rested on the model remembering Order 1 and step 13a.
 # The work is listed here in the order it is done: resumes first, then new launches.
 SAME_THREAD_NOTES = ("checks green", "checks red", "approval cleared", "worker died: thread")

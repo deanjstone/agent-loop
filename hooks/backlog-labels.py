@@ -278,7 +278,7 @@ BUG_LABEL = "type:bug"
 SECURITY_LABEL = "type:security"
 MAP_LABEL = "wayfinder:map"
 RESEARCH_LABEL = "wayfinder:research"
-# An issue that cuts the orchestrator's, the homelab's or DX cost ranks ahead of every
+# An issue that cuts the orchestrator's, the exhosta's or DX cost ranks ahead of every
 # order group, oldest first (directives v33, example_conf#1270, config#2070). It keeps its own group.
 EFFICIENCY_LABELS = ("efficiency:exhosta", "efficiency:orchestrator", "efficiency:dx")
 CODE_READS = tuple(dict.fromkeys(
@@ -1302,8 +1302,8 @@ BUG_ISSUE_TYPE = "Bug"
 FIX_TITLE_RE = re.compile(r"^fix(\([^)]*\))?!?:", re.IGNORECASE)
 SECURITY_TITLE_RE = re.compile(r"^security(\([^)]*\))?!?:", re.IGNORECASE)
 RESEARCH_TITLE_RE = re.compile(r"^research:", re.IGNORECASE)
-HOMELAB_REPO = OWNER + "/homelab"
-GROUPS = ("bug", "security", "homelab", "map_child", "rest")
+HOMELAB_REPO = OWNER + "/exhosta"
+GROUPS = ("bug", "security", "exhosta", "map_child", "rest")
 # The ranked mode reads loop-state's directives record (example_conf#1154), the way
 # directives_effective.py does. BACKLOG_DIRECTIVES names a saved `directives_read` result
 # to read instead (the tests do); unset, the record is fetched from loop-state.
@@ -1585,7 +1585,7 @@ def row_group(row):
     if row.get("is_security") or is_security_issue(row.get("labels") or (), row.get("title") or ""):
         return "security"
     if fold_owner(row["repo"]) == HOMELAB_REPO:
-        return "homelab"
+        return "exhosta"
     if row["parent_is_map"]:
         return "map_child"
     return "rest"
@@ -1809,8 +1809,8 @@ CLOSING_FIRST_LINE = re.compile(r"^\s*(#{1,6}\s*checkpoint\s+(\d+)\s+of\s+\2\b|n
 def research_done_reason(row, trusted=None):
     """Why a research issue needs no new research child (example_conf#1699), or None.
 
-    homelab/437's findings and the owner's answer were on the issue, and the build was ordered
-    as homelab/509, but the issue stays open until the owner closes it: the lane started a
+    exhosta/437's findings and the owner's answer were on the issue, and the build was ordered
+    as exhosta/509, but the issue stays open until the owner closes it: the lane started a
     second child that found its own findings. A comment whose first line is a `## Findings`
     heading (or a first line opening `Findings from a research run`, example_conf#1900), a `Resolution`, the last checkpoint (`## Checkpoint 5 of 5`) or `Next for you:`
     (example_conf#1759: a review that closed with neither a findings heading nor a Resolution)
@@ -2155,7 +2155,7 @@ PLACE_FIRST_RUN_HOURS = float(os.environ.get("BACKLOG_PLACE_FIRST_RUN_HOURS", "2
 PLACE_MAX_LOOKBACK_DAYS = float(os.environ.get("BACKLOG_PLACE_MAX_LOOKBACK_DAYS", "7"))
 PLACE_OVERLAP_HOURS = 1.0
 PLACE_MODEL = os.environ.get("BACKLOG_PLACE_MODEL", "sonnet")
-# Stable fnm alias paths: the sweep runs from systemd on homelab, where no rc file
+# Stable fnm alias paths: the sweep runs from systemd on exhosta, where no rc file
 # puts claude or node on PATH.
 FNM_BIN = os.path.join(os.path.expanduser("~"), ".local", "share", "fnm", "aliases", "default", "bin")
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN") or os.path.join(FNM_BIN, "claude")

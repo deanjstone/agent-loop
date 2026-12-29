@@ -1212,7 +1212,7 @@ register_mcp_server() {
 
 # register_mcp_servers — the MCP servers and plugin every machine needs.
 # Moved here from homelab's phase8-claude.sh / phase9-codex.sh
-# (example_conf#338, homelab#102 decision 6). Those scripts still install the
+# (example_conf#338, exhosta#102 decision 6). Those scripts still install the
 # binaries (codex, uv); only the Claude wiring lives here.
 register_mcp_servers() {
   local memory_entry intern_entry
@@ -1380,7 +1380,7 @@ _set_history_retention() {
   ok "${label} history retention set to 36500 days in ${config}"
 }
 
-# register_taskview_mcp — TaskView's MCP server (homelab#85), a stdio server run by
+# register_taskview_mcp — TaskView's MCP server (exhosta#85), a stdio server run by
 # hooks/taskview-mcp-launch.sh, which reads its API token from Bitwarden Secrets Manager at
 # start. Not in register_mcp_servers: only machines with ~/.bws_token can use it, and it
 # needs Node 24 under the fnm alias `taskview`.
@@ -2098,7 +2098,7 @@ deploy_antigravity_hooks() {
 # The loader line is the only thing this repo writes into ~/.bashrc; the
 # content lives in envs/<env>/bashrc.d/, linked to ~/.bashrc.d. Any existing
 # line that already loops over ~/.bashrc.d/*.sh counts (WSL2's predates this
-# helper), so it is added at most once. homelab#102 decision 7a.
+# helper), so it is added at most once. exhosta#102 decision 7a.
 ensure_bashrc_loader() {
   local bashrc="${HOME}/.bashrc"
   local loader='for f in ~/.bashrc.d/*.sh; do [ -f "$f" ] && source "$f"; done'

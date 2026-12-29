@@ -387,7 +387,7 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
   done
 }
 
-# max_disk_percent (homelab#390): the disk gate's threshold, the percentage of the starting
+# max_disk_percent (exhosta#390): the disk gate's threshold, the percentage of the starting
 # host's `/` in use above which the AFK thread starts no new slot. Absent = ignored, so the
 # key can land in the directives file in its own change.
 

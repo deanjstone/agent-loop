@@ -9,7 +9,7 @@ for it, never to retry in a loop.
 
 Not blocked: `gh api rate_limit` (it costs no core quota and is how the gate reads), `gh auth|config|
 version|help|completion` and `gh --version|--help`, a command with GH_QUOTA_GATE=off, and anything on
-a GitHub Actions runner (the deploy runner path stays exempt, as homelab#506 decided).
+a GitHub Actions runner (the deploy runner path stays exempt, as exhosta#506 decided).
 
 Fail open: a quota that cannot be read, input that is not JSON, a command this cannot parse, or any
 error here allows the call. This guard exists to save quota, not to stop work, and it is registered with

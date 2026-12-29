@@ -9,7 +9,7 @@ setup_fake_home() {
   export ARGUS_GUARDRAILS_CACHE="${ARGUS_GUARDRAILS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/argus/agent-guardrails}"
   export HOME="$FAKE_HOME"
   # The one private value the hooks read (example_conf#1430): a fake, never the real tailnet name.
-  export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA="homelab.example.invalid"
+  export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA="exhosta.example.invalid"
   # board-items.sh retries a failed read after a backoff; tests must not wait it out.
   export BOARD_RETRY_DELAY=0
 }

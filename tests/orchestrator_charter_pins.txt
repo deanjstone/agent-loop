@@ -286,18 +286,18 @@ filling|grep:Memory gate ||| has ||| memory gate: ||| example_conf#872
 filling|grep:Memory gate ||| has ||| `errors` ||| example_conf#872
 filling|grep:Memory gate ||| has ||| Running workers carry on ||| example_conf#872
 charter|grep:The directives record gives ||| has ||| `max_memory_pressure` ||| example_conf#872
-filling|grep:Disk gate ||| has ||| `max_disk_percent` ||| homelab#390
-filling|grep:Disk gate ||| has ||| df ||| homelab#390
-filling|grep:Disk gate ||| has ||| `/` ||| homelab#390
-filling|grep:Disk gate ||| has ||| absent ||| homelab#390
-filling|grep:Disk gate ||| has ||| ignore ||| homelab#390
-filling|grep:Disk gate ||| has ||| your own host ||| homelab#390
-filling|grep:Disk gate ||| has ||| disk gate: ||| homelab#390
-filling|grep:Disk gate ||| has ||| `errors` ||| homelab#390
-filling|grep:Disk gate ||| has ||| Running workers carry on ||| homelab#390
-filling|grep:Disk gate ||| has ||| host_gates ||| homelab#390
-charter|grep:The directives record gives ||| has ||| `max_disk_percent` ||| homelab#390
-charter|grep:**Overrides** are ||| has ||| `max_disk_percent` ||| homelab#390
+filling|grep:Disk gate ||| has ||| `max_disk_percent` ||| exhosta#390
+filling|grep:Disk gate ||| has ||| df ||| exhosta#390
+filling|grep:Disk gate ||| has ||| `/` ||| exhosta#390
+filling|grep:Disk gate ||| has ||| absent ||| exhosta#390
+filling|grep:Disk gate ||| has ||| ignore ||| exhosta#390
+filling|grep:Disk gate ||| has ||| your own host ||| exhosta#390
+filling|grep:Disk gate ||| has ||| disk gate: ||| exhosta#390
+filling|grep:Disk gate ||| has ||| `errors` ||| exhosta#390
+filling|grep:Disk gate ||| has ||| Running workers carry on ||| exhosta#390
+filling|grep:Disk gate ||| has ||| host_gates ||| exhosta#390
+charter|grep:The directives record gives ||| has ||| `max_disk_percent` ||| exhosta#390
+charter|grep:**Overrides** are ||| has ||| `max_disk_percent` ||| exhosta#390
 sec:Notifications ||| has ||| example_conf#1570 ||| example_conf#1570
 sec:Notifications ||| has ||| example_conf#1572 ||| example_conf#1572
 sec:Notifications ||| has ||| example_conf#1734 ||| example_conf#1734

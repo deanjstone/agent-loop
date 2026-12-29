@@ -3,7 +3,7 @@ load charter_helper.bash
 
 # example_conf#1538 (map example_conf#1426, decisions 1 and 3): handover and standby move the
 # leases between the two per-host TICK threads. The owner chat holds nothing and moves with the
-# owner. These tests pin the charter's homelab standby and Owner-directed handover sections and
+# owner. These tests pin the charter's exhosta standby and Owner-directed handover sections and
 # the /aquila-handover skill to that keying.
 
 setup() {
@@ -23,16 +23,16 @@ skill_section() {
   awk -v h="## $1" '$0 == h { grab = 1; next } /^## / { grab = 0 } grab' "$SKILL"
 }
 
-@test "standby section names the host's tick thread as primary and standby, not 'the WSL2 thread'" {
-  standby="$(charter_section 'homelab standby and handback')"
-  grep -qF 'WSL2 tick thread' <<<"$standby"
-  grep -qF 'homelab tick thread' <<<"$standby"
-  ! grep -qF 'The WSL2 thread is the **primary**' <<<"$standby"
-  ! grep -qF 'The homelab thread is the **standby**' <<<"$standby"
+@test "standby section names the host's tick thread as primary and standby, not 'the HSTB thread'" {
+  standby="$(charter_section 'exhosta standby and handback')"
+  grep -qF 'HSTB tick thread' <<<"$standby"
+  grep -qF 'exhosta tick thread' <<<"$standby"
+  ! grep -qF 'The HSTB thread is the **primary**' <<<"$standby"
+  ! grep -qF 'The exhosta thread is the **standby**' <<<"$standby"
 }
 
 @test "standby: primary_thread_id is a tick thread's id, direction.thread holds the host's tick thread id, the owner chat is never a candidate" {
-  standby="$(charter_section 'homelab standby and handback')"
+  standby="$(charter_section 'exhosta standby and handback')"
   grep -qF '`primary_thread_id`' <<<"$standby"
   grep -qF 'loop-wake/direction.thread' <<<"$standby"
   grep -qF "host's tick thread id" <<<"$standby"

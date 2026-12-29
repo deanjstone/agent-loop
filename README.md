@@ -49,6 +49,8 @@ Private values (real domains, addresses, account names, vault paths) come from o
 copy `settings.example.env` to `~/.config/agent-loop/settings.env` (or point `AGENT_LOOP_SETTINGS` at your copy) and
 fill in each value. `bash scripts/private-value.sh <KEY>` reads it after the environment and before the per-key files
 and Secrets Manager. A missing key exits 1 and names the key and the settings file path.
+`--sync` and `--check` read the keys declared as `# BWS secret <KEY>:` lines in `.env.example`; if it declares none,
+both exit 1 with a message instead of succeeding with 0 keys.
 
 ## Deploy
 

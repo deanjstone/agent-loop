@@ -29,11 +29,26 @@ make_repo() {
   return 0
 }
 
+# Runs the helper so its own cwd is the session directory, detached from this
+# test runner's process tree: a runner under an agent session (comm `claude`)
+# would otherwise be found as the session ancestor, whose cwd is not the test's.
+helper_in() { # dir [env assignment]
+  local dir="$1" assign="${2:-}"
+  local out="$HOME/helper-out.json" err="$HOME/helper-err.txt"
+  local status_file="$HOME/helper-status" done_file="$HOME/helper-done"
+  rm -f "$out" "$err" "$status_file" "$done_file"
+  setsid -f bash -c "cd '$dir' && ${assign:+env $assign} node '$HELPER' > '$out' 2> '$err'; printf '%s\n' \$? > '$status_file'; touch '$done_file'"
+  local _
+  for _ in $(seq 100); do [[ -e "$done_file" ]] && break; sleep 0.1; done
+  output="$(cat "$out")"
+  status="$(cat "$status_file")"
+}
+
 @test "sends the token and the raw origin from a repo's working directory" {
   make_repo app git@github.com:deanjstone/argus.git
   mkdir -p "$WORK/app/src/deep"
 
-  run bash -c "cd '$WORK/app/src/deep' && node '$HELPER'"
+  helper_in "$WORK/app/src/deep"
 
   [ "$status" -eq 0 ]
   [ "$(jq -r '.Authorization' <<<"$output")" = "Bearer $TOKEN" ]
@@ -45,7 +60,7 @@ make_repo() {
   make_repo app https://github.com/deanjstone/argus.git
   printf 'argus-main\n' > "$WORK/app/.sample_board-id"
 
-  run bash -c "cd '$WORK/app' && node '$HELPER'"
+  helper_in "$WORK/app"
 
   [ "$status" -eq 0 ]
   [ "$(jq -r '."X-Board-Repo"' <<<"$output")" = "argus-main" ]
@@ -55,11 +70,11 @@ make_repo() {
 @test "outside a repo, or without an origin, it sends the token alone" {
   make_repo bare
 
-  run bash -c "cd '$WORK' && node '$HELPER'"
+  helper_in "$WORK"
   [ "$status" -eq 0 ]
   [ "$(jq -r 'keys | join(",")' <<<"$output")" = "Authorization" ]
 
-  run bash -c "cd '$WORK/bare' && node '$HELPER'"
+  helper_in "$WORK/bare"
   [ "$status" -eq 0 ]
   [ "$(jq -r 'keys | join(",")' <<<"$output")" = "Authorization" ]
 }
@@ -100,7 +115,7 @@ make_repo() {
 @test "with an unreadable CLAUDE_PID, falls back to its own cwd" {
   make_repo app git@github.com:deanjstone/argus.git
 
-  run bash -c "cd '$WORK/app' && CLAUDE_PID=999999999 node '$HELPER'"
+  helper_in "$WORK/app" CLAUDE_PID=999999999
 
   [ "$status" -eq 0 ]
   [ "$(jq -r '."X-Board-Origin"' <<<"$output")" = "git@github.com:deanjstone/argus.git" ]

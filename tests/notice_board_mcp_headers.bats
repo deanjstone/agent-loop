@@ -40,6 +40,7 @@ helper_in() { # dir [env assignment]
   setsid -f bash -c "cd '$dir' && ${assign:+env $assign} node '$HELPER' > '$out' 2> '$err'; printf '%s\n' \$? > '$status_file'; touch '$done_file'"
   local _
   for _ in $(seq 100); do [[ -e "$done_file" ]] && break; sleep 0.1; done
+  [[ -e "$done_file" ]] || { echo "helper did not finish: $(cat "$err" 2>/dev/null)" >&2; return 1; }
   output="$(cat "$out")"
   status="$(cat "$status_file")"
 }

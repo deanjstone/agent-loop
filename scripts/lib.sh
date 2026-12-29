@@ -373,7 +373,7 @@ generate_zsh_completions() {
 # core symlinks verified" while the config it named was entirely inert.
 #
 # That is how ~/.gitconfig kept pointing at the pre-restructure wsl2/ path for
-# weeks after the envs move it to envs/wsl2/: git had no identity at all on WSL2,
+# weeks after the envs restructure moved it to envs/wsl2/: git had no identity at all on WSL2,
 # every commit failed with "Author identity unknown", and `--dry-run` still
 # reported a clean bill of health (example_conf#245). ~/.tmux.conf was broken
 # by the same move and found only when this check was written.

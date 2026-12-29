@@ -11,7 +11,7 @@ load test_helper.bash
 
 # link_env LABEL STATUS EXPIRES-AT: what `t3 environment list --json` prints for one linked environment.
 link_env() {
-  printf '[{"environmentId":"e1","label":"%s","urls":["https://homelab.example:3773"],"access":"full-access","linkedAt":"2026-10-31T08:44:50.289Z","expiresAt":"%s","lastReachedAt":"2026-11-09T03:59:00.000Z","lastError":%s,"status":"%s"}]\n' \
+  printf '[{"environmentId":"e1","label":"%s","urls":["https://exhosta.example:3773"],"access":"full-access","linkedAt":"2026-10-31T08:44:50.289Z","expiresAt":"%s","lastReachedAt":"2026-11-09T03:59:00.000Z","lastError":%s,"status":"%s"}]\n' \
     "$1" "$3" "$([ "$2" = reachable ] && echo null || echo '"connect ETIMEDOUT"')" "$2" > "$STUB/t3env.json"
 }
 

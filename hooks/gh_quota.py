@@ -3,7 +3,7 @@
 
 One 5,000-an-hour REST core quota is spent by the tick, slot workers, subagents and the owner chat
 (they share one `deanjstone` token). Only the homelab jit-dispatcher held back at a reserve
-(homelab#505, homelab#506); everything else kept calling at 0 and failed every call until the hourly
+(exhosta#505, exhosta#506); everything else kept calling at 0 and failed every call until the hourly
 reset (29 Nov 2026 07:40 AEDT, 0 of 5,000). This module is the one reserve check they all read:
 
   check    exit 0 when GitHub calls may go ahead; exit 75 (EX_TEMPFAIL) with the hold line on stderr when
@@ -24,7 +24,7 @@ call is made while held); a free quota is trusted for GH_QUOTA_TTL seconds. Stat
 token's identity (a hash of GH_TOKEN, else `login`), because the loop's App installation tokens have
 their own quota (example_conf#1704).
 
-The gate does nothing on a GitHub Actions runner (the deploy runner path stays exempt, as homelab#506
+The gate does nothing on a GitHub Actions runner (the deploy runner path stays exempt, as exhosta#506
 decided) or with GH_QUOTA_GATE=off.
 
 Env: GH_QUOTA_RESERVE, GH_QUOTA_TTL (default 20), GH_QUOTA_STATE (default ~/.argus/gh-quota.json),

@@ -588,7 +588,7 @@ PY
   cp "$HOME/search.json" "$HOME/search-repo/deanjstone_argus.json"
   echo '{"data":{"search":{"issueCount":0,"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}' >"$HOME/search.json"
   open_issue "deanjstone/homelab#2" "wave:w2,mode:hitl"
-  cp "$HOME/search.json" "$HOME/search-repo/deanjstone_exhosta.json"
+  cp "$HOME/search.json" "$HOME/search-repo/deanjstone_homelab.json"
   echo '{"data":{"search":{"issueCount":1006,"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}' >"$HOME/search.json"
   run --separate-stderr python3 "$SCRIPT" rows
   [ "$status" -eq 0 ]

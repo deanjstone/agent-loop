@@ -5,7 +5,7 @@ read_when: A lane=child row is takeable, or the owner is away (no owner_turn in 
 
 # Research lane and Away
 
-Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
+Moved out of the tick charter (`envs/wsl2/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
 
 ## Research lane
 

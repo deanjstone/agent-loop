@@ -204,7 +204,7 @@
 #   TICK_READ_HOOKS            holds directives_effective.py and backlog-labels.py (<repo>/hooks)
 #   TICK_READ_SYNC             the deploy-copy sync (<repo>/scripts/sync-deploy-copy.sh)
 #   TICK_READ_LOCK             the deploy flock file (/tmp/example_conf-deploy.lock)
-#   TICK_READ_BUDGET_BIN       budget-signals (on PATH, else ~/.local/bin, else envs/hstb/bin)
+#   TICK_READ_BUDGET_BIN       budget-signals (on PATH, else ~/.local/bin, else envs/wsl2/bin)
 #   TICK_READ_DIRECTIVES_FILE  a saved directives_read result, passed to directives_effective.py --file
 #   TICK_READ_PROC_DIR         /proc
 #   TICK_READ_TICK_PREP        the work-order writer (<repo>/hooks/tick-prep.py)
@@ -638,7 +638,7 @@ def find_budget_bin():
     found = env("TICK_READ_BUDGET_BIN") or shutil.which("budget-signals")
     if not found:
         for candidate in (os.path.join(HOME, ".local", "bin", "budget-signals"),
-                          os.path.join(ROOT, "envs", "hstb", "bin", "budget-signals")):
+                          os.path.join(ROOT, "envs", "wsl2", "bin", "budget-signals")):
             if os.access(candidate, os.X_OK):
                 return candidate
     return found

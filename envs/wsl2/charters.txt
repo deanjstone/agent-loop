@@ -1,5 +1,5 @@
 # Orchestrator charters: <role>:<workspace>[:<charter>]. install-hstb.sh links
-# envs/hstb/charters/<charter>.md (default: <role>) to <workspace>/CLAUDE.md (deploy_charters in
+# envs/wsl2/charters/<charter>.md (default: <role>) to <workspace>/CLAUDE.md (deploy_charters in
 # scripts/lib.sh). A charter not written yet is skipped.
 # The role is what other readers key on; loop-state-mcp-headers.mjs gives a session the role of the
 # most specific workspace that contains it (example_conf#1622, owner decisions 13-14).

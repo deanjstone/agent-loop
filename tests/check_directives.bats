@@ -1,7 +1,7 @@
 load test_helper.bash
 
 # tests/check_directives.py (example_conf#665, retargeted by example_conf#1154): the AFK
-# directives are loop-state's record. The default check keeps envs/hstb/afk/directives.md a
+# directives are loop-state's record. The default check keeps envs/wsl2/afk/directives.md a
 # pointer with a Keys table and no values; `--record PATH` validates a JSON export of the
 # record, where a typo'd key or a non-integer version would be read as "no directive" or
 # break the quiet-tick gate, and nothing else reports it. Each failure case builds a
@@ -10,7 +10,7 @@ load test_helper.bash
 setup() {
   REPO_ROOT="$(repo_root)"
   FIX="$(mktemp -d)"
-  mkdir -p "$FIX/tests" "$FIX/hooks" "$FIX/envs/hstb/afk" "$FIX/vendor/loop-state"
+  mkdir -p "$FIX/tests" "$FIX/hooks" "$FIX/envs/wsl2/afk" "$FIX/vendor/loop-state"
   cp "$REPO_ROOT/tests/check_directives.py" "$FIX/tests/"
   cp "$REPO_ROOT/hooks/directives_effective.py" "$FIX/hooks/"
   if [ -f "$REPO_ROOT/vendor/loop-state/directive-keys.json" ]; then
@@ -28,7 +28,7 @@ directives() {  # directives <record as YAML, with a version: line>: an export o
 
 # pointer <extra text>: a pointer file, the Keys rows from $rows after it.
 pointer() {
-  printf '# AFK loop directives\n\nThe values are in loop-state: `directives_read`, `directives_set`.\n\n## Keys\n\n| Key | Meaning |\n|---|---|\n%s%s' "${rows:-}" "${1:-}" > "$FIX/envs/hstb/afk/directives.md"
+  printf '# AFK loop directives\n\nThe values are in loop-state: `directives_read`, `directives_set`.\n\n## Keys\n\n| Key | Meaning |\n|---|---|\n%s%s' "${rows:-}" "${1:-}" > "$FIX/envs/wsl2/afk/directives.md"
 }
 
 VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next: []\nordering: []'
@@ -43,18 +43,18 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
 @test "directives: a missing pointer file fails" {
   run python3 "$FIX/tests/check_directives.py"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"envs/hstb/afk/directives.md: missing"* ]]
+  [[ "$output" == *"envs/wsl2/afk/directives.md: missing"* ]]
 }
 
 @test "directives: a pointer file that carries front matter fails, because the values must live in loop-state only (#1154)" {
-  printf -- '---\nversion: 4\nmax_slots: 2\n---\n\n# AFK loop directives\n\n`directives_read`, `directives_set`\n\n## Keys\n' > "$FIX/envs/hstb/afk/directives.md"
+  printf -- '---\nversion: 4\nmax_slots: 2\n---\n\n# AFK loop directives\n\n`directives_read`, `directives_set`\n\n## Keys\n' > "$FIX/envs/wsl2/afk/directives.md"
   run python3 "$FIX/tests/check_directives.py"
   [ "$status" -eq 1 ]
   [[ "$output" == *"carries front matter"* ]]
 }
 
 @test "directives: a pointer that names neither tool, or has no Keys table, fails" {
-  printf '# AFK loop directives\n\nsome text\n' > "$FIX/envs/hstb/afk/directives.md"
+  printf '# AFK loop directives\n\nsome text\n' > "$FIX/envs/wsl2/afk/directives.md"
   run python3 "$FIX/tests/check_directives.py"
   [ "$status" -eq 1 ]
   [[ "$output" == *"never names directives_read"* ]]
@@ -477,7 +477,7 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
 }
 
 @test "directives: the real file holds no value a reader could take for the directives (#1154)" {
-  if grep -qE '^(max_slots|cadence_minutes|repo_holds|take_next|version):' "$REPO_ROOT/envs/hstb/afk/directives.md"; then return 1; fi
+  if grep -qE '^(max_slots|cadence_minutes|repo_holds|take_next|version):' "$REPO_ROOT/envs/wsl2/afk/directives.md"; then return 1; fi
 }
 
 # trunk_repos (example_conf#1018, dropped by example_conf#1423): no longer a key. A record that

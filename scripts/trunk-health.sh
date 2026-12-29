@@ -19,7 +19,7 @@
 #           session and ages out with the window). The report
 #           still counts the push and lists the waiver, with its reason, under
 #           `waived:`. Repeatable. A bad SHA is exit 2.
-#   The waivers file envs/hstb/afk/trunk-waivers.txt holds the same rulings as
+#   The waivers file envs/wsl2/afk/trunk-waivers.txt holds the same rulings as
 #   `owner/repo sha reason` lines, so ticks pick them up with no flag. A malformed line for
 #   <owner/repo> is exit 2 (that repo only); a line for another repo is ignored, and a line
 #   with no readable owner/repo is skipped with a warning on stderr (example_conf#1752). It is read from
@@ -81,7 +81,7 @@
 #
 # Env: GH_BIN (default gh); HEALTH_NOW pins the clock (ISO, for tests);
 #      HEALTH_RERUN_REDS (report, the default, or count) whether re-run reds count toward the reds of one day;
-#      HEALTH_WAIVERS_FILE (default: envs/hstb/afk/trunk-waivers.txt on origin/main) the waivers file.
+#      HEALTH_WAIVERS_FILE (default: envs/wsl2/afk/trunk-waivers.txt on origin/main) the waivers file.
 #      The file is read by hooks/waivers-lib.sh, which scripts/promo-flag-check.sh and
 #      hooks/verify-claim.sh share, so a waived SHA clears the red push runs in all three
 #      (config/1990); those two name the override TRUNK_WAIVERS_FILE.

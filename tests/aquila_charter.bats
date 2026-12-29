@@ -1,19 +1,19 @@
 #!/usr/bin/env bats
 #
 # The owner-chat charter (example_conf#1535, decided in example_conf#1426): the owner's own
-# conversation, split from the tick. envs/hstb/charters/aquila.md keeps owner turns, the
+# conversation, split from the tick. envs/wsl2/charters/aquila.md keeps owner turns, the
 # status block, the decision queue, relays and approved live steps, and makes no loop-state
 # write but `owner_turn` (the server refuses the rest from a registered owner thread, argus#54).
-# The tick charter is envs/hstb/charters/orchestrator.md (tests/orchestrator_charter.bats).
+# The tick charter is envs/wsl2/charters/orchestrator.md (tests/orchestrator_charter.bats).
 #
-# Deployed as ~/aquila/CLAUDE.md (envs/hstb/charters.txt).
+# Deployed as ~/aquila/CLAUDE.md (envs/wsl2/charters.txt).
 
 load test_helper.bash
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  OWNER="$REPO_ROOT/envs/hstb/charters/aquila.md"
-  TICK="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  OWNER="$REPO_ROOT/envs/wsl2/charters/aquila.md"
+  TICK="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
 }
 
 section() {
@@ -27,11 +27,11 @@ section() {
   grep -qx '<!-- /identity -->' "$OWNER"
   grep -qF 'example_conf/1535' "$OWNER"
   grep -qF 'tick thread' "$OWNER"
-  grep -qF 'envs/hstb/charters/orchestrator.md' "$OWNER"
+  grep -qF 'envs/wsl2/charters/orchestrator.md' "$OWNER"
 }
 
 @test "it is deployed as ~/aquila/CLAUDE.md, the Aquila project, with no tick prompt in it (example_conf#1622)" {
-  grep -qx 'owner:~/aquila:aquila' "$REPO_ROOT/envs/hstb/charters.txt"
+  grep -qx 'owner:~/aquila:aquila' "$REPO_ROOT/envs/wsl2/charters.txt"
   grep -qF 'deployed as `~/aquila/CLAUDE.md`' "$OWNER"
   [ "$(grep -cF '[aquila-tick v1]' "$OWNER")" -eq 0 ]
 }
@@ -170,7 +170,7 @@ section() {
   grep -qF 'Do not call `owner_turn`' <<<"$rep"
   grep -qF 'present' <<<"$rep"
   grep -qF 'one `brrr-notify`' <<<"$rep"
-  grep -qF 'envs/hstb/bin/brrr-notify' <<<"$rep"
+  grep -qF 'envs/wsl2/bin/brrr-notify' <<<"$rep"
   grep -qF -- '--open-thread' <<<"$rep"
   grep -qF 'do not push again for a card the tick already pushed' <<<"$rep"
   grep -qF 'config#2584' <<<"$rep"

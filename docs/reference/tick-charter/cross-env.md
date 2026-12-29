@@ -5,7 +5,7 @@ read_when: A exhosta worker must be read or steered, the work order's t3_link ca
 
 # Cross-env control
 
-Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
+Moved out of the tick charter (`envs/wsl2/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
 
 HSTB T3 is linked to exhosta T3 (example_conf#988): exhosta's `environmentId` is the one `t3_environment_links` lists, access `full-access`. The link runs one way. Only the HSTB thread has the link tools; threads started before linked environments were enabled do not see them. Pass `environmentId` to `t3_thread_list`, `t3_thread_read`, `t3_thread_send`, `t3_thread_interrupt`, `t3_thread_organize`, `t3_thread_launch`, `t3_project_list`, `t3_queue`, `t3_pending_request` and `orchestrator_capabilities`; `delegate_task` takes `target.environmentId`. `t3_thread_list` against exhosta needs `allProjects: true` or a `projectId`.
 

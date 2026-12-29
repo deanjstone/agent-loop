@@ -7,8 +7,8 @@ load worker_brief_helper.bash
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  SKILL="$REPO_ROOT/envs/hstb/skills/report-to-aquila/SKILL.md"
-  CHARTER="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  SKILL="$REPO_ROOT/envs/wsl2/skills/report-to-aquila/SKILL.md"
+  CHARTER="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
 }
 
 # section <heading>: the body under a "## " heading of the skill, up to the next "## ".
@@ -31,8 +31,8 @@ line_of() {
   [ "$status" -ne 0 ]
 }
 
-@test "the skill is in envs/hstb/skills, so the installers mirror it to non-Claude harnesses (#2069)" {
-  [ -f "$REPO_ROOT/envs/hstb/skills/report-to-aquila/SKILL.md" ]
+@test "the skill is in envs/wsl2/skills, so the installers mirror it to non-Claude harnesses (#2069)" {
+  [ -f "$REPO_ROOT/envs/wsl2/skills/report-to-aquila/SKILL.md" ]
 }
 
 @test "steps run in order: verify, brief, record, hygiene, report, stop" {

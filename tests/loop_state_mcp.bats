@@ -1,7 +1,7 @@
 # The loop-state MCP (argus apps/loop-state-mcp, example_conf#669) is an HTTP MCP server on
 # the exhosta's tailnet. The caller's role comes from its bearer token. One user-scope
 # registration serves every session: its headersHelper sends the token of the role whose
-# workspace the session runs in (the charter map, envs/hstb/charters.txt), and the `worker`
+# workspace the session runs in (the charter map, envs/wsl2/charters.txt), and the `worker`
 # token anywhere else. A local-scope entry per workspace would need that workspace's trust
 # dialog accepted before Claude Code runs its headersHelper, so it is not used.
 #

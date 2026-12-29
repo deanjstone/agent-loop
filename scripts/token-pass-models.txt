@@ -7,7 +7,7 @@
 # https://vercel.com/docs/ai-gateway/token-pass (read 20 Dec 2026). The subscription
 # caps usage per 5-hour window and per month. Vercel changes the set at billing-period boundaries: run
 # scripts/token-pass-catalog-check.py (it reports any catalog model the config does not
-# disable), update this list, the probe list and envs/hstb/opencode-token-pass/opencode.jsonc
+# disable), update this list, the probe list and envs/wsl2/opencode-token-pass/opencode.jsonc
 # together, and cite the docs page in the change.
 #
 # The launch default is zai/glm-5.3 (owner, 20 Dec 2026 11:29 AEDT: any Token Pass model may

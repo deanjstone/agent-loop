@@ -5,7 +5,7 @@ read_when: A handover give or take is asked for, a give.json exists, an [owner-r
 
 # Owner-directed handover
 
-Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
+Moved out of the tick charter (`envs/wsl2/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
 
 The owner moves the leases between hosts by word (example_conf/1094). The owner triggers it with the `/aquila-handover` skill (example_conf/1095). The reference is the 3 Nov 2026 evening sequence: HSTB gave at 17:01 AEDT, exhosta took at 17:06.
 

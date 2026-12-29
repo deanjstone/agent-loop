@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
 # The tick charter's size budget (example_conf#1684). Every webhook tick run is a fresh
-# session that loads envs/hstb/charters/orchestrator.md whole (about 52.5k tokens at 147 KB),
+# session that loads envs/wsl2/charters/orchestrator.md whole (about 52.5k tokens at 147 KB),
 # so each rarely-needed section lives in docs/reference/tick-charter/ and the charter keeps a
 # pointer that says when to read it.
 
@@ -12,7 +12,7 @@ CHARTER_BYTE_BUDGET=92000
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  CHARTER="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  CHARTER="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
   DOCS="$REPO_ROOT/docs/reference/tick-charter"
 }
 

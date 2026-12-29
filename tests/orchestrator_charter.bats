@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 #
-# The merged orchestrator charter (example_conf#796): envs/hstb/charters/orchestrator.md folds the AFK
+# The merged orchestrator charter (example_conf#796): envs/wsl2/charters/orchestrator.md folds the AFK
 # charter into Aquila's. The pins on it are rows of tests/orchestrator_charter_pins.txt, read by the one
 # test below, which names every missing pin with its issue. A new pin is a row; a dropped pin is a
 # deleted row, reviewed as one. The row format and the scope and op vocabulary are in that file's header.
@@ -14,9 +14,9 @@ load charter_helper.bash
 setup() {
   declare -gA SCOPE_FILE=()
   REPO_ROOT="$(repo_root)"
-  CHARTER_MAIN="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  CHARTER_MAIN="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
   CHARTER="$(charter_with_docs)"
-  OWNER_CHARTER="$REPO_ROOT/envs/hstb/charters/aquila.md"
+  OWNER_CHARTER="$REPO_ROOT/envs/wsl2/charters/aquila.md"
   PINS="$REPO_ROOT/tests/orchestrator_charter_pins.txt"
   BRIEF_FILE="$BATS_TEST_TMPDIR/worker-brief.md"
   worker_brief > "$BRIEF_FILE" < /dev/null

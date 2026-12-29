@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The owner's waivers on a repo's main (example_conf#1099, config/1990): the reading rules of
-# envs/hstb/afk/trunk-waivers.txt, sourced by scripts/trunk-health.sh, scripts/promo-flag-check.sh
+# envs/wsl2/afk/trunk-waivers.txt, sourced by scripts/trunk-health.sh, scripts/promo-flag-check.sh
 # and hooks/verify-claim.sh, so a SHA the owner waived is judged the same way in all three. It is
 # sourced, never run.
 #
@@ -18,7 +18,7 @@
 # to config is one repo too (example_conf#1405).
 #
 # The file: an explicit TRUNK_WAIVERS_FILE wins — a set one must exist (exit 2), an empty one
-# disables the file. Unset, the default is envs/hstb/afk/trunk-waivers.txt as origin/main of the
+# disables the file. Unset, the default is envs/wsl2/afk/trunk-waivers.txt as origin/main of the
 # repo this lib sits in holds it, not the checkout's copy (example_conf#1710): the loop runs its
 # scripts from the deploy copy, which rests at origin/deploy, so an owner ruling landed on main
 # would otherwise wait for the next promotion. The loop's deploy-copy sync fetches origin/main
@@ -33,7 +33,7 @@
 # The file is owner-only: it changes through a commit the owner approves.
 
 WAIVERS_LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-WAIVERS_PATH="envs/hstb/afk/trunk-waivers.txt"
+WAIVERS_PATH="envs/wsl2/afk/trunk-waivers.txt"
 WAIVERS_JSON='[]'
 WAIVERS_COUNT=0
 

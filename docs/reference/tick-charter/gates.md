@@ -5,7 +5,7 @@ read_when: Starting a slot while tick-read.sh's gates are missing, you must word
 
 # Load, memory and disk gates, by hand
 
-Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
+Moved out of the tick charter (`envs/wsl2/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
 
 **Errors and notes** (config#2545). `status_tick` takes two lists. `errors` is only for faults: a failed call or check, a dead run, an unreadable source. `notes` holds the reasons a slot or ticket is left waiting or held: a gate that fired, a full cap, a close waiting on CI, a paused issue. The owner status line counts `errors` alone, so a tick with only holds shows `errors none`. A gate that cannot read its source is a fault and goes in `errors`; a gate that fires goes in `notes`.
 

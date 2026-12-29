@@ -10,7 +10,7 @@ load t3_stub_helper.bash
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  SCRIPT="$REPO_ROOT/envs/exhosta/scripts/t3-open-thread.sh"
+  SCRIPT="$REPO_ROOT/envs/homelab/scripts/t3-open-thread.sh"
   setup_t3_stubs
   PROMPT_FILE="$STUB_BIN/prompt.txt"
   printf 'Pick up deanjstone/exhosta#117.\nSecond line.' > "$PROMPT_FILE"

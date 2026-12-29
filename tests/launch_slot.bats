@@ -513,7 +513,7 @@ JSON
 
 @test "the research skill carries the same curl rule for a research child (example_conf#1701)" {
   for anchor in 'example_conf#1701' 'plain `curl URL`' 'no `-X GET`' 'literal URL' 'loop variable'; do
-    grep -qF -- "$anchor" "$ROOT/envs/hstb/skills/research/SKILL.md" || { echo "research skill lacks: $anchor"; return 1; }
+    grep -qF -- "$anchor" "$ROOT/envs/wsl2/skills/research/SKILL.md" || { echo "research skill lacks: $anchor"; return 1; }
   done
 }
 
@@ -537,7 +537,7 @@ JSON
 
 @test "the launch helper defaults to the pr flow, and the charter says so (example_conf#1777)" {
   grep -qE '^orchestrator="" model="" flow="pr"' "$SCRIPT"
-  grep -qF '(default pr, every repo' "$ROOT/envs/hstb/charters/orchestrator.md"
+  grep -qF '(default pr, every repo' "$ROOT/envs/wsl2/charters/orchestrator.md"
 }
 
 # example_conf#1791: example_hub/59 parked 2 days on a body gate ("until frontend/231 closes") that an

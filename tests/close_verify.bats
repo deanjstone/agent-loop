@@ -534,7 +534,7 @@ JSON
 }
 
 @test "the charter's Verifying a close names the script as the way to do the checks" {
-  charter="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  charter="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
   section=$(awk '/^## Verifying a close/{f=1;next} /^## /{f=0} f' "$charter")
   [[ "$section" == *'scripts/close-verify.sh'* ]]
   [[ "$section" == *'--post'* ]]

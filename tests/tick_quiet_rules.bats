@@ -9,7 +9,7 @@ load test_helper.bash
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  CHARTER="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  CHARTER="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
   DOCS="$REPO_ROOT/docs/reference/tick-charter"
 }
 

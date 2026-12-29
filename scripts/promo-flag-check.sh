@@ -8,7 +8,7 @@
 # Checks, all run, every failure named: (1) the repo is a line of example_hub's promotion-repos.txt
 # (matched by repo name, so acme-org/x finds deanjstone/x), (2) the SHA is on main,
 # (3) it is not yet in `deploy`, (4) every push-triggered run on it is green — or the SHA carries
-# an owner waiver in envs/hstb/afk/trunk-waivers.txt, which clears its red push runs the way
+# an owner waiver in envs/wsl2/afk/trunk-waivers.txt, which clears its red push runs the way
 # scripts/trunk-health.sh does and is named in the output and the note (config/1990); a run still
 # queued or running is not waived — (5) the
 # deploy...<sha> range changes something that deploys (not only .github/, tests and READMEs:
@@ -44,7 +44,7 @@
 #      ~/repos/example_hub/apps/example_hub/promotion-repos.txt); PROMO_FLAG_STATE_DIR (the dispatch
 #      marker's directory, default ~/.argus/loop-wake); PROMO_FLAG_NOW (epoch seconds standing
 #      in for the clock, tests); TRUNK_WAIVERS_FILE (the owner waivers, default
-#      envs/hstb/afk/trunk-waivers.txt on origin/main; empty disables them, tests).
+#      envs/wsl2/afk/trunk-waivers.txt on origin/main; empty disables them, tests).
 set -uo pipefail
 # The loop's own gh calls use its second token when there is one (example_conf#1698).
 # shellcheck source=/dev/null

@@ -189,7 +189,7 @@ deploy_charters() {
     symlink_idempotent "$src" "${workspace}/AGENTS.md"
     if [[ "$name" == "owner" ]]; then
       splitter="${repo_root}/scripts/split_agy_rule.py"
-      mem_rule="${repo_root}/envs/hstb/overlay/memory-system.md"
+      mem_rule="${repo_root}/envs/wsl2/overlay/memory-system.md"
       if [[ -f "$splitter" ]]; then
         python3 "$splitter" charter-tail --src "$src" --out-dir "${workspace}/.agents/rules" ${dry_arg:+"$dry_arg"} \
           || return 1
@@ -373,7 +373,7 @@ generate_zsh_completions() {
 # core symlinks verified" while the config it named was entirely inert.
 #
 # That is how ~/.gitconfig kept pointing at the pre-restructure hstb/ path for
-# weeks after #234 moved it to envs/hstb/: git had no identity at all on HSTB,
+# weeks after #234 moved it to envs/wsl2/: git had no identity at all on HSTB,
 # every commit failed with "Author identity unknown", and `--dry-run` still
 # reported a clean bill of health (example_conf#245). ~/.tmux.conf was broken
 # by the same move and found only when this check was written.
@@ -701,9 +701,9 @@ neutral_skills_targets() {
 # Link every skill (a directory holding SKILL.md) found directly under each
 # SKILLS_DIR into every neutral_skills_targets root, per skill (example_conf#2069:
 # the 33-name allowlist is retired). The first SKILLS_DIR wins a name clash, so
-# envs/hstb/skills comes first. A missing SKILLS_DIR is warned about and skipped.
+# envs/wsl2/skills comes first. A missing SKILLS_DIR is warned about and skipped.
 #
-# A link is MANAGED when its target is <anything>/envs/hstb/skills/<name> or
+# A link is MANAGED when its target is <anything>/envs/wsl2/skills/<name> or
 # <anything>/example_ops/skills/<name>, so a link left by another checkout is
 # recognised too. Only managed links are ever relinked or pruned; a real dir or
 # a foreign link is warned about and left alone — these roots are shared with
@@ -742,7 +742,7 @@ mirror_neutral_skills() {
       for entry in "$root"/* "$root"/.[!.]*; do
         [[ -L "$entry" ]] || continue
         target="$(readlink "$entry")"
-        [[ "$target" == */envs/hstb/skills/* || "$target" == */example_ops/skills/* ]] || continue
+        [[ "$target" == */envs/wsl2/skills/* || "$target" == */example_ops/skills/* ]] || continue
         name="$(basename "$entry")"
         if [[ " ${wanted[*]} " != *" ${name} "* ]]; then
           run rm "$entry"
@@ -760,7 +760,7 @@ mirror_neutral_skills() {
         if [[ "$target" == "$expected" ]]; then
           ok "${dst} already → ${target}"
           MANAGED_LINKS+=("$dst")
-        elif [[ "$target" == */envs/hstb/skills/* || "$target" == */example_ops/skills/* ]]; then
+        elif [[ "$target" == */envs/wsl2/skills/* || "$target" == */example_ops/skills/* ]]; then
           run ln -sfn "$expected" "$dst"
           ok "${dst} relinked → ${expected} (was ${target})"
           MANAGED_LINKS+=("$dst")
@@ -795,12 +795,12 @@ mirror_neutral_skills() {
 
 # prune_dangling_skill_links ROOT...
 # Remove every DANGLING symlink in each skills ROOT whose target points into
-# envs/hstb/skills or example_ops/skills (any checkout). The installers only ever
+# envs/wsl2/skills or example_ops/skills (any checkout). The installers only ever
 # created and verified skill links, so a skill deleted from the repo left its
 # link behind: 30 after example_conf#1248 (example_conf#1253). Never touches a
 # real file or directory, a live link, a dangling link to anywhere else, or a
 # ROOT that is itself a symlink (exhosta: ~/.claude/skills is the repo's own
-# envs/exhosta/skills, so pruning there would edit the repo). DRY_RUN=1 lists
+# envs/homelab/skills, so pruning there would edit the repo). DRY_RUN=1 lists
 # what would be removed.
 prune_dangling_skill_links() {
   local root entry target pruned=0
@@ -813,7 +813,7 @@ prune_dangling_skill_links() {
     for entry in "$root"/* "$root"/.[!.]*; do
       [[ -L "$entry" && ! -e "$entry" ]] || continue
       target="$(readlink "$entry")"
-      [[ "$target" == */envs/hstb/skills/* || "$target" == */example_ops/skills/* ]] || continue
+      [[ "$target" == */envs/wsl2/skills/* || "$target" == */example_ops/skills/* ]] || continue
       run rm "$entry"
       if [[ "${DRY_RUN:-0}" == "1" ]]; then
         ok "${entry} would be pruned (dangling → ${target})"
@@ -980,7 +980,7 @@ RETIRED_SYSTEMD_DROPINS=(t3code.service.d/claude-oauth-token.conf)
 # manager, and enable the timers that declare an [Install] section.
 #
 # Nothing did this before argus#322. memory-reconcile.service and .timer were
-# committed to envs/hstb/systemd/user/ and the SessionStart hook that nudges the
+# committed to envs/wsl2/systemd/user/ and the SessionStart hook that nudges the
 # service was registered in settings.json, but the units were never installed.
 # The hook degrades to silence when the unit is absent — by design, so a session
 # can always start — so the reconciler never ran and nothing anywhere said so.
@@ -1450,7 +1450,7 @@ install_taskview_mcp() {
 # register_loop_state_mcp — the loop-state MCP (argus apps/loop-state-mcp, example_conf#669),
 # an HTTP server on the exhosta's tailnet that takes the caller's role from its bearer
 # token. One user-scope entry serves every session: its headersHelper sends the token of
-# the orchestrator workspace the session runs in (envs/hstb/charters.txt) and
+# the orchestrator workspace the session runs in (envs/wsl2/charters.txt) and
 # the `worker` token anywhere else. A local-scope entry per workspace is not used because
 # Claude Code skips a local-scope headersHelper until that workspace's trust dialog has
 # been accepted. The helper reads the tokens from ~/.argus/loop-state; none is written here.
@@ -1624,7 +1624,7 @@ register_antigravity_loop_state_mcp() {
 link_opencode_env_dump_guard() {
   local plugins="${XDG_CONFIG_HOME:-${HOME}/.config}/opencode/plugins"
   run mkdir -p "$plugins"
-  symlink_idempotent "$1/envs/hstb/opencode-plugins/env-dump-guard" "${plugins}/env-dump-guard"
+  symlink_idempotent "$1/envs/wsl2/opencode-plugins/env-dump-guard" "${plugins}/env-dump-guard"
 }
 
 # register_opencode_loop_state_mcp — worker-role loop-state-afk for global OpenCode
@@ -1661,8 +1661,8 @@ register_opencode_loop_state_mcp() {
 
 # register_opencode_claude_api_loop_state_mcp — worker-role loop-state-afk fragment for the
 # isolated opencode-claude-api provider instance (~/.config/opencode-claude-api/opencode/loop-state-mcp.json,
-# merged into OPENCODE_CONFIG_CONTENT by envs/hstb/bin/opencode-claude-api, config#2139).
-# Keeps envs/hstb/opencode-claude-api/opencode.jsonc free of private tailnet hostnames.
+# merged into OPENCODE_CONFIG_CONTENT by envs/wsl2/bin/opencode-claude-api, config#2139).
+# Keeps envs/wsl2/opencode-claude-api/opencode.jsonc free of private tailnet hostnames.
 register_opencode_claude_api_loop_state_mcp() {
   _loop_state_bridge_prereqs "OpenCode (claude-api)" || return 0
   local cfg_home="${OPENCODE_CLAUDE_API_CONFIG_HOME:-${HOME}/.config/opencode-claude-api}"

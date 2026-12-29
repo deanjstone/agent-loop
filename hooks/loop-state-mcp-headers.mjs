@@ -2,7 +2,7 @@
 // headersHelper for the loop-state MCP server (argus apps/loop-state-mcp, example_conf#669).
 // Claude Code runs it before connecting and sends the JSON it prints as request headers.
 // The server takes the caller's role from the bearer token alone, so this picks the token
-// by where the session runs. The workspaces are the charter map, envs/hstb/charters.txt
+// by where the session runs. The workspaces are the charter map, envs/wsl2/charters.txt
 // (`<role>:<workspace>[:<charter>]`), and the most specific workspace containing the session's
 // directory wins, across every role (example_conf#1622): the tick at ~/aquila/opsmgr is nested
 // inside the owner's ~/aquila, and must keep the orchestrator tokens there.
@@ -47,7 +47,7 @@ import { fileURLToPath } from 'node:url'
 const ORCHESTRATOR_ROLES = ['afk', 'direction']
 const OWNER_ROLE = 'owner'
 // Node resolves the ~/.argus/hooks link, so this is the example_conf checkout.
-const CHARTERS_FILE = process.env.LOOP_STATE_CHARTERS || join(dirname(fileURLToPath(import.meta.url)), '..', 'envs', 'hstb', 'charters.txt')
+const CHARTERS_FILE = process.env.LOOP_STATE_CHARTERS || join(dirname(fileURLToPath(import.meta.url)), '..', 'envs', 'wsl2', 'charters.txt')
 
 function cwdOf(pid) {
   try {

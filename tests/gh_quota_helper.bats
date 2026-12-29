@@ -128,7 +128,7 @@ quota() {
 # the check, and the composed files, which are what a session loads, carry the delegation rule.
 
 @test "the research skill tells an agent to run gh-quota.sh, stop on exit 75 and read local sources first" {
-  skill="$(repo_root)/envs/hstb/skills/research/SKILL.md"
+  skill="$(repo_root)/envs/wsl2/skills/research/SKILL.md"
   grep -q 'scripts/gh-quota.sh' "$skill"
   grep -q 'exits 75' "$skill"
   grep -qi 'partial coverage' "$skill"

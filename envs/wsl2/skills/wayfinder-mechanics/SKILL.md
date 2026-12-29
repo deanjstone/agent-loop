@@ -19,7 +19,7 @@ Those blocks are there so you can check what `/wayfinder` will run, or so the us
 copy them. They are not steps for you to run from this skill. If this skill ever gains
 an action, fold it into `/wayfinder` instead.
 
-`envs/hstb/skills/wayfinder/SKILL.md` is the method: why a map exists, the fog of war,
+`envs/wsl2/skills/wayfinder/SKILL.md` is the method: why a map exists, the fog of war,
 and the one-ticket-per-session rule. This page holds the mechanics people keep
 re-deriving. The two should agree. Where they don't, the wayfinder skill wins, so fix
 this page.
@@ -28,8 +28,8 @@ this page.
 
 | Tag | Source |
 |---|---|
-| [WF] | `envs/hstb/skills/wayfinder/SKILL.md` |
-| [GH-TRK] | `envs/hstb/skills/setup-matt-pocock-skills/issue-tracker-github.md`, "Wayfinding operations" |
+| [WF] | `envs/wsl2/skills/wayfinder/SKILL.md` |
+| [GH-TRK] | `envs/wsl2/skills/setup-matt-pocock-skills/issue-tracker-github.md`, "Wayfinding operations" |
 | [DOCS-SUB] | GitHub REST docs, [sub-issues](https://docs.github.com/en/rest/issues/sub-issues), checked 2026-10-08 |
 | [DOCS-DEP] | GitHub REST docs, [issue dependencies](https://docs.github.com/en/rest/issues/issue-dependencies), checked 2026-10-08 |
 | [MAP-366] | A real map, read through REST on 2026-10-08: [Map: Single harness-neutral AGENTS.md via compose + slim](https://github.com/deanjstone/example_conf/issues/366) and its nine children |

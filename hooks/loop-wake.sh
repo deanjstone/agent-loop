@@ -89,9 +89,9 @@
 #      <state>/direction.thread may name a thread that was settled, archived or deleted since the last wake (the
 #      standby 00000000 was settled at 07:43 AEDT on 21 Nov while the file still named it). When a role answers
 #      wake: true with the reason failover or drain, on exhosta, with no webhook and no tick already queued, the
-#      run asks envs/exhosta/scripts/t3-open-thread.sh --keep-thread <that thread> --reuse for today's thread, titled
+#      run asks envs/homelab/scripts/t3-open-thread.sh --keep-thread <that thread> --reuse for today's thread, titled
 #      `Aquila 🏠 <D Mon>` (Sydney date, e.g. `Aquila 🏠 21 Nov`): a live named thread is kept; otherwise a thread of
-#      the Aquila project (the `direction` workspace of envs/hstb/charters.txt) with exactly that title is brought
+#      the Aquila project (the `direction` workspace of envs/wsl2/charters.txt) with exactly that title is brought
 #      back (unarchived, unsettled, unsnoozed as needed); only with none is one created. The chosen thread's id is
 #      written to <state>/direction.thread and the tick goes to it. A created thread already carries the tick prompt
 #      as its first message, so that run sends no second one. A quiet answer, any other wake reason, a dry run, HSTB
@@ -258,8 +258,8 @@
 #   LOOP_WAKE_ANSWER_WAIT (90)   LOOP_WAKE_ANSWER_POLL (5): seconds to wait for a run after a webhook POST, per post, and between looks
 #   The tick webhook URL file is <LOOP_WAKE_STATE_DIR>/tick-webhook.url (mode 600; /report-to-aquila reads the same one).
 #   LOOP_WAKE_TICK_PREP (<deploy copy>/hooks/tick-prep.py): set by tests (tick-prep's own seams are in its header)
-#   LOOP_WAKE_OPEN_THREAD (<deploy copy>/envs/exhosta/scripts/t3-open-thread.sh)   LOOP_WAKE_STANDBY_PROJECT (the
-#   `direction` workspace of envs/hstb/charters.txt, ~/aquila): the standby thread's helper and project, set by tests
+#   LOOP_WAKE_OPEN_THREAD (<deploy copy>/envs/homelab/scripts/t3-open-thread.sh)   LOOP_WAKE_STANDBY_PROJECT (the
+#   `direction` workspace of envs/wsl2/charters.txt, ~/aquila): the standby thread's helper and project, set by tests
 #   LOOP_WAKE_PROC_DIR (/proc)   LOOP_WAKE_SYDNEY_TIME (HH:MM; the Sydney clock): the gate inputs, set by tests
 #   LOOP_WAKE_T3_BIN (t3 on PATH, else the active build in ~/.t3/runtime)
 #   LOOP_WAKE_SUSTAIN_RUNS (2): consecutive failed runs before an incident pushes   LOOP_WAKE_DEPLOY_PROBE: a command whose
@@ -288,7 +288,7 @@ FAILING="$STATE_DIR/direction.failing"
 COMPACT_STATE="$STATE_DIR/direction.compact"
 TICK_STATE="$STATE_DIR/direction.tick"
 HOOK_FILE="$STATE_DIR/tick-webhook.url"
-OPEN_THREAD="${LOOP_WAKE_OPEN_THREAD:-$REPO_ROOT/envs/exhosta/scripts/t3-open-thread.sh}"
+OPEN_THREAD="${LOOP_WAKE_OPEN_THREAD:-$REPO_ROOT/envs/homelab/scripts/t3-open-thread.sh}"
 # shellcheck source=hooks/tick-wake-state.sh
 source "$(dirname "${BASH_SOURCE[0]:-$0}")/tick-wake-state.sh"
 TICK_PENDING_MAX="${LOOP_WAKE_TICK_PENDING_MAX:-7200}"
@@ -343,8 +343,8 @@ brrr_push() {
 default_push() {
   local msg="$1"
   if [ "$HOST" = exhosta ]; then
-    # shellcheck source=../envs/exhosta/scripts/session-tasks-telegram.sh
-    . "$REPO_ROOT/envs/exhosta/scripts/session-tasks-telegram.sh"
+    # shellcheck source=../envs/homelab/scripts/session-tasks-telegram.sh
+    . "$REPO_ROOT/envs/homelab/scripts/session-tasks-telegram.sh"
     send_session_tasks_heartbeat "$msg" "$STATE_DIR/events.log" loop-wake
     return 0
   fi
@@ -670,11 +670,11 @@ PY
   esac
 fi
 
-WORKSPACE=$(sed -n "s/^direction://p" "$REPO_ROOT/envs/hstb/charters.txt" | head -n1)
+WORKSPACE=$(sed -n "s/^direction://p" "$REPO_ROOT/envs/wsl2/charters.txt" | head -n1)
 WORKSPACE="${WORKSPACE%%:*}"
 WORKSPACE="${WORKSPACE/#\~/$HOME}"
 STANDBY_PROJECT="${LOOP_WAKE_STANDBY_PROJECT:-${WORKSPACE:-$HOME/aquila}}"
-BUDGET=$(command -v budget-signals 2>/dev/null || echo "$DEPLOY/envs/hstb/bin/budget-signals")
+BUDGET=$(command -v budget-signals 2>/dev/null || echo "$DEPLOY/envs/wsl2/bin/budget-signals")
 # With no mapped workspace the budget is read for the current directory.
 if [ -n "$WORKSPACE" ]; then
   "$BUDGET" --cwd "$WORKSPACE" >"$WORK/budget.json" 2>/dev/null || true
@@ -1419,7 +1419,7 @@ fi
 
 # ── Standby thread ───────────────────────────────────────────────────────────
 # ensure_standby_thread: keep the thread direction.thread names while it is live, else bring back today's
-# `Aquila 🏠 <D Mon>` or create it (envs/exhosta/scripts/t3-open-thread.sh does the T3 side, example_conf#1556).
+# `Aquila 🏠 <D Mon>` or create it (envs/homelab/scripts/t3-open-thread.sh does the T3 side, example_conf#1556).
 # THREAD becomes the chosen id and the file follows; PROMPT_DELIVERED is true when the helper created the
 # thread, whose first message is the tick prompt. A failure is the run's error, not a stop: the tick still
 # goes to the thread the file named, as it did before this step.

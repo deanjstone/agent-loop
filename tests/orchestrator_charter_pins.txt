@@ -2,8 +2,8 @@
 # One row per pin: scope ||| op ||| pattern ||| issue. A pin that cites no issue of its own
 # carries example_conf#796, the issue that introduced the charter.
 #
-# Scopes: charter (the charter and its on-demand docs), main (envs/hstb/charters/orchestrator.md
-# alone), owner (envs/hstb/charters/aquila.md), brief (the rendered worker brief), filling (the
+# Scopes: charter (the charter and its on-demand docs), main (envs/wsl2/charters/orchestrator.md
+# alone), owner (envs/wsl2/charters/aquila.md), brief (the rendered worker brief), filling (the
 # Filling a slot section), sec:<heading>, msec:<heading> (main file only), osec:<heading> (owner
 # file only), file:<repo path>. Filters after a |: grep:<fixed>, grepE:<ERE>, from:<ERE>,
 # block:<start ERE>@@<end ERE>, after:<fixed>, lines:<a>-<b>, head:<n>.
@@ -14,8 +14,8 @@
 # ----- example_conf#796 and the first charter -----
 charter ||| re ||| ^# Orchestrator charter \(Aquila\)$ ||| example_conf#796
 charter ||| has ||| example_conf#796 ||| example_conf#796
-file:envs/hstb/charters/orchestrator.md ||| exists ||| - ||| example_conf#796
-file:envs/hstb/charters.txt ||| re ||| ^direction:~/aquila/opsmgr:orchestrator$ ||| example_conf#867
+file:envs/wsl2/charters/orchestrator.md ||| exists ||| - ||| example_conf#796
+file:envs/wsl2/charters.txt ||| re ||| ^direction:~/aquila/opsmgr:orchestrator$ ||| example_conf#867
 charter ||| countre:1 ||| ^\[aquila-tick v1\] Scheduled direction tick, not an owner turn\. Run the tick checklist in CLAUDE\.md\.$ ||| example_conf#796
 charter ||| lacks ||| [afk-tick v1] ||| example_conf#796
 sec:Two roles, two leases ||| has ||| `direction` ||| example_conf#797
@@ -364,41 +364,41 @@ charter|grep:18a. **Report to the owner chat** ||| lacks ||| single-thread mode 
 charter|grep:**Notifications on the exhosta:** ||| has ||| `[tick-report]` ||| example_conf#1572
 charter|grep:**Notifications on the exhosta:** ||| has ||| sends one push instead ||| example_conf#1572
 charter|grep:**Notifications on the exhosta:** ||| has ||| `away_note` ||| example_conf#1572
-file:envs/hstb/charters/status-card.html ||| exists ||| - ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| width:{{week_used_percent}}% ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| relacksi ||| #[0-9a-f]{3,6}\b|rgb\( ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| relacks ||| ^html,body\{[^}]*background:(#|rgb|var) ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{slots_running}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{slots_cap}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{slots_parked}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{slots_waiting}} ||| config#2882
-file:envs/hstb/charters/status-card.html ||| has ||| {{slots_needs_you}} ||| config#2882
-file:envs/hstb/charters/status-card.html ||| has ||| {{slots_ready}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{window_used_percent}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{pressure_level}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{context_k}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{floor_k}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{pre_k}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{post_k}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{weekly_resets_at}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{week_used_percent}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{burn_per_day}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{allowance_per_day}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{weekly_pace}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{budget_rung}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{queue_count}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{directives_version}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{leases}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{afk_state}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{missed_ticks}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{last_tick}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{next_tick}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{children_open}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{flags_open}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{flags_queued}} ||| config#1518
-file:envs/hstb/charters/status-card.html ||| has ||| {{flags_promoted}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| has ||| {{errors}} ||| example_conf#1239
-file:envs/hstb/charters/status-card.html ||| lacks ||| budget_ratio ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| exists ||| - ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| width:{{week_used_percent}}% ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| relacksi ||| #[0-9a-f]{3,6}\b|rgb\( ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| relacks ||| ^html,body\{[^}]*background:(#|rgb|var) ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{slots_running}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{slots_cap}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{slots_parked}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{slots_waiting}} ||| config#2882
+file:envs/wsl2/charters/status-card.html ||| has ||| {{slots_needs_you}} ||| config#2882
+file:envs/wsl2/charters/status-card.html ||| has ||| {{slots_ready}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{window_used_percent}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{pressure_level}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{context_k}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{floor_k}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{pre_k}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{post_k}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{weekly_resets_at}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{week_used_percent}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{burn_per_day}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{allowance_per_day}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{weekly_pace}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{budget_rung}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{queue_count}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{directives_version}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{leases}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{afk_state}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{missed_ticks}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{last_tick}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{next_tick}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{children_open}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{flags_open}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{flags_queued}} ||| config#1518
+file:envs/wsl2/charters/status-card.html ||| has ||| {{flags_promoted}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| has ||| {{errors}} ||| example_conf#1239
+file:envs/wsl2/charters/status-card.html ||| lacks ||| budget_ratio ||| example_conf#1239
 sec:Tick checklist|grep:**Pending approvals.** ||| has ||| `caller_thread_id` ||| example_conf#906
 sec:Tick checklist|grep:**Reconcile** ||| has ||| `caller_thread_id` ||| example_conf#906
 sec:Tick checklist|block:\*\*Settle reports\*\*@@^15\. ||| countge:3 ||| `caller_thread_id` ||| example_conf#906
@@ -665,7 +665,7 @@ charter|grep:13a. **Awaiting CI** ||| has ||| 13a. **Awaiting CI** ||| example_c
 charter ||| has ||| work order's `awaiting_ci.done` ||| example_conf#1379
 charter ||| has ||| example_conf#1379 ||| example_conf#1379
 charter ||| relacks ||| `next`|labels/next([^a-zA-Z0-9:%_-]|$) ||| example_conf#1413
-file:envs/hstb/afk/directives.md ||| relacks ||| `next`|labels/next([^a-zA-Z0-9:%_-]|$) ||| example_conf#1413
+file:envs/wsl2/afk/directives.md ||| relacks ||| `next`|labels/next([^a-zA-Z0-9:%_-]|$) ||| example_conf#1413
 charter ||| has ||| labelled `steer:next` ||| example_conf#1413
 charter ||| has ||| labels/steer%3Anext ||| example_conf#1413
 charter ||| has ||| `take_next` ||| example_conf#1413
@@ -750,7 +750,7 @@ charter|grep:- `failed` → ||| has ||| --remove-assignee deanjstone ||| example
 charter|grep:- `complete` → ||| has ||| stays open (a Not before marker) is unassigned ||| example_conf#1530
 brief|grep:**Not yet due → set the marker.** ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
 charter|block:^- \*\*Give\.\*\*@@^- \*\*|grep:`slot_free` each slot ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
-file:envs/hstb/skills/aquila-handover/SKILL.md|grep:`slot_free` each of those slots ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
+file:envs/wsl2/skills/aquila-handover/SKILL.md|grep:`slot_free` each of those slots ||| has ||| --remove-assignee deanjstone ||| example_conf#1530
 charter ||| has ||| **A slot that ends with its issue open unassigns it.** ||| example_conf#1530
 charter|grepE:^\*\*Work order\*\* ||| has ||| `ghost_assignments` ||| example_conf#1530
 charter|lines:14-19 ||| has ||| tick thread ||| example_conf#1535
@@ -758,7 +758,7 @@ charter|lines:14-19 ||| has ||| `Aquila` ||| example_conf#1535
 charter|lines:14-19 ||| has ||| `Ops Manager` ||| example_conf#1535
 charter|lines:14-19 ||| has ||| ~/aquila/opsmgr ||| example_conf#1535
 charter|lines:14-19 ||| has ||| fresh session ||| example_conf#1535
-charter|lines:14-19 ||| has ||| envs/hstb/charters/aquila.md ||| example_conf#1535
+charter|lines:14-19 ||| has ||| envs/wsl2/charters/aquila.md ||| example_conf#1535
 charter ||| has ||| example_conf#1535 ||| example_conf#1535
 sec:Split mode ||| has ||| `owner_threads` ||| example_conf#1535
 sec:Split mode ||| has ||| `lease_read` ||| example_conf#1535
@@ -834,30 +834,30 @@ sec:Degradation and errors ||| has ||| fromEnd ||| example_conf#1560
 sec:Degradation and errors ||| has ||| gh search issues ||| example_conf#1560
 sec:Degradation and errors ||| has ||| open|closed ||| example_conf#1560
 sec:Degradation and errors ||| has ||| gh run rerun <run id> --failed ||| example_conf#1560
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `afk` lease ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| both hosts ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| HSTB ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `host: exhosta` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| linked exhosta environment ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| --host exhosta ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| --environment-id ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_environment_links` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_thread_launch` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `environmentId` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `slot_start` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| one tick thread ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| standby ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| starts nothing ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| primary is alive ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| example_conf#1568 ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| exhosta's gates ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| ssh exhosta 'bash ~/repos/agent-loop/scripts/tick-read.sh --gates' ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `exhosta.start_ok` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `gates` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| never estimate ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| no exhosta slot ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `errors` ||| example_conf#1568
-file:docs/reference/tick-charter/exhosta-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_link` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `afk` lease ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| both hosts ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| HSTB ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `host: exhosta` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| linked exhosta environment ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| --host exhosta ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| --environment-id ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_environment_links` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_thread_launch` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `environmentId` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `slot_start` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| one tick thread ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| standby ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| starts nothing ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| primary is alive ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| example_conf#1568 ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| exhosta's gates ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| ssh exhosta 'bash ~/repos/agent-loop/scripts/tick-read.sh --gates' ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `exhosta.start_ok` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `gates` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| never estimate ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| no exhosta slot ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `errors` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_link` ||| example_conf#1568
 charter ||| relacks ||| a slot starts only on the host you run on ||| example_conf#1568
 charter ||| relacks ||| Start a slot only on the host you are running on ||| example_conf#1568
 charter ||| relacks ||| Reconcile, nudge and settle only your own host's slots. The other host ||| example_conf#1568

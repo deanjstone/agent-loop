@@ -8,8 +8,8 @@ load charter_helper.bash
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  SKILL="$REPO_ROOT/envs/hstb/skills/aquila-handover/SKILL.md"
-  CHARTER_MAIN="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  SKILL="$REPO_ROOT/envs/wsl2/skills/aquila-handover/SKILL.md"
+  CHARTER_MAIN="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
   CHARTER="$(charter_with_docs)"
 }
 

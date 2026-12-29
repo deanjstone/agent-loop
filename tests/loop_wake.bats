@@ -65,7 +65,7 @@ load loop_wake_helper.bash
 @test "the directives come from loop-state, not from main, and the deploy copy stays at deploy (#1133, #1154)" {
   NEXT="$(mktemp -d)"
   git clone -q "$ORIGIN" "$NEXT/c"
-  printf 'changed on main\n' > "$NEXT/c/envs/hstb/afk/directives.md"
+  printf 'changed on main\n' > "$NEXT/c/envs/wsl2/afk/directives.md"
   git -C "$NEXT/c" -c user.email=t@t -c user.name=t commit -qam bump
   git -C "$NEXT/c" push -q origin main
   directives $'version: 8\nmax_slots: 3'
@@ -94,7 +94,7 @@ load loop_wake_helper.bash
 @test "moves a deploy copy that drifted onto main back to deploy" {
   NEXT="$(mktemp -d)"
   git clone -q "$ORIGIN" "$NEXT/c"
-  printf 'changed on main\n' > "$NEXT/c/envs/hstb/afk/directives.md"
+  printf 'changed on main\n' > "$NEXT/c/envs/wsl2/afk/directives.md"
   git -C "$NEXT/c" -c user.email=t@t -c user.name=t commit -qam bump
   git -C "$NEXT/c" push -q origin main
   git -C "$HOME/deploy" fetch -q origin
@@ -147,7 +147,7 @@ PY
 }
 
 @test "the tick prompt the client sends is the orchestrator charter's own, and the script carries no afk tick prompt" {
-  grep -qxF -- "$DIRECTION_PROMPT" "$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  grep -qxF -- "$DIRECTION_PROMPT" "$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
   grep -qF -- "$DIRECTION_PROMPT" "$SCRIPT"
   if grep -qF 'afk-tick' "$SCRIPT"; then return 1; fi
 }
@@ -339,15 +339,17 @@ PY
 # The units: a template per host, owner-enabled, never enabled by the installer.
 @test "both hosts ship loop-wake@ units marked owner-enables, at their cadence" {
   local host dir
-  for host in hstb exhosta; do
-    dir="$REPO_ROOT/envs/$host/systemd/user"
+  for pair in wsl2:hstb homelab:exhosta; do
+    env="${pair%%:*}"
+    host="${pair##*:}"
+    dir="$REPO_ROOT/envs/$env/systemd/user"
     grep -qx '# argus-install: owner-enables' "$dir/loop-wake@.timer"
     grep -qx 'ExecStart=%h/repos/agent-loop/hooks/loop-wake.sh %i' "$dir/loop-wake@.service"
     grep -qx "Environment=LOOP_WAKE_HOST=$host" "$dir/loop-wake@.service"
     grep -qx 'Type=oneshot' "$dir/loop-wake@.service"
   done
-  grep -qx 'OnCalendar=\*:05/10' "$REPO_ROOT/envs/hstb/systemd/user/loop-wake@.timer"
-  grep -qx 'OnCalendar=\*:00/10' "$REPO_ROOT/envs/exhosta/systemd/user/loop-wake@.timer"
+  grep -qx 'OnCalendar=\*:05/10' "$REPO_ROOT/envs/wsl2/systemd/user/loop-wake@.timer"
+  grep -qx 'OnCalendar=\*:00/10' "$REPO_ROOT/envs/homelab/systemd/user/loop-wake@.timer"
 }
 
 @test "the installer links the loop-wake units on both hosts and enables neither" {
@@ -357,8 +359,10 @@ PY
   printf '#!/usr/bin/env bash\necho "$*" >> "%s"\n' "$SYSTEMCTL_LOG" > "$STUB/systemctl"
   chmod +x "$STUB/systemctl"
   local host
-  for host in hstb exhosta; do
-    install_systemd_user_units "$REPO_ROOT/envs/$host/systemd/user" "$HOME/units-$host" > "$STUB/install-$host.out"
+  for pair in wsl2:hstb homelab:exhosta; do
+    env="${pair%%:*}"
+    host="${pair##*:}"
+    install_systemd_user_units "$REPO_ROOT/envs/$env/systemd/user" "$HOME/units-$host" > "$STUB/install-$host.out"
     [ -L "$HOME/units-$host/loop-wake@.service" ]
     [ -L "$HOME/units-$host/loop-wake@.timer" ]
   done

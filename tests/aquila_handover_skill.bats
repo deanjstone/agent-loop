@@ -7,7 +7,7 @@ load charter_helper.bash
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  SKILL="$REPO_ROOT/envs/hstb/skills/aquila-handover/SKILL.md"
+  SKILL="$REPO_ROOT/envs/wsl2/skills/aquila-handover/SKILL.md"
   CHARTER="$(charter_with_docs)"
 }
 
@@ -26,8 +26,8 @@ section() {
   grep -q '^argument-hint: ' "$SKILL"
 }
 
-@test "the skill is in envs/hstb/skills, so the installers mirror it to non-Claude harnesses (#2069)" {
-  [ -f "$REPO_ROOT/envs/hstb/skills/aquila-handover/SKILL.md" ]
+@test "the skill is in envs/wsl2/skills, so the installers mirror it to non-Claude harnesses (#2069)" {
+  [ -f "$REPO_ROOT/envs/wsl2/skills/aquila-handover/SKILL.md" ]
 }
 
 @test "usage line names both modes and every flag with its default" {
@@ -192,7 +192,7 @@ section() {
   grep -qF 'not refilled until the leases return to exhosta' "$CHARTER"
   grep -qF '`slot_resume_ci`' <<<"$(grep -F 'Kept slots after a exhosta → HSTB handover' "$CHARTER")"
   # The tick charter's own Starting exhosta slots paragraph carries the exception, not only the docs.
-  grep -F 'Starting exhosta slots' "$REPO_ROOT/envs/hstb/charters/orchestrator.md" | grep -qF 'fill no exhosta slot'
+  grep -F 'Starting exhosta slots' "$REPO_ROOT/envs/wsl2/charters/orchestrator.md" | grep -qF 'fill no exhosta slot'
 }
 
 # example_conf#1813: a same-host tick restart ran a full give/take (stopped two workers, freed their slots),

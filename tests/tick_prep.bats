@@ -3468,8 +3468,10 @@ EOF3
 # live_file ENV DIR sync|stale: write DIR/settings.json the way sync-settings.sh leaves it (tracked keys, then the
 # live-only ones), or with a permissions block that lags the tracked one.
 live_file() {
+  local env_dir="$1"
+  case "$1" in hstb) env_dir=wsl2 ;; exhosta) env_dir=homelab ;; esac
   mkdir -p "$2"
-  jq 'del(.autoMode, .model, .effortLevel, .modelSettings) + {model: "opus", effortLevel: "high"}' "$REPO_ROOT/envs/$1/settings.json" > "$2/settings.json"
+  jq 'del(.autoMode, .model, .effortLevel, .modelSettings) + {model: "opus", effortLevel: "high"}' "$REPO_ROOT/envs/$env_dir/settings.json" > "$2/settings.json"
   if [ "$3" = stale ]; then
     jq '.permissions = {ask: ["Bash(*deploy.sh*)"]}' "$2/settings.json" > "$2/s.tmp" && mv "$2/s.tmp" "$2/settings.json"
   fi

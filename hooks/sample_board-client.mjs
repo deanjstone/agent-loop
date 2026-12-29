@@ -9,7 +9,7 @@ import { join } from 'node:path'
 
 export const STATE_DIR = join(homedir(), '.argus', 'sample_board')
 export const TOKEN_FILE = join(STATE_DIR, 'token')
-const HOST_KEY = 'EXAMPLE_REPO_TAILNET_HOST_EXHOSTA'
+const HOST_KEY = 'ARGUS_CONFIG_TAILNET_HOST_HOMELAB'
 
 /** The homelab's tailnet name, a private value (example_conf#1430): the environment, else
  *  ~/.argus/private/<key> (scripts/private-value.sh --sync writes it, on Windows too); '' if neither. */

@@ -44,10 +44,10 @@ function nonBlank(value: string | undefined): string | null {
 export function plansConfigFromEnv(env: Record<string, string | undefined>): PlansConfig | null {
   const supabaseUrl = nonBlank(env['SUPABASE_URL']);
   const supabaseKey = nonBlank(env['SUPABASE_SERVICE_ROLE_KEY']);
-  const token = nonBlank(env['EXAMPLE_REPO_TOKEN']);
-  const ownerUserId = nonBlank(env['EXAMPLE_REPO_OWNER_USER_ID']);
+  const token = nonBlank(env['ARGUS_PLANS_TOKEN']);
+  const ownerUserId = nonBlank(env['ARGUS_PLANS_OWNER_USER_ID']);
   if (!supabaseUrl || !supabaseKey || !token || !ownerUserId || !UUID_PATTERN.test(ownerUserId)) return null;
-  const override = nonBlank(env['EXAMPLE_REPO_BASE_URL']);
+  const override = nonBlank(env['ARGUS_PLANS_BASE_URL']);
   const origin = override === null ? undefined : originOf(override);
   if (origin === null) return null;
   return { supabaseUrl, supabaseKey, token, ownerUserId, origin };
@@ -72,7 +72,7 @@ export function createPlansRoutes(resolveDeps: () => PlansDeps | null): Hono {
     const deps = resolveDeps();
     if (!deps) {
       return c.json(
-        { error: 'plans endpoint not configured: set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EXAMPLE_REPO_TOKEN and EXAMPLE_REPO_OWNER_USER_ID (a UUID)' },
+        { error: 'plans endpoint not configured: set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ARGUS_PLANS_TOKEN and ARGUS_PLANS_OWNER_USER_ID (a UUID)' },
         503
       );
     }

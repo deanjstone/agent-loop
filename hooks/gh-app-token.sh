@@ -20,11 +20,11 @@
 #
 # The App id and private key come from the environment, else from ~/.argus/private/<KEY> (mode 600, written by
 # `scripts/private-value.sh --sync` from BWS; no hook calls BWS). One private App per owner (example_conf#1806):
-#   acme-org  EXAMPLE_REPO_GH_APP_ORG_LOOP_ID,  EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY   (the org-loop App)
-#   deanjstone     EXAMPLE_REPO_GH_APP_PERS_LOOP_ID, EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY  (the pers-loop App)
+#   acme-org  ARGUS_CONFIG_GH_APP_ORG_LOOP_ID,  ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY   (the org-loop App)
+#   deanjstone     ARGUS_CONFIG_GH_APP_PERS_LOOP_ID, ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY  (the pers-loop App)
 # The key is the PEM; a one-line copy with literal \n works too. An owner whose own pair is not complete (an id
 # with no key, or neither) falls back to the old single pair, which any owner may use until the public App is
-# retired: EXAMPLE_REPO_GH_APP_ID, EXAMPLE_REPO_GH_APP_PRIVATE_KEY. Any other owner uses the old pair only.
+# retired: ARGUS_CONFIG_GH_APP_ID, ARGUS_CONFIG_GH_APP_PRIVATE_KEY. Any other owner uses the old pair only.
 #
 # The token is cached in ~/.argus/private/gh-app-token-<owner> (mode 600): line 1 its expiry (epoch seconds),
 # line 2 the token. It is served while 10 minutes or more remain (GH_APP_REFRESH_SECONDS) and minted again
@@ -60,8 +60,8 @@ resolve() {
 # pair_prefix OWNER: the BWS key prefix of the pair that belongs to OWNER, empty for an owner with none of its own.
 pair_prefix() {
   case "$1" in
-    acme-org) printf '%s' EXAMPLE_REPO_GH_APP_ORG_LOOP ;;
-    deanjstone) printf '%s' EXAMPLE_REPO_GH_APP_PERS_LOOP ;;
+    acme-org) printf '%s' ARGUS_CONFIG_GH_APP_ORG_LOOP ;;
+    deanjstone) printf '%s' ARGUS_CONFIG_GH_APP_PERS_LOOP ;;
   esac
 }
 
@@ -86,13 +86,13 @@ load_config() {
   local prefix
   prefix="$(pair_prefix "${1:-}")"
   if [ -n "$prefix" ] && load_pair "${prefix}_ID" "${prefix}_PRIVATE_KEY"; then
-    PAIR="${prefix#EXAMPLE_REPO_GH_APP_}"
+    PAIR="${prefix#ARGUS_CONFIG_GH_APP_}"
     PAIR="${PAIR,,}"
     PAIR="${PAIR//_/-}"
     return 0
   fi
   PAIR=legacy
-  if load_pair EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY; then
+  if load_pair ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY; then
     return 0
   fi
   PAIR=none
@@ -123,8 +123,8 @@ make_jwt() {
 # JWT (scripts/verify-apps.sh, example_conf#1805). No call to GitHub, nothing cached.
 if [ "${1:-}" = "--jwt" ]; then
   [ "$#" -eq 1 ] || [ "$#" -eq 3 ] || usage
-  ID_VAR="${2:-EXAMPLE_REPO_GH_APP_ID}"
-  KEY_VAR="${3:-EXAMPLE_REPO_GH_APP_PRIVATE_KEY}"
+  ID_VAR="${2:-ARGUS_CONFIG_GH_APP_ID}"
+  KEY_VAR="${3:-ARGUS_CONFIG_GH_APP_PRIVATE_KEY}"
   for var_name in "$ID_VAR" "$KEY_VAR"; do
     [[ "$var_name" =~ ^[A-Z][A-Z0-9_]*$ ]] || fail "--jwt takes upper-case variable names, got '$var_name'" 2
   done
@@ -166,7 +166,7 @@ OWNER="$1"
 [[ "$OWNER" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "owner must be a GitHub account name, got '$OWNER'" 2
 OWNER="${OWNER,,}"
 
-load_config "$OWNER" || fail "no GitHub App configured for $OWNER (EXAMPLE_REPO_GH_APP_ORG_LOOP_*, EXAMPLE_REPO_GH_APP_PERS_LOOP_* or the old EXAMPLE_REPO_GH_APP_ID and EXAMPLE_REPO_GH_APP_PRIVATE_KEY)"
+load_config "$OWNER" || fail "no GitHub App configured for $OWNER (ARGUS_CONFIG_GH_APP_ORG_LOOP_*, ARGUS_CONFIG_GH_APP_PERS_LOOP_* or the old ARGUS_CONFIG_GH_APP_ID and ARGUS_CONFIG_GH_APP_PRIVATE_KEY)"
 
 CACHE="$PRIVATE_DIR/gh-app-token-$OWNER"
 INSTALL_CACHE="$PRIVATE_DIR/gh-app-installation-$OWNER"

@@ -3,14 +3,14 @@ name: t3-thread
 title: T3 Thread
 description: >
   Start a new T3 Code thread in a project with a first-turn prompt, typically to hand off
-  a GitHub issue. Use for "trigger a T3 thread in exhosta to pick up #117", "start a T3
+  a GitHub issue. Use for "trigger a T3 thread in homelab to pick up #117", "start a T3
   thread for this issue", "hand this off to T3", "/t3-thread". Targets this environment's
   T3 server unless another is named.
 ---
 
 # T3 Thread
 
-T3 Code runs on exhosta as a user service and on HSTB as the desktop app's backend. Its
+T3 Code runs on homelab as a user service and on WSL2 as the desktop app's backend. Its
 CLI has no "start a thread" command, so
 `envs/homelab/scripts/t3-open-thread.sh` talks to the server the way its web client does,
 on orchestration protocol 2: mint a 5-minute admin session, read the shell snapshot from
@@ -27,9 +27,9 @@ The new thread runs in **full-access** mode with no one watching. Whatever it mu
 machine's T3, against that machine's checkout. Only target another machine when the owner
 names it.
 
-- **Locally (HSTB or exhosta):** `~/repos/agent-loop/envs/homelab/scripts/t3-open-thread.sh`.
-  The script finds the local server either way: exhosta's service install records its
-  binary in `~/.t3/runtime/service-state.json`, and the HSTB desktop backend has no service
+- **Locally (WSL2 or homelab):** `~/repos/agent-loop/envs/homelab/scripts/t3-open-thread.sh`.
+  The script finds the local server either way: homelab's service install records its
+  binary in `~/.t3/runtime/service-state.json`, and the WSL2 desktop backend has no service
   state, so the script uses the executable of the server pid in
   `~/.t3/userdata/server-runtime.json`.
 - **Owner named the other T3 environment, from inside a T3 thread:** use the T3 link tools
@@ -37,12 +37,12 @@ names it.
   `docs/reference/tick-charter/cross-env.md`): `t3_thread_launch`, plus
   `t3_thread_list`/`read`/`send`/`interrupt` to follow it up. They reach the other
   machine's T3 over the link, and they set the project and worktree the same way.
-- **Owner named exhosta from elsewhere, without the link tools:** run the same path over
-  `ssh exhosta`, and pipe the prompt to stdin (`--prompt-file -`).
+- **Owner named homelab from elsewhere, without the link tools:** run the same path over
+  `ssh homelab`, and pipe the prompt to stdin (`--prompt-file -`).
 - **Windows:** no bash runner. Ask the owner which machine's T3 to use.
 
 In the commands below, `T3_HOME` is `~/.t3` on the target machine. Project roots are that
-machine's paths (`/home/example/repos/<repo>` on HSTB, `/home/example/repos/<repo>` on exhosta).
+machine's paths (`/home/example/repos/<repo>` on WSL2, `/home/example/repos/<repo>` on homelab).
 
 ## Steps
 

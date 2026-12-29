@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
 # hooks/gh-loop-env.sh (example_conf#1698): the tick's and the loop's own `gh` calls use a second token
-# (EXAMPLE_REPO_GH_LOOP_TOKEN, a machine user's), so they spend their own 5,000/h REST core quota and
+# (ARGUS_CONFIG_GH_LOOP_TOKEN, a machine user's), so they spend their own 5,000/h REST core quota and
 # the owner chat cannot starve them. With no loop token the environment is left exactly as it was.
 # GitHub's primary limit is per user, so the second token only helps when it belongs to another user.
 # Nothing here reaches GitHub: every token is a made-up string and gh is a stub.
@@ -13,7 +13,7 @@ setup() {
   setup_fake_home
   ROOT="$(repo_root)"
   LIB="$ROOT/hooks/gh-loop-env.sh"
-  unset EXAMPLE_REPO_GH_LOOP_TOKEN GH_LOOP_TOKEN_FILE GH_TOKEN
+  unset ARGUS_CONFIG_GH_LOOP_TOKEN GH_LOOP_TOKEN_FILE GH_TOKEN
 }
 
 teardown() {
@@ -35,13 +35,13 @@ applied() {
 }
 
 @test "the env var becomes GH_TOKEN and wins over a GH_TOKEN already set" {
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-from-env GH_TOKEN=owner-token run applied
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-from-env GH_TOKEN=owner-token run applied
   [ "$output" = loop-from-env ]
 }
 
 @test "the default token file is read when the env var is absent, trailing newline dropped" {
   mkdir -p "$HOME/.argus/private"
-  printf 'loop-from-file\n' >"$HOME/.argus/private/EXAMPLE_REPO_GH_LOOP_TOKEN"
+  printf 'loop-from-file\n' >"$HOME/.argus/private/ARGUS_CONFIG_GH_LOOP_TOKEN"
   run applied
   [ "$output" = loop-from-file ]
 }
@@ -50,19 +50,19 @@ applied() {
   printf 'loop-from-other-file\n' >"$BATS_TEST_TMPDIR/other.token"
   GH_LOOP_TOKEN_FILE="$BATS_TEST_TMPDIR/other.token" run applied
   [ "$output" = loop-from-other-file ]
-  GH_LOOP_TOKEN_FILE="$BATS_TEST_TMPDIR/other.token" EXAMPLE_REPO_GH_LOOP_TOKEN=loop-from-env run applied
+  GH_LOOP_TOKEN_FILE="$BATS_TEST_TMPDIR/other.token" ARGUS_CONFIG_GH_LOOP_TOKEN=loop-from-env run applied
   [ "$output" = loop-from-env ]
 }
 
 @test "an empty or blank token file and an empty env var change nothing" {
   mkdir -p "$HOME/.argus/private"
-  printf '  \n' >"$HOME/.argus/private/EXAMPLE_REPO_GH_LOOP_TOKEN"
-  GH_TOKEN=owner-token EXAMPLE_REPO_GH_LOOP_TOKEN="" run applied
+  printf '  \n' >"$HOME/.argus/private/ARGUS_CONFIG_GH_LOOP_TOKEN"
+  GH_TOKEN=owner-token ARGUS_CONFIG_GH_LOOP_TOKEN="" run applied
   [ "$output" = owner-token ]
 }
 
 @test "the library prints nothing, so a token never reaches a transcript" {
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-secret run bash -c 'source "$1"' _ "$LIB"
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-secret run bash -c 'source "$1"' _ "$LIB"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
@@ -75,7 +75,7 @@ printf '{"title":"Fixture issue","author":{"login":"acme-org"},"body":"Body.","l
 SH
   chmod +x "$BATS_TEST_TMPDIR/gh"
   export STUB_OUT="$BATS_TEST_TMPDIR/seen"
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-from-env GH_BIN="$BATS_TEST_TMPDIR/gh" \
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-from-env GH_BIN="$BATS_TEST_TMPDIR/gh" \
     run bash "$ROOT/scripts/launch-slot.sh" acme/widgets#1 --orchestrator t1 --brief-only
   [ "$status" -eq 0 ]
   [ "$(cat "$STUB_OUT")" = loop-from-env ]

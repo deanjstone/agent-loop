@@ -4,7 +4,7 @@
 #   tailnet-url.sh <id> <host>     e.g. tailnet-url.sh loop-state "$host"  ->  https://<host>:3791
 #
 # <id> is a `tailnet` entry of links.json (scripts/links.sh builds it); <host> is the homelab's
-# tailnet name, the private value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA (example_conf#1430, read by
+# tailnet name, the private value ARGUS_CONFIG_TAILNET_HOST_HOMELAB (example_conf#1430, read by
 # scripts/private-value.sh). The registry names a tailnet host of its own; it is never used here,
 # so the name stays private whatever the registry publishes (frontend#242). Only the port comes
 # from the registry. No trailing slash: callers add their path. Exit 1: unknown id or an entry

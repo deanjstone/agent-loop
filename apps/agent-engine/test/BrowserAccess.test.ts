@@ -67,7 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   setEnv('ARGUS_CORS_ORIGINS', `${ALLOWED_ORIGIN}, http://localhost:5173`);
   setEnv('SUPABASE_URL', SUPABASE_URL);
-  setEnv('EXAMPLE_REPO_OWNER_USER_ID', OWNER_ID);
+  setEnv('ARGUS_PLANS_OWNER_USER_ID', OWNER_ID);
   runPlan.mockResolvedValue({ text: 'done', tasks: { a: { status: 'completed', output: 'done' } } });
 });
 
@@ -238,7 +238,7 @@ describe('browser auth on /task/run-plan', () => {
   });
 
   it('answers 503 to a browser request when the owner config is missing', async () => {
-    setEnv('EXAMPLE_REPO_OWNER_USER_ID', undefined);
+    setEnv('ARGUS_PLANS_OWNER_USER_ID', undefined);
     const res = await postRunPlan({ Origin: ALLOWED_ORIGIN, Authorization: `Bearer ${await token()}` });
     expect(res.status).toBe(503);
     expect(runPlan).not.toHaveBeenCalled();
@@ -247,7 +247,7 @@ describe('browser auth on /task/run-plan', () => {
   it('leaves a non-browser call (no Origin) exactly as before: no token needed', async () => {
     setEnv('ARGUS_CORS_ORIGINS', undefined);
     setEnv('SUPABASE_URL', undefined);
-    setEnv('EXAMPLE_REPO_OWNER_USER_ID', undefined);
+    setEnv('ARGUS_PLANS_OWNER_USER_ID', undefined);
     const res = await postRunPlan();
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBeNull();

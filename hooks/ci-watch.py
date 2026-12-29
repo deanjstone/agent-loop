@@ -31,7 +31,7 @@ One run:
      the same keys within 10 minutes: a poll that skips its tick (one queued) records no key.
 
 Its gh calls use the loop's GitHub App installation token for the repo's owner when the host has the App
-(example_conf#1704), else the loop's second token (EXAMPLE_REPO_GH_LOOP_TOKEN, example_conf#1698), and a
+(example_conf#1704), else the loop's second token (ARGUS_CONFIG_GH_LOOP_TOKEN, example_conf#1698), and a
 pass that made any gh call appends a line to <state>/gh-quota.log, as tick-prep does.
 
 Env: LOOP_WAKE_STATE_DIR (~/.argus/loop-wake), LOOP_WAKE_HOST (wsl2), TICK_PREP_SLOTS,

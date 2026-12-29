@@ -119,7 +119,7 @@ import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-HOMELAB_HOST_KEY = "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA"
+HOMELAB_HOST_KEY = "ARGUS_CONFIG_TAILNET_HOST_HOMELAB"
 DEFAULT_TOKEN_DIR = "~/.argus/loop-state"
 LOCAL_LOOP_STATE_URL = "http://127.0.0.1:3791"
 TOKEN_ROLE = "afk"

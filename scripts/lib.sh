@@ -48,12 +48,12 @@ current_host_env() {
 # from a primary that is not exactly origin/deploy (scripts/require-deploy-checkout.sh):
 # config goes live on promotion, never on a main merge (example_conf#1133). It moves
 # nothing; scripts/sync-deploy-copy.sh and the deploy workflows put the copy on deploy.
-# A dry run from a worktree only warns. EXAMPLE_REPO_SKIP_PRIMARY_SYNC=1 skips the
+# A dry run from a worktree only warns. ARGUS_CONFIG_SKIP_PRIMARY_SYNC=1 skips the
 # check (tests run from a CI checkout).
 require_deploy_primary() {
   local repo_root="$1" primary
   primary="$(config_deploy_copy)"
-  [[ "${EXAMPLE_REPO_SKIP_PRIMARY_SYNC:-0}" == "1" ]] && return 0
+  [[ "${ARGUS_CONFIG_SKIP_PRIMARY_SYNC:-0}" == "1" ]] && return 0
   if [[ "$(realpath -m "$repo_root")" != "$(realpath -m "$primary")" ]]; then
     if [[ "${DRY_RUN:-0}" == "1" ]]; then
       warn "running from ${repo_root}, not the primary ${primary} — a real run refuses this"
@@ -373,7 +373,7 @@ generate_zsh_completions() {
 # core symlinks verified" while the config it named was entirely inert.
 #
 # That is how ~/.gitconfig kept pointing at the pre-restructure wsl2/ path for
-# weeks after #234 moved it to envs/wsl2/: git had no identity at all on HSTB,
+# weeks after the envs move it to envs/wsl2/: git had no identity at all on WSL2,
 # every commit failed with "Author identity unknown", and `--dry-run` still
 # reported a clean bill of health (example_conf#245). ~/.tmux.conf was broken
 # by the same move and found only when this check was written.
@@ -472,7 +472,7 @@ walk(data.get("hooks", {}), "hooks")
 
 # statusLine is a command path like any hook, and was missed here until
 # example_conf#245: envs/windows/settings.json pointed at the pre-#234
-# example_conf/hstb/ path and stayed broken with nothing reporting it.
+# example_conf/wsl2/ path and stayed broken with nothing reporting it.
 walk({"statusLine": data.get("statusLine") or {}}, "")
 
 print("\n".join(sorted(set(found))))
@@ -1212,7 +1212,7 @@ register_mcp_server() {
 
 # register_mcp_servers — the MCP servers and plugin every machine needs.
 # Moved here from homelab's phase8-claude.sh / phase9-codex.sh
-# (example_conf#338, exhosta#102 decision 6). Those scripts still install the
+# (example_conf#338, homelab#102 decision 6). Those scripts still install the
 # binaries (codex, uv); only the Claude wiring lives here.
 register_mcp_servers() {
   local memory_entry intern_entry
@@ -1303,8 +1303,8 @@ replace_uvx_agent_intern() {
 # its ~/.claude/hooks link into this repo.
 register_notice_board_mcp() {
   local target="${1:-wsl2}" home helper host
-  host="$(private_value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA)" || {
-    warn "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA is not set (Secrets Manager, or ~/.argus/private) — notice board not registered"
+  host="$(private_value ARGUS_CONFIG_TAILNET_HOST_HOMELAB)" || {
+    warn "ARGUS_CONFIG_TAILNET_HOST_HOMELAB is not set (Secrets Manager, or ~/.argus/private) — notice board not registered"
     return 0
   }
   if [[ "$target" == "windows" ]]; then
@@ -1380,7 +1380,7 @@ _set_history_retention() {
   ok "${label} history retention set to 36500 days in ${config}"
 }
 
-# register_taskview_mcp — TaskView's MCP server (exhosta#85), a stdio server run by
+# register_taskview_mcp — TaskView's MCP server (homelab#85), a stdio server run by
 # hooks/taskview-mcp-launch.sh, which reads its API token from Bitwarden Secrets Manager at
 # start. Not in register_mcp_servers: only machines with ~/.bws_token can use it, and it
 # needs Node 24 under the fnm alias `taskview`.
@@ -1470,8 +1470,8 @@ register_loop_state_mcp() {
   [[ -x "$node_bin" ]] || node_bin="node"
 
   local host
-  host="$(private_value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA)" || {
-    warn "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA is not set (Secrets Manager, or ~/.argus/private) — loop-state MCP not registered"
+  host="$(private_value ARGUS_CONFIG_TAILNET_HOST_HOMELAB)" || {
+    warn "ARGUS_CONFIG_TAILNET_HOST_HOMELAB is not set (Secrets Manager, or ~/.argus/private) — loop-state MCP not registered"
     return 0
   }
 
@@ -1514,8 +1514,8 @@ register_codex_loop_state_mcp() {
   [[ -x "$node_bin" ]] || node_bin="node"
 
   local host
-  host="$(private_value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA)" || {
-    warn "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA is not set — loop-state MCP not registered for Codex"
+  host="$(private_value ARGUS_CONFIG_TAILNET_HOST_HOMELAB)" || {
+    warn "ARGUS_CONFIG_TAILNET_HOST_HOMELAB is not set — loop-state MCP not registered for Codex"
     return 0
   }
 
@@ -1560,7 +1560,7 @@ register_codex_loop_state_mcp() {
 }
 
 # _loop_state_bridge_prereqs LABEL — resolves LOOP_STATE_NODE_BIN and LOOP_STATE_URL after
-# checking that EXAMPLE_REPO_TAILNET_HOST_EXHOSTA and all three role tokens exist (config#2139).
+# checking that ARGUS_CONFIG_TAILNET_HOST_HOMELAB and all three role tokens exist (config#2139).
 # Returns 1 (with a warning) when prerequisites are not yet on this host.
 _loop_state_bridge_prereqs() {
   local label="$1"
@@ -1568,8 +1568,8 @@ _loop_state_bridge_prereqs() {
   [[ -x "$LOOP_STATE_NODE_BIN" ]] || LOOP_STATE_NODE_BIN="node"
 
   local host
-  host="$(private_value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA)" || {
-    warn "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA is not set — loop-state-afk MCP not registered for ${label}"
+  host="$(private_value ARGUS_CONFIG_TAILNET_HOST_HOMELAB)" || {
+    warn "ARGUS_CONFIG_TAILNET_HOST_HOMELAB is not set — loop-state-afk MCP not registered for ${label}"
     return 1
   }
 
@@ -1838,7 +1838,7 @@ register_email_mcp() {
 }
 
 # register_x_mcp — the read-only X MCP server on WSL2 (example_conf#1845). It runs the
-# launcher on exhosta over ssh, and ssh carries no environment, so the gate of #1482
+# launcher on homelab over ssh, and ssh carries no environment, so the earlier gate
 # (ARGUS_X_MCP=1, the host flag file) never opened for a WSL2 session and the overnight
 # review lost its X bookmarks. The command forwards ARGUS_X_MCP and the session's directory
 # (Claude Code expands ${VAR:-} in MCP args before it spawns ssh); the launcher opts the
@@ -1963,7 +1963,7 @@ register_antigravity_mcp_servers() {
   fi
 
   local host nb_entry="" ls_entry="" ls_afk_entry=""
-  host="$(private_value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA)" || host=""
+  host="$(private_value ARGUS_CONFIG_TAILNET_HOST_HOMELAB)" || host=""
   if [[ -n "$host" ]]; then
     nb_entry="$(jq -n --arg node "$node_bin" --arg bridge "$bridge" \
       --arg url "https://${host}/mcp" --arg helper "${HOME}/.argus/hooks/sample_board-mcp-headers.mjs" \
@@ -1990,7 +1990,7 @@ register_antigravity_mcp_servers() {
       fi
     fi
   else
-    warn "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA is not set — Antigravity sample_board and loop-state MCP not registered"
+    warn "ARGUS_CONFIG_TAILNET_HOST_HOMELAB is not set — Antigravity sample_board and loop-state MCP not registered"
   fi
 
   local mail_url=""
@@ -2098,7 +2098,7 @@ deploy_antigravity_hooks() {
 # The loader line is the only thing this repo writes into ~/.bashrc; the
 # content lives in envs/<env>/bashrc.d/, linked to ~/.bashrc.d. Any existing
 # line that already loops over ~/.bashrc.d/*.sh counts (WSL2's predates this
-# helper), so it is added at most once. exhosta#102 decision 7a.
+# helper), so it is added at most once. homelab#102 decision 7a.
 ensure_bashrc_loader() {
   local bashrc="${HOME}/.bashrc"
   local loader='for f in ~/.bashrc.d/*.sh; do [ -f "$f" ] && source "$f"; done'

@@ -262,7 +262,7 @@ describe('deploy.sh server', () => {
 
     const log = (await readFile(stubLog, 'utf8')).split('\n');
     expect(log.some((line) => line.startsWith('systemctl'))).toBe(false);
-    expect(log).toContain('ssh example@exhosta systemctl --user restart agent-engine');
+    expect(log).toContain('ssh example@homelab systemctl --user restart agent-engine');
   });
 
   it('keeps *.db out of the --delete sync to the server', async () => {

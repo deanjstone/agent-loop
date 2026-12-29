@@ -143,8 +143,8 @@ describe('plansConfigFromEnv', () => {
   const full = {
     SUPABASE_URL: 'https://example.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'service-role',
-    EXAMPLE_REPO_TOKEN: TOKEN,
-    EXAMPLE_REPO_OWNER_USER_ID: '00000000-0000-4000-8000-000000000001',
+    ARGUS_PLANS_TOKEN: TOKEN,
+    ARGUS_PLANS_OWNER_USER_ID: '00000000-0000-4000-8000-000000000001',
   };
 
   it('returns the config, with no origin override, when all four are set', () => {
@@ -156,21 +156,21 @@ describe('plansConfigFromEnv', () => {
     });
   });
 
-  it('returns null when EXAMPLE_REPO_OWNER_USER_ID is not a UUID', () => {
-    expect(plansConfigFromEnv({ ...full, EXAMPLE_REPO_OWNER_USER_ID: 'dean' })).toBeNull();
+  it('returns null when ARGUS_PLANS_OWNER_USER_ID is not a UUID', () => {
+    expect(plansConfigFromEnv({ ...full, ARGUS_PLANS_OWNER_USER_ID: 'dean' })).toBeNull();
   });
 
-  it('reads EXAMPLE_REPO_BASE_URL as an origin override only: a path on it is dropped', () => {
-    expect(plansConfigFromEnv({ ...full, EXAMPLE_REPO_BASE_URL: 'http://localhost:5173/plans/' })?.origin)
+  it('reads ARGUS_PLANS_BASE_URL as an origin override only: a path on it is dropped', () => {
+    expect(plansConfigFromEnv({ ...full, ARGUS_PLANS_BASE_URL: 'http://localhost:5173/plans/' })?.origin)
       .toBe('http://localhost:5173');
   });
 
-  it('returns null, not the production URL, when EXAMPLE_REPO_BASE_URL is not a URL', () => {
-    expect(plansConfigFromEnv({ ...full, EXAMPLE_REPO_BASE_URL: 'localhost:5173' })).toBeNull();
-    expect(plansConfigFromEnv({ ...full, EXAMPLE_REPO_BASE_URL: 'ftp://localhost' })).toBeNull();
+  it('returns null, not the production URL, when ARGUS_PLANS_BASE_URL is not a URL', () => {
+    expect(plansConfigFromEnv({ ...full, ARGUS_PLANS_BASE_URL: 'localhost:5173' })).toBeNull();
+    expect(plansConfigFromEnv({ ...full, ARGUS_PLANS_BASE_URL: 'ftp://localhost' })).toBeNull();
   });
 
-  it.each(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'EXAMPLE_REPO_TOKEN', 'EXAMPLE_REPO_OWNER_USER_ID'] as const)(
+  it.each(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ARGUS_PLANS_TOKEN', 'ARGUS_PLANS_OWNER_USER_ID'] as const)(
     'returns null when %s is unset or blank',
     (name) => {
       expect(plansConfigFromEnv({ ...full, [name]: undefined })).toBeNull();
@@ -186,7 +186,7 @@ describe('POST /plans on the real server when not configured', () => {
   const saved: Record<string, string | undefined> = {};
 
   beforeAll(async () => {
-    for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'EXAMPLE_REPO_TOKEN', 'EXAMPLE_REPO_OWNER_USER_ID']) {
+    for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ARGUS_PLANS_TOKEN', 'ARGUS_PLANS_OWNER_USER_ID']) {
       saved[name] = process.env[name];
       delete process.env[name];
     }

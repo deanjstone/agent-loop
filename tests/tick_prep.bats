@@ -11,7 +11,7 @@ load test_helper.bash
 
 # link_env LABEL STATUS EXPIRES-AT: what `t3 environment list --json` prints for one linked environment.
 link_env() {
-  printf '[{"environmentId":"e1","label":"%s","urls":["https://exhosta.example:3773"],"access":"full-access","linkedAt":"2026-10-31T08:44:50.289Z","expiresAt":"%s","lastReachedAt":"2026-11-09T03:59:00.000Z","lastError":%s,"status":"%s"}]\n' \
+  printf '[{"environmentId":"e1","label":"%s","urls":["https://homelab.example:3773"],"access":"full-access","linkedAt":"2026-10-31T08:44:50.289Z","expiresAt":"%s","lastReachedAt":"2026-11-09T03:59:00.000Z","lastError":%s,"status":"%s"}]\n' \
     "$1" "$3" "$([ "$2" = reachable ] && echo null || echo '"connect ETIMEDOUT"')" "$2" > "$STUB/t3env.json"
 }
 
@@ -307,7 +307,7 @@ field() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(eva
   echo "2026-11-09T01:00:00Z" > "$STATE/wave-check.since"
   echo "[$(row deanjstone/argus 10 2026-11-09T02:00:00Z W1 '["wave:w1","mode:afk"]' new-one),\
 $(row deanjstone/argus 11 2026-11-08T23:00:00Z W2 '["wave:w2"]' older),\
-$(row deanjstone/exhosta 12 2026-11-09T03:00:00Z Held '["wave:held"]' held-one)]" > "$STUB/rows.json"
+$(row deanjstone/homelab 12 2026-11-09T03:00:00Z Held '["wave:held"]' held-one)]" > "$STUB/rows.json"
   run_prep
   [ "$status" -eq 0 ]
   [ "$(field 'd["wave_check"]["since"]')" = "2026-11-09T01:00:00Z" ]
@@ -630,8 +630,8 @@ PY
 }
 
 @test "an open issue in another repo named by owner/repo#N or a URL holds the map" {
-  map_fixture 3 "Blocked by deanjstone/exhosta#7 and see https://github.com/deanjstone/frontend/issues/9." 2 2
-  issue_fixture deanjstone/exhosta 7 closed
+  map_fixture 3 "Blocked by deanjstone/homelab#7 and see https://github.com/deanjstone/frontend/issues/9." 2 2
+  issue_fixture deanjstone/homelab 7 closed
   issue_fixture deanjstone/frontend 9 open
   echo '[]' > "$STUB/summaryrepos_deanjstone_argus_issues_3_sub_issues.json"
   run_prep
@@ -1453,14 +1453,14 @@ EOF
 }
 
 @test "flags: a gh failure keeps the entry in flags.last for the next pass, promotes nothing and says so" {
-  last_flags "[$(prev_flag deanjstone/argus $SHA_A), $(prev_flag deanjstone/exhosta $SHA_B)]"
+  last_flags "[$(prev_flag deanjstone/argus $SHA_A), $(prev_flag deanjstone/homelab $SHA_B)]"
   deploy_at deanjstone/argus x "$SHA_A"
   : > "$STUB/compare-deanjstone_argus-$SHA_A.fail"
-  deploy_at deanjstone/exhosta x "$SHA_B"
-  compare_says deanjstone/exhosta "$SHA_B" identical
+  deploy_at deanjstone/homelab x "$SHA_B"
+  compare_says deanjstone/homelab "$SHA_B" identical
   run_prep
   [ "$status" -eq 0 ]
-  [ "$(field '[p["repo"] for p in d["flags"]["promoted"]]')" = "['deanjstone/exhosta']" ]
+  [ "$(field '[p["repo"] for p in d["flags"]["promoted"]]')" = "['deanjstone/homelab']" ]
   [ "$(field 'd["flags"]["open"]')" = "[]" ]
   [ "$(lastfield '[f["repo"] for f in d["flags"]]')" = "['deanjstone/argus']" ]
   [ "$(field 'len(d["errors"])')" = 1 ]
@@ -1478,7 +1478,7 @@ EOF
 
 @test "flags: a promoted entry is kept for 24 hours and then dropped" {
   last_flags "[]" '[{"repo": "deanjstone/argus", "sha": "'$SHA_A'", "seen_at": "2026-11-08T05:00:00Z", "issue": null, "note": "fresh"},
-    {"repo": "deanjstone/exhosta", "sha": "'$SHA_B'", "seen_at": "2026-11-08T03:59:59Z", "issue": null, "note": "stale"}]'
+    {"repo": "deanjstone/homelab", "sha": "'$SHA_B'", "seen_at": "2026-11-08T03:59:59Z", "issue": null, "note": "stale"}]'
   run_prep
   [ "$(field '[p["repo"] for p in d["flags"]["promoted"]]')" = "['deanjstone/argus']" ]
   [ "$(lastfield '[p["repo"] for p in d["promoted"]]')" = "['deanjstone/argus']" ]
@@ -1594,9 +1594,9 @@ PYEOF
 
 @test "flags: on homelab with no URL variable and no private-value file, the local board is read (example_conf#1462)" {
   board_stub
-  unset NOTICE_BOARD_URL EXAMPLE_REPO_TAILNET_HOST_EXHOSTA
+  unset NOTICE_BOARD_URL ARGUS_CONFIG_TAILNET_HOST_HOMELAB
   export TICK_PREP_LOCAL_BOARD_URL="http://127.0.0.1:$(cat "$STUB/port")"
-  [ ! -e "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_EXHOSTA" ]
+  [ ! -e "$HOME/.argus/private/ARGUS_CONFIG_TAILNET_HOST_HOMELAB" ]
   run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host homelab
   kill "$BOARD_PID"
   [ "$status" -eq 0 ]
@@ -1608,7 +1608,7 @@ PYEOF
 @test "flags: on homelab the private value still wins over the local board" {
   board_stub
   unset NOTICE_BOARD_URL
-  export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=unreachable.example.invalid
+  export ARGUS_CONFIG_TAILNET_HOST_HOMELAB=unreachable.example.invalid
   export TICK_PREP_LOCAL_BOARD_URL="http://127.0.0.1:$(cat "$STUB/port")"
   run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host homelab
   kill "$BOARD_PID"
@@ -1619,7 +1619,7 @@ PYEOF
 
 @test "flags: on wsl2 with no URL variable and no private-value file, the error names the missing value and the local board is not tried" {
   board_stub
-  unset NOTICE_BOARD_URL EXAMPLE_REPO_TAILNET_HOST_EXHOSTA
+  unset NOTICE_BOARD_URL ARGUS_CONFIG_TAILNET_HOST_HOMELAB
   export TICK_PREP_LOCAL_BOARD_URL="http://127.0.0.1:$(cat "$STUB/port")"
   run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host wsl2
   kill "$BOARD_PID"
@@ -4139,10 +4139,10 @@ $(ghost_row deanjstone/argus 9 deanjstone 2026-11-09T03:00:00Z)]" > "$STUB/rows.
 # floor, what it skipped and how many gh calls it made, by kind. A work order keeps only the latest
 # quota, so without the ledger there was no way to say afterwards whether the floor fired or who spent it.
 
-@test "loop token: every gh call of a pass carries EXAMPLE_REPO_GH_LOOP_TOKEN as GH_TOKEN" {
+@test "loop token: every gh call of a pass carries ARGUS_CONFIG_GH_LOOP_TOKEN as GH_TOKEN" {
   rate_fixture
   quota 4000
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-token-fixture run_prep
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-token-fixture run_prep
   [ "$status" -eq 0 ]
   [ -s "$STUB/token.log" ]
   [ "$(sort -u "$STUB/token.log")" = loop-token-fixture ]
@@ -4158,7 +4158,7 @@ $(ghost_row deanjstone/argus 9 deanjstone 2026-11-09T03:00:00Z)]" > "$STUB/rows.
 @test "loop token: the order never carries the token" {
   rate_fixture
   quota 4000
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-token-fixture run_prep
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-token-fixture run_prep
   ! grep -q loop-token-fixture "$STUB/order.json"
   ! grep -q loop-token-fixture "$STATE/gh-quota.log"
 }
@@ -4530,9 +4530,9 @@ EOF
 app_fixture() {
   local key="$STUB/app.pem"
   openssl genrsa -out "$key" 2048 2>/dev/null
-  export EXAMPLE_REPO_GH_APP_ID=12345
-  EXAMPLE_REPO_GH_APP_PRIVATE_KEY="$(cat "$key")"
-  export EXAMPLE_REPO_GH_APP_PRIVATE_KEY
+  export ARGUS_CONFIG_GH_APP_ID=12345
+  ARGUS_CONFIG_GH_APP_PRIVATE_KEY="$(cat "$key")"
+  export ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   export GH_APP_PRIVATE_DIR="$STUB/private"
   export GH_APP_API_URL=https://api.example.invalid
   cat > "$STUB/curl" <<'SH'
@@ -4553,7 +4553,7 @@ printf 200
 SH
   chmod +x "$STUB/curl"
   export GH_APP_CURL="$STUB/curl"
-  unset EXAMPLE_REPO_GH_LOOP_TOKEN GH_TOKEN
+  unset ARGUS_CONFIG_GH_LOOP_TOKEN GH_TOKEN
 }
 
 @test "app: each gh call carries the installation token of the repo's owner, the quota read the default owner's" {
@@ -4584,7 +4584,7 @@ SH
 @test "app: with no App the ledger says loop-token, or login" {
   rate_fixture
   quota 4000
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-token-fixture run_prep
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-token-fixture run_prep
   [ "$(ledger_field 1 'd["auth"]')" = loop-token ]
   run_prep
   [ "$(ledger_field 2 'd["auth"]')" = login ]
@@ -5086,21 +5086,21 @@ ANSWER_0050='{"author":{"login":"acme-org"},"body":"owner answered: \"Example op
 checks_say() { printf '%s\n' "$3" > "$STUB/checks-$(echo "$1" | tr / _)-$2.json"; }
 
 @test "flags: an open flag with a red check is blocked, named in the order, and listed in flags-blocked.json" {
-  open_flags "acme-org/exhosta $SHA_A homelab/539 PR"
-  deploy_at acme-org/exhosta x "$SHA_B"
-  compare_says acme-org/exhosta "$SHA_A" behind
-  checks_say acme-org/exhosta "$SHA_A" '{"check_runs":[{"id":1,"name":"README guard","status":"completed","conclusion":"failure"},{"id":2,"name":"Lint","status":"completed","conclusion":"success"}]}'
+  open_flags "acme-org/homelab $SHA_A homelab/539 PR"
+  deploy_at acme-org/homelab x "$SHA_B"
+  compare_says acme-org/homelab "$SHA_A" behind
+  checks_say acme-org/homelab "$SHA_A" '{"check_runs":[{"id":1,"name":"README guard","status":"completed","conclusion":"failure"},{"id":2,"name":"Lint","status":"completed","conclusion":"success"}]}'
   run_prep
   [ "$status" -eq 0 ]
   [ "$(field '[f["blocked_checks"] for f in d["flags"]["open"]]')" = "[['README guard']]" ]
-  [ "$(python3 -c 'import json,sys; print([(e["repo"], e["short_sha"], e["issue"], e["checks"]) for e in json.load(open(sys.argv[1]))])' "$STATE/flags-blocked.json")" = "[('acme-org/exhosta', 'aaaaaaa', 'homelab/539', ['README guard'])]" ]
+  [ "$(python3 -c 'import json,sys; print([(e["repo"], e["short_sha"], e["issue"], e["checks"]) for e in json.load(open(sys.argv[1]))])' "$STATE/flags-blocked.json")" = "[('acme-org/homelab', 'aaaaaaa', 'homelab/539', ['README guard'])]" ]
 }
 
 @test "flags: a check that failed and then passed on a re-run is not blocked" {
-  open_flags "acme-org/exhosta $SHA_A homelab/539 PR"
-  deploy_at acme-org/exhosta x "$SHA_B"
-  compare_says acme-org/exhosta "$SHA_A" behind
-  checks_say acme-org/exhosta "$SHA_A" '{"check_runs":[{"id":1,"name":"README guard","status":"completed","conclusion":"failure"},{"id":3,"name":"README guard","status":"completed","conclusion":"success"}]}'
+  open_flags "acme-org/homelab $SHA_A homelab/539 PR"
+  deploy_at acme-org/homelab x "$SHA_B"
+  compare_says acme-org/homelab "$SHA_A" behind
+  checks_say acme-org/homelab "$SHA_A" '{"check_runs":[{"id":1,"name":"README guard","status":"completed","conclusion":"failure"},{"id":3,"name":"README guard","status":"completed","conclusion":"success"}]}'
   run_prep
   [ "$status" -eq 0 ]
   [ "$(field '[f["blocked_checks"] for f in d["flags"]["open"]]')" = "[[]]" ]

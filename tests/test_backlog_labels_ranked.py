@@ -19,7 +19,7 @@ bl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bl)
 
 RULES = {
-    "order_groups": ["bug", "exhosta", "map_child", "rest"],
+    "order_groups": ["bug", "homelab", "map_child", "rest"],
     "map_order": ["deanjstone/frontend#136", "deanjstone/example_conf#1048",
                   "deanjstone/example_conf#1005"],
     "repo_holds": ["deanjstone/budget"],
@@ -41,22 +41,22 @@ def refs(ranked):
 
 
 class RankRows(unittest.TestCase):
-    def test_bug_ahead_of_exhosta(self):
+    def test_bug_ahead_of_homelab(self):
         ranked = bl.rank_rows([
-            row("deanjstone/exhosta", 1),
+            row("deanjstone/homelab", 1),
             row("deanjstone/argus", 2, is_bug=True, created="2026-10-09T00:00:00Z"),
         ], RULES)
-        self.assertEqual(refs(ranked), ["argus#2", "exhosta#1"])
-        self.assertEqual([r["group"] for r in ranked], ["bug", "exhosta"])
+        self.assertEqual(refs(ranked), ["argus#2", "homelab#1"])
+        self.assertEqual([r["group"] for r in ranked], ["bug", "homelab"])
 
-    def test_exhosta_ahead_of_a_map_child(self):
+    def test_homelab_ahead_of_a_map_child(self):
         ranked = bl.rank_rows([
             row("deanjstone/argus", 2, parent_ref="deanjstone/frontend#136", parent_is_map=True,
                 created="2026-09-01T00:00:00Z"),
-            row("deanjstone/exhosta", 1, created="2026-10-09T00:00:00Z"),
+            row("deanjstone/homelab", 1, created="2026-10-09T00:00:00Z"),
         ], RULES)
-        self.assertEqual(refs(ranked), ["exhosta#1", "argus#2"])
-        self.assertEqual([r["group"] for r in ranked], ["exhosta", "map_child"])
+        self.assertEqual(refs(ranked), ["homelab#1", "argus#2"])
+        self.assertEqual([r["group"] for r in ranked], ["homelab", "map_child"])
 
     def test_map_child_ahead_of_the_rest(self):
         ranked = bl.rank_rows([
@@ -131,10 +131,10 @@ class RankRows(unittest.TestCase):
     def test_next_overrides_everything(self):
         ranked = bl.rank_rows([
             row("deanjstone/argus", 1, is_bug=True, wave="W1"),
-            row("deanjstone/exhosta", 2),
+            row("deanjstone/homelab", 2),
             row("deanjstone/argus", 3, wave="Later", labels=["next"], created="2026-10-09T00:00:00Z"),
         ], RULES)
-        self.assertEqual(refs(ranked), ["argus#3", "argus#1", "exhosta#2"])
+        self.assertEqual(refs(ranked), ["argus#3", "argus#1", "homelab#2"])
 
     def test_oldest_next_first(self):
         ranked = bl.rank_rows([
@@ -156,14 +156,14 @@ class RankRows(unittest.TestCase):
     def test_efficiency_labels_ahead_of_every_group_oldest_first(self):
         ranked = bl.rank_rows([
             row("deanjstone/argus", 1, is_bug=True, created="2026-01-01T00:00:00Z"),
-            row("deanjstone/exhosta", 2, created="2026-01-02T00:00:00Z"),
+            row("deanjstone/homelab", 2, created="2026-01-02T00:00:00Z"),
             row("deanjstone/argus", 3, labels=["efficiency:orchestrator"], wave="Later",
                 created="2026-10-05T00:00:00Z"),
-            row("deanjstone/example_conf", 4, labels=["efficiency:exhosta"], wave="W2",
+            row("deanjstone/example_conf", 4, labels=["efficiency:homelab"], wave="W2",
                 created="2026-10-01T00:00:00Z"),
             row("deanjstone/argus", 5, parent_ref="deanjstone/frontend#136", parent_is_map=True),
         ], RULES)
-        self.assertEqual(refs(ranked), ["example_conf#4", "argus#3", "argus#1", "exhosta#2", "argus#5"])
+        self.assertEqual(refs(ranked), ["example_conf#4", "argus#3", "argus#1", "homelab#2", "argus#5"])
 
     def test_efficiency_dx_ranks_in_efficiency_first_tier_ahead_of_bugs_and_maps(self):
         ranked = bl.rank_rows([
@@ -174,7 +174,7 @@ class RankRows(unittest.TestCase):
                 created="2026-10-03T00:00:00Z"),
             row("deanjstone/argus", 4, labels=["efficiency:orchestrator"], wave="Later",
                 created="2026-10-05T00:00:00Z"),
-            row("deanjstone/example_conf", 5, labels=["efficiency:exhosta"], wave="W2",
+            row("deanjstone/example_conf", 5, labels=["efficiency:homelab"], wave="W2",
                 created="2026-10-01T00:00:00Z"),
         ], RULES)
         self.assertEqual(refs(ranked),
@@ -183,7 +183,7 @@ class RankRows(unittest.TestCase):
     def test_efficiency_rows_keep_their_own_group(self):
         ranked = bl.rank_rows([
             row("deanjstone/argus", 1, labels=["efficiency:orchestrator"], is_bug=True),
-            row("deanjstone/argus", 2, labels=["efficiency:exhosta"]),
+            row("deanjstone/argus", 2, labels=["efficiency:homelab"]),
         ], RULES)
         self.assertEqual({bl.short_ref(r): r["group"] for r in ranked},
                          {"argus#1": "bug", "argus#2": "rest"})
@@ -199,7 +199,7 @@ class RankRows(unittest.TestCase):
 
     def test_efficiency_row_in_a_held_repo_is_still_left_out(self):
         ranked = bl.rank_rows([
-            row("deanjstone/budget", 1, labels=["efficiency:exhosta"]),
+            row("deanjstone/budget", 1, labels=["efficiency:homelab"]),
             row("deanjstone/argus", 2),
         ], RULES)
         self.assertEqual(refs(ranked), ["argus#2"])
@@ -287,7 +287,7 @@ class LabelFile(unittest.TestCase):
     def test_the_names_the_code_reads_are_all_declared(self):
         self.assertEqual([n for n in bl.CODE_READS if n not in self.DOC["labels"]], [])
         for name in ("wave:w1", "mode:afk", "needs:owner", "steer:next", "type:bug", "wayfinder:map",
-                     "wayfinder:research", "efficiency:exhosta", "efficiency:orchestrator",
+                     "wayfinder:research", "efficiency:homelab", "efficiency:orchestrator",
                      "efficiency:dx", "model:opus"):
             self.assertIn(name, bl.CODE_READS)
 
@@ -422,7 +422,7 @@ class LiftScope(unittest.TestCase):
     """A scoped budget lift (example_conf#1772): a live `budget_lift_scope` override narrows a live budget lift
     to listed maps' children and listed issues. Rows are marked in or out; nothing is marked without a scope."""
 
-    SCOPE = {"maps": ["acme-org/example_conf#1763", "acme-org/exhosta#515"],
+    SCOPE = {"maps": ["acme-org/example_conf#1763", "acme-org/homelab#515"],
              "issues": ["acme-org/example_conf#1772"]}
     LIVE = datetime(2026, 11, 27, 12, 0, tzinfo=timezone(timedelta(hours=11)))
 
@@ -455,12 +455,12 @@ class LiftScope(unittest.TestCase):
         ranked = bl.rank_rows([
             row("acme-org/example_conf", 1527, parent_ref="acme-org/example_conf#1668", parent_is_map=True),
             row("acme-org/example_conf", 1790, parent_ref="acme-org/example_conf#1763", parent_is_map=True),
-            row("acme-org/exhosta", 520, parent_ref="acme-org/exhosta#515", parent_is_map=True),
+            row("acme-org/homelab", 520, parent_ref="acme-org/homelab#515", parent_is_map=True),
             row("acme-org/example_conf", 1772),
             row("acme-org/example_conf", 1532),
         ], rules)
         marks = {bl.short_ref(r): r["lift_scope"] for r in ranked}
-        self.assertEqual(marks, {"example_conf#1527": "out", "example_conf#1790": "in", "exhosta#520": "in",
+        self.assertEqual(marks, {"example_conf#1527": "out", "example_conf#1790": "in", "homelab#520": "in",
                                  "example_conf#1772": "in", "example_conf#1532": "out"})
 
     def test_the_scope_matches_across_the_owner_move(self):
@@ -487,7 +487,7 @@ class LiftScope(unittest.TestCase):
     def test_a_scoped_map_with_no_open_child_is_named(self):
         rules = dict(RULES, lift_scope=self.SCOPE)
         rows = [row("acme-org/example_conf", 1790, parent_ref="acme-org/example_conf#1763", parent_is_map=True)]
-        self.assertEqual(bl.childless_scoped_maps(rows, rules), ["acme-org/exhosta#515"])
+        self.assertEqual(bl.childless_scoped_maps(rows, rules), ["acme-org/homelab#515"])
         self.assertEqual(bl.childless_scoped_maps(rows, dict(RULES, lift_scope=None)), [])
 
 
@@ -567,15 +567,15 @@ class OneBugSlotAndSecurityOrder(unittest.TestCase):
 
     def test_security_ranks_ahead_of_dev_work_even_without_security_in_order_groups(self):
         ranked = bl.rank_rows([
-            row("deanjstone/exhosta", 1, created="2026-01-01T00:00:00Z"),
+            row("deanjstone/homelab", 1, created="2026-01-01T00:00:00Z"),
             row("deanjstone/argus", 2, parent_ref="deanjstone/frontend#136", parent_is_map=True,
                 created="2026-01-02T00:00:00Z"),
             row("deanjstone/argus", 3, created="2026-01-03T00:00:00Z"),
             row("deanjstone/atto", 4, labels=["type:security"], created="2026-02-01T00:00:00Z"),
             row("deanjstone/argus", 5, is_bug=True, created="2026-03-01T00:00:00Z"),
         ], RULES)
-        self.assertEqual(refs(ranked), ["argus#5", "atto#4", "exhosta#1", "argus#2", "argus#3"])
-        self.assertEqual([r["group"] for r in ranked], ["bug", "security", "exhosta", "map_child", "rest"])
+        self.assertEqual(refs(ranked), ["argus#5", "atto#4", "homelab#1", "argus#2", "argus#3"])
+        self.assertEqual([r["group"] for r in ranked], ["bug", "security", "homelab", "map_child", "rest"])
 
     def test_security_alias_and_title_prefix_recognised(self):
         self.assertTrue(bl.is_security_issue(["type:security"], "anything"))
@@ -655,20 +655,20 @@ class PriorityClass(unittest.TestCase):
 
     def test_an_efficiency_row_in_a_busy_repo_outranks_a_plain_row_in_an_idle_repo(self):
         ranked = bl.rank_rows([
-            row("deanjstone/exhosta", 4, created="2026-01-01T00:00:00Z"),
+            row("deanjstone/homelab", 4, created="2026-01-01T00:00:00Z"),
             row("deanjstone/example_conf", 3, labels=["efficiency:dx"], created="2026-02-01T00:00:00Z"),
         ], RULES, running_repos={"deanjstone/example_conf"})
-        self.assertEqual(refs(ranked), ["example_conf#3", "exhosta#4"])
+        self.assertEqual(refs(ranked), ["example_conf#3", "homelab#4"])
 
     def test_a_priority_row_ranks_first_behind_only_steer_next(self):
         rules = dict(PRIORITY_RULES, take_next=["deanjstone/argus#9"])
         ranked = bl.rank_rows([
             row("deanjstone/argus", 9, created="2026-01-01T00:00:00Z"),
             row("deanjstone/argus", 8, is_bug=True, created="2026-01-02T00:00:00Z"),
-            row("deanjstone/exhosta", 7, labels=["efficiency:orchestrator"], created="2026-03-01T00:00:00Z"),
+            row("deanjstone/homelab", 7, labels=["efficiency:orchestrator"], created="2026-03-01T00:00:00Z"),
             row("deanjstone/argus", 6, labels=["steer:next"], created="2026-04-01T00:00:00Z"),
         ], rules)
-        self.assertEqual(refs(ranked), ["argus#6", "exhosta#7", "argus#9", "argus#8"])
+        self.assertEqual(refs(ranked), ["argus#6", "homelab#7", "argus#9", "argus#8"])
 
     def test_a_priority_bug_runs_while_another_bug_runs_and_other_bugs_do_not(self):
         priority_bug = under(row("deanjstone/argus", 1, is_bug=True), PRIORITY_MAP)
@@ -678,15 +678,15 @@ class PriorityClass(unittest.TestCase):
         self.assertEqual(refs(ranked), ["argus#1"])
 
     def test_a_bug_blocking_a_priority_row_is_in_the_class(self):
-        blocked = dict(row("deanjstone/exhosta", 3, labels=["efficiency:orchestrator"]),
+        blocked = dict(row("deanjstone/homelab", 3, labels=["efficiency:orchestrator"]),
                        blocked_by=[{"repo": "deanjstone/argus", "number": 7, "state": "OPEN"}])
         blocker = row("deanjstone/argus", 7, is_bug=True)
         other_bug = row("deanjstone/argus", 8, is_bug=True)
         reasons = bl.priority_reasons([blocked, blocker, other_bug], PRIORITY_RULES)
-        self.assertEqual(reasons, {bl.fold_owner("deanjstone/exhosta#3"): "label",
+        self.assertEqual(reasons, {bl.fold_owner("deanjstone/homelab#3"): "label",
                                    bl.fold_owner("deanjstone/argus#7"): "blocks"})
         ranked = bl.rank_rows([blocked, blocker, other_bug], PRIORITY_RULES, running_bug=True)
-        self.assertEqual(refs(ranked), ["exhosta#3", "argus#7"])
+        self.assertEqual(refs(ranked), ["homelab#3", "argus#7"])
         self.assertEqual([r["priority"] for r in ranked], ["label", "blocks"])
 
     def test_a_blocker_chain_of_three_or_more_stays_in_the_class_to_any_depth(self):
@@ -697,7 +697,7 @@ class PriorityClass(unittest.TestCase):
         lower = dict(row("deanjstone/context", 608), blocked_by=[{"repo": "deanjstone/argus", "number": 24, "state": "OPEN"}])
         argus = dict(row("deanjstone/argus", 24), blocked_by=[{"repo": "deanjstone/context", "number": 432, "state": "OPEN"}])
         floor = row("deanjstone/context", 432)
-        off_path = row("deanjstone/exhosta", 5)
+        off_path = row("deanjstone/homelab", 5)
         reasons = bl.priority_reasons([top, middle, lower, argus, floor, off_path], PRIORITY_RULES)
         self.assertEqual(reasons, {
             bl.fold_owner("deanjstone/context#610"): "label",
@@ -733,7 +733,7 @@ class PriorityClass(unittest.TestCase):
 
     def test_no_priority_list_leaves_the_order_unchanged(self):
         rows = [
-            row("deanjstone/exhosta", 1, created="2026-01-01T00:00:00Z"),
+            row("deanjstone/homelab", 1, created="2026-01-01T00:00:00Z"),
             row("deanjstone/argus", 2, is_bug=True, created="2026-01-02T00:00:00Z"),
             row("deanjstone/argus", 3, labels=["efficiency:orchestrator"], created="2026-01-03T00:00:00Z"),
             row("deanjstone/atto", 4, labels=["type:security"], created="2026-01-04T00:00:00Z"),
@@ -827,14 +827,14 @@ class PriorityChildOfListedIssue(unittest.TestCase):
         rules = bl.parse_rules({"version": 1, "priority": {"issues": ["deanjstone/example_memory#683"], "paused": True}})
         parent = takeable_row("deanjstone/example_memory", 683)
         child = under(takeable_row("deanjstone/example_ops", 40), "deanjstone/example_memory#683")
-        other = takeable_row("deanjstone/exhosta", 1, created="2026-01-01T00:00:00Z")
+        other = takeable_row("deanjstone/homelab", 1, created="2026-01-01T00:00:00Z")
         reasons = bl.priority_reasons([parent, child, other], rules)
         self.assertEqual(reasons, {bl.fold_owner("deanjstone/example_memory#683"): "exempt",
                                    bl.fold_owner("deanjstone/example_ops#40"): "ancestor"})
         status = bl.priority_status([parent, child, other], rules,
-                                    ["deanjstone/example_ops#40", "deanjstone/exhosta#1"], slotted=set())
+                                    ["deanjstone/example_ops#40", "deanjstone/homelab#1"], slotted=set())
         self.assertTrue(status["priority"]["deanjstone/example_ops#40"])
-        self.assertFalse(status["priority"]["deanjstone/exhosta#1"])
+        self.assertFalse(status["priority"]["deanjstone/homelab#1"])
 
     def test_a_declared_parent_line_links_a_child_without_a_sub_issue(self):
         body = "Context.\n\nParent: deanjstone/example_memory#683\n"

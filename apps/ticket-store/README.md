@@ -45,4 +45,4 @@ Tests use temp folders and an injected GitHub creator. They never call GitHub.
 
 ## Deploy
 
-Nothing is deployed. Running the index service on exhosta is an owner step, not part of this package yet. When it is deployed, its install path and unit go in this package, not in example_conf.
+Nothing is deployed. Running the index service on homelab is an owner step, not part of this package yet. When it is deployed, its install path and unit go in this package, not in example_conf.

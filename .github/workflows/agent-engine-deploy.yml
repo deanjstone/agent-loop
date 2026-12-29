@@ -1,9 +1,9 @@
-name: agent-engine Deploy (HSTB)
+name: agent-engine Deploy (WSL2)
 
 # A dispatch is still a deploy: an owner step, never run by an agent. It redeploys this target at the head of `deploy`.
-# agent-engine runs as the `agent-engine.service` user unit on HSTB.
+# agent-engine runs as the `agent-engine.service` user unit on WSL2.
 # The owner approves a promotion card on the ops hub, the hub fast-forwards `deploy`, and
-# this push runs apps/agent-engine/deploy.sh on the HSTB deploy runner (argus#1025,
+# this push runs apps/agent-engine/deploy.sh on the WSL2 deploy runner (argus#1025,
 # example_conf#1048). Merging to `main` deploys nothing (docs/deploy-branch.md).
 #
 # It runs deploy.sh itself, from the deploy copy at `origin/deploy`, so the approval and the
@@ -51,12 +51,12 @@ jobs:
         run: node scripts/deploy/deploy-scope.mjs --importer apps/agent-engine --prefix apps/agent-engine/ --prefix .github/workflows/agent-engine-deploy.yml --before "$(jq -r '.before // empty' "$GITHUB_EVENT_PATH")" --after "$GITHUB_SHA"
 
   deploy:
-    name: Deploy agent-engine on HSTB
+    name: Deploy agent-engine on WSL2
     # Only a push to `deploy` ships; the same file on any other ref does not. The runner cannot
     # filter by branch, so this line is the filter.
     needs: scope
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/deploy' && needs.scope.outputs.deploy == 'true'
-    runs-on: [self-hosted, hstb-deploy]
+    runs-on: [self-hosted, wsl2-deploy]
     timeout-minutes: 30
     steps:
       # The runner is a `systemd --user` unit with an explicit PATH (fnm's alias bin, then

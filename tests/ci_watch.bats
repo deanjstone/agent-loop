@@ -103,7 +103,7 @@ started() { grep -c "start --no-block loop-wake@direction.service" "$STUB/system
 @test "a pass that read checks uses the loop token and leaves a ledger line (example_conf#1698)" {
   slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"IN_PROGRESS","conclusion":"","detailsUrl":"u"}]}' > "$STUB/checks.json"
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-token-fixture run python3 "$SCRIPT" direction
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-token-fixture run python3 "$SCRIPT" direction
   [ "$status" -eq 0 ]
   [ "$(sort -u "$STUB/token.log")" = loop-token-fixture ]
   [ "$(wc -l < "$STATE/gh-quota.log")" -eq 1 ]

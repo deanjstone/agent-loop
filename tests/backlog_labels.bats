@@ -582,18 +582,18 @@ PY
 }
 
 @test "rows: a combined search over the cap falls back to one search per repo (example_conf#1889)" {
-  repos "deanjstone/argus" "deanjstone/exhosta"
+  repos "deanjstone/argus" "deanjstone/homelab"
   mkdir -p "$HOME/search-repo"
   open_issue "deanjstone/argus#1" "wave:w1,mode:afk"
   cp "$HOME/search.json" "$HOME/search-repo/deanjstone_argus.json"
   echo '{"data":{"search":{"issueCount":0,"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}' >"$HOME/search.json"
-  open_issue "deanjstone/exhosta#2" "wave:w2,mode:hitl"
+  open_issue "deanjstone/homelab#2" "wave:w2,mode:hitl"
   cp "$HOME/search.json" "$HOME/search-repo/deanjstone_exhosta.json"
   echo '{"data":{"search":{"issueCount":1006,"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}' >"$HOME/search.json"
   run --separate-stderr python3 "$SCRIPT" rows
   [ "$status" -eq 0 ]
   [[ "$stderr" == *"repo by repo"* ]]
-  python3 -c 'import json,sys; r=json.loads(sys.argv[1]); assert sorted((x["repo"], x["number"]) for x in r) == [("deanjstone/argus", 1), ("deanjstone/exhosta", 2)], r' "$output"
+  python3 -c 'import json,sys; r=json.loads(sys.argv[1]); assert sorted((x["repo"], x["number"]) for x in r) == [("deanjstone/argus", 1), ("deanjstone/homelab", 2)], r' "$output"
 }
 
 @test "rows: a single repo over the cap splits by created date, and fails only when one day is still capped" {
@@ -674,7 +674,7 @@ PY
   run python3 "$SCRIPT" queue --takeable
   [ "$status" -eq 0 ]
   [ "$(cut -f5 <<<"$output" | tr '\n' ' ')" = "argus#3 argus#4 argus#5 " ]
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [ "$(cut -f9 <<<"$output" | tr '\n' ' ')" = "argus#3 argus#4 argus#5 " ]
@@ -698,7 +698,7 @@ PY
   run python3 "$SCRIPT" queue --takeable
   [ "$status" -eq 0 ]
   [ "$(cut -f5 <<<"$output" | tr '\n' ' ')" = "argus#2 argus#3 " ]
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [ "$(cut -f9 <<<"$output" | tr '\n' ' ')" = "argus#2 argus#3 " ]
@@ -812,11 +812,11 @@ write_directives() {  # write_directives <extra record YAML>; BACKLOG_DIRECTIVES
   directives_result "$(printf 'version: 1\nrepo_holds:\n  - repo: deanjstone/budget\n    reason: held\ntake_next: []\n%s\n' "$1")" >"$BACKLOG_DIRECTIVES"
 }
 
-@test "queue --takeable --ranked: bug, exhosta, map child in map_order, rest; held repo out; research is lane=child; next first (#1057)" {
-  repos "deanjstone/argus" "deanjstone/exhosta" "deanjstone/budget" "deanjstone/frontend"
+@test "queue --takeable --ranked: bug, homelab, map child in map_order, rest; held repo out; research is lane=child; next first (#1057)" {
+  repos "deanjstone/argus" "deanjstone/homelab" "deanjstone/budget" "deanjstone/frontend"
   open_issue "deanjstone/argus#1" "wave:w1,mode:afk" "2026-01-01T00:00:00Z"
   open_issue "deanjstone/argus#2" "wave:w1,mode:afk" "2026-02-01T00:00:00Z"
-  open_issue "deanjstone/exhosta#3" "wave:w1,mode:afk" "2026-03-01T00:00:00Z"
+  open_issue "deanjstone/homelab#3" "wave:w1,mode:afk" "2026-03-01T00:00:00Z"
   open_issue "deanjstone/argus#4" "wave:w1,mode:afk" "2026-04-01T00:00:00Z"
   open_issue "deanjstone/argus#5" "wave:w1,mode:afk" "2026-05-01T00:00:00Z"
   open_issue "deanjstone/budget#321" "wave:w1,mode:afk,bug" "2026-01-01T00:00:00Z"
@@ -827,10 +827,10 @@ write_directives() {  # write_directives <extra record YAML>; BACKLOG_DIRECTIVES
   set_issue "deanjstone/argus#4" '{"parent": {"number": 931, "repository": {"nameWithOwner": "deanjstone/argus"}, "labels": {"nodes": [{"name": "wayfinder:map"}]}}}'
   set_issue "deanjstone/frontend#8" '{"parent": {"number": 136, "repository": {"nameWithOwner": "deanjstone/frontend"}, "labels": {"nodes": [{"name": "wayfinder:map"}]}}}'
   set_issue "deanjstone/argus#5" '{"parent": {"number": 50, "repository": {"nameWithOwner": "deanjstone/argus"}, "labels": {"nodes": [{"name": "enhancement"}]}}}'
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order:\n  - deanjstone/frontend#136\n  - deanjstone/argus#931'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order:\n  - deanjstone/frontend#136\n  - deanjstone/argus#931'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
-  [ "$(cut -f1,2,3,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,rest,-,slot,argus#7 2,bug,-,slot,argus#2 3,exhosta,-,slot,exhosta#3 4,map_child,0,slot,frontend#8 5,map_child,1,slot,argus#4 6,rest,-,slot,argus#1 7,rest,-,slot,argus#5 8,rest,-,child,argus#6 " ]
+  [ "$(cut -f1,2,3,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,rest,-,slot,argus#7 2,bug,-,slot,argus#2 3,homelab,-,slot,homelab#3 4,map_child,0,slot,frontend#8 5,map_child,1,slot,argus#4 6,rest,-,slot,argus#1 7,rest,-,slot,argus#5 8,rest,-,child,argus#6 " ]
   [[ "$output" != *"budget#321"* ]]
 }
 
@@ -874,13 +874,13 @@ write_directives() {  # write_directives <extra record YAML>; BACKLOG_DIRECTIVES
   open_issue "deanjstone/argus#1" "wave:w1,mode:hitl,efficiency:orchestrator" "2026-01-01T00:00:00Z" "" "deanjstone/argus#2"
   open_issue "deanjstone/argus#2" "wave:w1,mode:afk" "2026-01-02T00:00:00Z"
   open_issue "deanjstone/argus#3" "wave:w1,mode:afk" "2026-01-01T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: true'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: true'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [ "$(cut -f9 <<<"$output" | tr '\n' ' ')" = "argus#2 " ]
   [[ "$output" == *"priority=blocks"* ]]
   [[ "$stderr" == *"priority paused: 1 off-priority takeable row(s) left out"* ]]
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: false'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: false'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [ "$(cut -f9 <<<"$output" | tr '\n' ' ')" = "argus#2 argus#3 " ]
@@ -893,7 +893,7 @@ write_directives() {  # write_directives <extra record YAML>; BACKLOG_DIRECTIVES
   open_issue "deanjstone/argus#1" "wave:w1,mode:afk,efficiency:orchestrator" "2026-01-01T00:00:00Z" "" "deanjstone/argus#2"
   open_issue "deanjstone/argus#2" "wave:w1,mode:afk" "2026-01-02T00:00:00Z"
   open_issue "deanjstone/argus#3" "wave:w1,mode:afk" "2026-01-01T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: true'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: true'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [ "$(cut -f9 <<<"$output" | tr '\n' ' ')" = "argus#2 " ]
@@ -909,7 +909,7 @@ write_directives() {  # write_directives <extra record YAML>; BACKLOG_DIRECTIVES
   open_issue "acme-org/tracker#121" "" "2026-01-01T00:00:00Z"
   set_parent "deanjstone/frontend#347" "acme-org/tracker#121" ""
   set_parent "acme-org/tracker#121" "acme-org/tracker#1" ""
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []\npriority:\n  maps: [acme-org/tracker#1]\n  paused: false'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []\npriority:\n  maps: [acme-org/tracker#1]\n  paused: false'
   run python3 "$SCRIPT" priority deanjstone/frontend#347 deanjstone/frontend#348
   [ "$status" -eq 0 ]
   python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["priority"] == {"deanjstone/frontend#347": True, "deanjstone/frontend#348": False}, d; assert d["paused"] is False, d; assert d["reasons"]["deanjstone/frontend#347"] == "ancestor", d' "$output"
@@ -927,7 +927,7 @@ write_directives() {  # write_directives <extra record YAML>; BACKLOG_DIRECTIVES
   # #3 is in the class by label but still has an open sub-issue; #4 is finished but off the class.
   open_issue "deanjstone/argus#3" "wave:w1,mode:afk,wayfinder:map,efficiency:orchestrator" "2026-01-03T00:00:00Z" "" "" "" 2 1
   open_issue "deanjstone/argus#4" "wave:w1,mode:afk,wayfinder:map" "2026-01-04T00:00:00Z" "" "" "" 1 1
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: true'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []\npriority:\n  labels: [efficiency:orchestrator]\n  paused: true'
   run python3 "$SCRIPT" priority deanjstone/argus#1
   [ "$status" -eq 0 ]
   python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["finished_maps"] == ["deanjstone/argus#2"], d; assert d["waiting_count"] == 0, d' "$output"
@@ -939,7 +939,7 @@ write_directives() {  # write_directives <extra record YAML>; BACKLOG_DIRECTIVES
   open_issue "deanjstone/research#2" "wave:w1,mode:afk,wayfinder:research" "2026-02-01T00:00:00Z"
   open_issue "deanjstone/argus#3" "wave:w1,mode:afk,bug" "2026-03-01T00:00:00Z"
   open_issue "deanjstone/research#4" "wave:w1,mode:afk,wayfinder:research" "2026-04-01T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run python3 "$SCRIPT" queue --takeable --ranked --lane child
   [ "$status" -eq 0 ]
   [ "$(cut -f1,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "3,child,research#2 4,child,research#4 " ]
@@ -969,7 +969,7 @@ PY
   comment_on "deanjstone/research#2" "A question for you" 'owner answered: "Example option", 25 Nov 2026 05:54 AEDT; re-raise only if the verdict changes.'
   comment_on "deanjstone/research#3" "Resolution: research verdict adapt."
   comment_on "deanjstone/research#4" "I looked at this and have a question" "Mentions findings in the middle of prose, not as a heading."
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked --lane child
   [ "$status" -eq 0 ]
   [ "$(cut -f1,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "2,child,research#2 4,child,research#4 5,child,research#5 " ]
@@ -988,7 +988,7 @@ PY
 Verdict: adapt." "## Full thread"
   comment_on "deanjstone/research#2" "## Also bookmarked on X" "I would post a findings comment next, once the research is done."
   comment_on "deanjstone/research#3" "## Findings from a research run on Anthropic API credits" "Verdict: adopt."
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked --lane child
   [ "$status" -eq 0 ]
   [ "$(cut -f1,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "2,child,research#2 " ]
@@ -1006,7 +1006,7 @@ Verdict: adapt." "## Full thread"
 Research child now, or defer?" 'owner answered: "Example option", 1 Dec 2026 14:46 AEDT; re-raise only if the research finishes.'
   comment_on "deanjstone/research#2" "## Findings: adapt
 **Verdict: adapt.**" 'owner answered: "Example option", 1 Dec 2026 09:00 AEDT; re-raise only if the verdict changes.'
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked --lane child
   [ "$status" -eq 0 ]
   [ "$(cut -f1,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,child,research#1 " ]
@@ -1028,7 +1028,7 @@ Phase 1 is done." "## Checkpoint 2 of 5: History" "## Checkpoint 3 of 5: Operati
 
 Done."
   comment_on "deanjstone/research#3" "## Checkpoint 1 of 5: Map" "## Checkpoint 4 of 5: Recommendations (draft)" "Next: Phase 5, not Next for you: yet"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked --lane child
   [ "$status" -eq 0 ]
   [ "$(cut -f1,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "3,child,research#3 " ]
@@ -1042,7 +1042,7 @@ Done."
     open_issue "deanjstone/research#$n" "wave:w1,mode:afk,wayfinder:research" "2026-0$n-01T00:00:00Z"
   done
   comment_on "deanjstone/research#1" "## Findings: Obscura against Chrome"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked --lane child --limit 1
   [ "$status" -eq 0 ]
   [ "$(cut -f1,4,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "2,child,research#2 " ]
@@ -1054,7 +1054,7 @@ Done."
   open_issue "deanjstone/research#1" "wave:w1,mode:afk,wayfinder:research" "2026-01-01T00:00:00Z"
   open_issue "deanjstone/argus#2" "wave:w1,mode:afk" "2026-02-01T00:00:00Z"
   touch "$HOME/comments-fail"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [[ "$output" == *"research#1"* ]]
@@ -1068,29 +1068,29 @@ Done."
   [ "$status" -ne 0 ]
 }
 
-@test "queue --takeable --ranked: a exhosta moved to acme-org still ranks in the exhosta group (example_conf#1644)" {
+@test "queue --takeable --ranked: a homelab moved to acme-org still ranks in the homelab group (example_conf#1644)" {
   repos "deanjstone/argus"
-  org_repos acme-org "acme-org/exhosta"
+  org_repos acme-org "acme-org/homelab"
   open_issue "deanjstone/argus#1" "wave:w1,mode:afk" "2026-01-01T00:00:00Z"
-  open_issue "acme-org/exhosta#2" "wave:w1,mode:afk" "2026-03-01T00:00:00Z"
+  open_issue "acme-org/homelab#2" "wave:w1,mode:afk" "2026-03-01T00:00:00Z"
   open_issue "deanjstone/argus#3" "wave:w1,mode:afk,bug" "2026-04-01T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
-  [ "$(cut -f1,2,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,bug,argus#3 2,exhosta,exhosta#2 3,rest,argus#1 " ]
+  [ "$(cut -f1,2,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,bug,argus#3 2,homelab,homelab#2 3,rest,argus#1 " ]
 }
 
-@test "queue --takeable --ranked: efficiency:exhosta and efficiency:orchestrator rows rank first, oldest first, behind next (example_conf#1270)" {
-  repos "deanjstone/argus" "deanjstone/exhosta" "deanjstone/example_conf"
+@test "queue --takeable --ranked: efficiency:homelab and efficiency:orchestrator rows rank first, oldest first, behind next (example_conf#1270)" {
+  repos "deanjstone/argus" "deanjstone/homelab" "deanjstone/example_conf"
   open_issue "deanjstone/argus#1" "wave:w1,mode:afk,bug" "2026-01-01T00:00:00Z"
-  open_issue "deanjstone/exhosta#2" "wave:w1,mode:afk" "2026-01-02T00:00:00Z"
+  open_issue "deanjstone/homelab#2" "wave:w1,mode:afk" "2026-01-02T00:00:00Z"
   open_issue "deanjstone/example_conf#3" "wave:later,mode:afk,efficiency:orchestrator" "2026-10-05T00:00:00Z"
-  open_issue "deanjstone/argus#4" "wave:w2,mode:afk,efficiency:exhosta" "2026-10-01T00:00:00Z"
+  open_issue "deanjstone/argus#4" "wave:w2,mode:afk,efficiency:homelab" "2026-10-01T00:00:00Z"
   open_issue "deanjstone/argus#5" "wave:later,mode:afk,next" "2026-10-09T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
-  [ "$(cut -f1,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,argus#5 2,argus#4 3,example_conf#3 4,argus#1 5,exhosta#2 " ]
+  [ "$(cut -f1,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,argus#5 2,argus#4 3,example_conf#3 4,argus#1 5,homelab#2 " ]
 }
 
 @test "queue --takeable --label: keeps only takeable rows carrying the label, in both listings (example_conf#1270)" {
@@ -1098,11 +1098,11 @@ Done."
   open_issue "deanjstone/argus#2" "wave:w1,mode:afk" "2026-01-02T00:00:00Z"
   open_issue "deanjstone/argus#3" "wave:w1,mode:hitl,efficiency:orchestrator" "2026-01-03T00:00:00Z"
   open_issue "deanjstone/argus#4" "wave:later,mode:afk,efficiency:orchestrator" "2026-01-04T00:00:00Z" "" "deanjstone/argus#99"
-  open_issue "deanjstone/argus#5" "wave:later,mode:afk,efficiency:exhosta" "2026-01-05T00:00:00Z"
+  open_issue "deanjstone/argus#5" "wave:later,mode:afk,efficiency:homelab" "2026-01-05T00:00:00Z"
   run python3 "$SCRIPT" queue --takeable --label efficiency:orchestrator
   [ "$status" -eq 0 ]
   [ "$(cut -f5 <<<"$output" | tr '\n' ' ')" = "argus#1 " ]
-  run python3 "$SCRIPT" queue --label efficiency:exhosta
+  run python3 "$SCRIPT" queue --label efficiency:homelab
   [ "$(cut -f5 <<<"$output" | tr '\n' ' ')" = "argus#5 " ]
   run python3 "$SCRIPT" queue --takeable --label no-such-label
   [ "$status" -eq 0 ]
@@ -1298,7 +1298,7 @@ everything_under_old_names() {
 @test "sweep: one repo that has a name is enough; the warning is per name, not per repo" {
   all_labels deanjstone/argus
   all_labels deanjstone/example_app_9
-  drop_label deanjstone/example_app_9 efficiency:exhosta
+  drop_label deanjstone/example_app_9 efficiency:homelab
   drop_label deanjstone/example_app_9 needs:owner
   run python3 "$SCRIPT" sweep
   [[ "$output" != *"exist in no repo"* ]]
@@ -1549,16 +1549,16 @@ PY
 }
 
 @test "queue --takeable --ranked: a type:bug issue ranks in the bug group like a bug-labelled one, and steer:next steers like next" {
-  repos "deanjstone/argus" "deanjstone/exhosta"
-  open_issue "deanjstone/exhosta#1" "wave:w1,mode:afk" "2026-01-01T00:00:00Z"
+  repos "deanjstone/argus" "deanjstone/homelab"
+  open_issue "deanjstone/homelab#1" "wave:w1,mode:afk" "2026-01-01T00:00:00Z"
   open_issue "deanjstone/argus#2" "wave:w1,mode:afk,type:bug" "2026-02-01T00:00:00Z"
   open_issue "deanjstone/argus#3" "wave:w1,mode:afk,bug" "2026-03-01T00:00:00Z"
   open_issue "deanjstone/argus#4" "wave:later,mode:afk,steer:next" "2026-04-01T00:00:00Z"
   open_issue "deanjstone/argus#5" "wave:later,mode:afk,next" "2026-05-01T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
-  [ "$(cut -f1,2,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,rest,argus#4 2,rest,argus#5 3,bug,argus#2 4,bug,argus#3 5,exhosta,exhosta#1 " ]
+  [ "$(cut -f1,2,9 <<<"$output" | tr '\t' ',' | tr '\n' ' ')" = "1,rest,argus#4 2,rest,argus#5 3,bug,argus#2 4,bug,argus#3 5,homelab,homelab#1 " ]
 }
 
 @test "queue --label: asks for either name of a renamed label" {
@@ -1738,7 +1738,7 @@ PY
   open_issue "acme-org/atto#10" "wave:w1,mode:afk,type:feat" "2026-01-04T00:00:00Z"
   open_issue "acme-org/atto#11" "wave:w1,mode:afk,type:security" "2026-01-05T00:00:00Z"
   echo '{"slots":[{"issue":"acme-org/example_conf#1906","state":"running"}]}' >"$BACKLOG_SLOTS"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [ "$(cut -f9 <<<"$output" | tr '\n' ' ')" = "atto#11 atto#10 config#1920 " ]
@@ -1751,7 +1751,7 @@ PY
   open_issue "acme-org/config#1910" "wave:w1,mode:afk,type:bug" "2026-01-02T00:00:00Z"
   open_issue "acme-org/atto#11" "wave:w1,mode:afk,type:security" "2026-01-05T00:00:00Z"
   echo '{"slots":[{"issue":"acme-org/config#1906","state":"awaiting_ci"}]}' >"$BACKLOG_SLOTS"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []'
   run python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [ "$(cut -f9 <<<"$output" | tr '\n' ' ')" = "config#1910 atto#11 " ]
@@ -1761,7 +1761,7 @@ PY
   repos "deanjstone/research"
   open_issue "deanjstone/research#42" "wave:w1,mode:afk,wayfinder:research,needs:owner" "2026-06-01T00:00:00Z"
   open_issue "deanjstone/research#43" "wave:w1,mode:afk,wayfinder:research" "2026-06-02T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []'
   run --separate-stderr python3 "$SCRIPT" queue --takeable --ranked
   [ "$status" -eq 0 ]
   [[ "$output" != *"research#42"* ]]
@@ -1774,7 +1774,7 @@ PY
   open_issue "deanjstone/argus#10" "wave:w1,mode:afk,type:bug,needs:owner" "2026-06-01T00:00:00Z"
   open_issue "deanjstone/argus#11" "wave:w1,mode:afk,type:bug" "2026-06-02T00:00:00Z"
   open_issue "deanjstone/argus#12" "wave:w1,mode:afk,wayfinder:research,needs:owner" "2026-06-03T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []'
   run python3 "$SCRIPT" queue --takeable
   [ "$status" -eq 0 ]
   [[ "$output" != *"argus#10"* ]]
@@ -1795,7 +1795,7 @@ PY
   repos "deanjstone/argus"
   open_issue "deanjstone/argus#1" "wave:w1,mode:afk" "2026-01-01T00:00:00Z"
   open_issue "deanjstone/argus#2" "wave:w1,mode:afk" "2026-02-01T00:00:00Z"
-  write_directives $'order_groups: [bug, exhosta, map_child, rest]\nmap_order: []'
+  write_directives $'order_groups: [bug, homelab, map_child, rest]\nmap_order: []'
   export BACKLOG_OPEN_CACHE="$HOME/open-issues.cache.json"
   export BACKLOG_QUEUE_CACHE="$HOME/queue-ranked.cache.json"
   run python3 "$SCRIPT" queue --takeable --ranked

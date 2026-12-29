@@ -419,7 +419,7 @@ order = {"version": 1, "gathered_at": "2026-11-09T04:00:00Z", "needs_model": Tru
          "trunk_health": [{"repo": "deanjstone/budget", "verdict": "fail", "since": "2026-11-06T00:00:00Z",
                            "line": "HEALTH: fail force-push", "criterion": "force-push", "report": "r", "new": True},
                           {"repo": "deanjstone/bapp_7", "verdict": "ok", "since": "2026-11-06T00:00:00Z", "line": "HEALTH: ok"},
-                          {"repo": "deanjstone/exhosta", "verdict": "none", "since": "2026-11-06T00:00:00Z", "line": "gh 502"}]}
+                          {"repo": "deanjstone/homelab", "verdict": "none", "since": "2026-11-06T00:00:00Z", "line": "gh 502"}]}
 json.dump(order, open(sys.argv[1], "w"))
 PYEOF
 }

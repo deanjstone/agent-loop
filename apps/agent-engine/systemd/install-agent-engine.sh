@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the agent-engine systemd user service on HSTB so it survives reboots.
+# Install the agent-engine systemd user service on WSL2 so it survives reboots.
 # Run once: bash ~/repos/agent-loop/apps/agent-engine/systemd/install-agent-engine.sh
 set -euo pipefail
 
@@ -45,7 +45,7 @@ ok "agent-engine enabled (node: ${NODE_BIN}/node)"
 
 echo
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  agent-engine will now start automatically on HSTB boot."
+echo "  agent-engine will now start automatically on WSL2 boot."
 echo "  Check: systemctl --user status agent-engine"
 echo "  Logs:  journalctl --user -u agent-engine -f"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

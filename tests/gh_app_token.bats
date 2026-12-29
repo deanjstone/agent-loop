@@ -14,15 +14,15 @@ setup() {
   ROOT="$(repo_root)"
   MINT="$ROOT/hooks/gh-app-token.sh"
   WRAP="$ROOT/hooks/gh-loop.sh"
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY EXAMPLE_REPO_GH_LOOP_TOKEN GH_TOKEN GH_BIN
-  unset EXAMPLE_REPO_GH_APP_ORG_LOOP_ID EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY EXAMPLE_REPO_GH_APP_PERS_LOOP_ID EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY ARGUS_CONFIG_GH_LOOP_TOKEN GH_TOKEN GH_BIN
+  unset ARGUS_CONFIG_GH_APP_ORG_LOOP_ID ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY ARGUS_CONFIG_GH_APP_PERS_LOOP_ID ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY
   KEY="$BATS_TEST_TMPDIR/app.pem"
   openssl genrsa -out "$KEY" 2048 2>/dev/null
   openssl rsa -in "$KEY" -pubout -out "$BATS_TEST_TMPDIR/app.pub" 2>/dev/null
   export GH_APP_PRIVATE_DIR="$HOME/.argus/private"
-  export EXAMPLE_REPO_GH_APP_ID=12345
-  export EXAMPLE_REPO_GH_APP_PRIVATE_KEY
-  EXAMPLE_REPO_GH_APP_PRIVATE_KEY="$(cat "$KEY")"
+  export ARGUS_CONFIG_GH_APP_ID=12345
+  export ARGUS_CONFIG_GH_APP_PRIVATE_KEY
+  ARGUS_CONFIG_GH_APP_PRIVATE_KEY="$(cat "$KEY")"
 
   # A curl that logs each call (method, URL, the Authorization header read from the -H @file) and answers from fixtures:
   # GET /app/installations lists two installations, POST .../access_tokens returns a token that expires in $STUB_TTL s.
@@ -74,20 +74,20 @@ mints() { wc -l <"$STUB/mint.log" 2>/dev/null || echo 0; }
 @test "configured: needs both the App id and a private key" {
   run bash "$MINT" --configured
   [ "$status" -eq 0 ]
-  unset EXAMPLE_REPO_GH_APP_ID
+  unset ARGUS_CONFIG_GH_APP_ID
   run bash "$MINT" --configured
   [ "$status" -ne 0 ]
-  export EXAMPLE_REPO_GH_APP_ID=12345
-  unset EXAMPLE_REPO_GH_APP_PRIVATE_KEY
+  export ARGUS_CONFIG_GH_APP_ID=12345
+  unset ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   run bash "$MINT" --configured
   [ "$status" -ne 0 ]
 }
 
 @test "configured: the id and key are read from ~/.argus/private when the env vars are absent" {
   mkdir -p "$HOME/.argus/private"
-  printf '%s\n' "$EXAMPLE_REPO_GH_APP_ID" >"$HOME/.argus/private/EXAMPLE_REPO_GH_APP_ID"
-  cp "$KEY" "$HOME/.argus/private/EXAMPLE_REPO_GH_APP_PRIVATE_KEY"
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY
+  printf '%s\n' "$ARGUS_CONFIG_GH_APP_ID" >"$HOME/.argus/private/ARGUS_CONFIG_GH_APP_ID"
+  cp "$KEY" "$HOME/.argus/private/ARGUS_CONFIG_GH_APP_PRIVATE_KEY"
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   run bash "$MINT" --configured
   [ "$status" -eq 0 ]
   run bash "$MINT" acme-org
@@ -131,7 +131,7 @@ mints() { wc -l <"$STUB/mint.log" 2>/dev/null || echo 0; }
 }
 
 @test "mint: a literal backslash-n key from BWS still signs" {
-  EXAMPLE_REPO_GH_APP_PRIVATE_KEY="$(awk 'BEGIN{ORS="\\n"} {print}' "$KEY")"
+  ARGUS_CONFIG_GH_APP_PRIVATE_KEY="$(awk 'BEGIN{ORS="\\n"} {print}' "$KEY")"
   run bash "$MINT" deanjstone
   [ "$status" -eq 0 ]
   [ "$output" = ghs_inst222_1 ]
@@ -191,7 +191,7 @@ mints() { wc -l <"$STUB/mint.log" 2>/dev/null || echo 0; }
 }
 
 @test "not configured: exit 1 and no call to GitHub" {
-  unset EXAMPLE_REPO_GH_APP_ID
+  unset ARGUS_CONFIG_GH_APP_ID
   run bash "$MINT" acme-org
   [ "$status" -eq 1 ]
   [ ! -e "$STUB/curl.log" ]
@@ -265,7 +265,7 @@ token_for() {
 
 @test "wrapper: no App configured keeps whatever GH_TOKEN the caller had" {
   gh_stub
-  unset EXAMPLE_REPO_GH_APP_ID
+  unset ARGUS_CONFIG_GH_APP_ID
   GH_TOKEN=pat-token run token_for issue view 1 -R deanjstone/context
   [ "$output" = pat-token ]
   [ ! -e "$STUB/curl.log" ]
@@ -310,18 +310,18 @@ env_state() {
 }
 
 @test "env: the static loop token still becomes GH_TOKEN, as the fallback behind the App" {
-  EXAMPLE_REPO_GH_LOOP_TOKEN=pat-token run env_state
+  ARGUS_CONFIG_GH_LOOP_TOKEN=pat-token run env_state
   [ "$output" = "$ROOT/hooks/gh-loop.sh|app|pat-token" ]
 }
 
 @test "env: no App and a static token reports loop-token, and GH_BIN stays unset" {
-  unset EXAMPLE_REPO_GH_APP_ID
-  EXAMPLE_REPO_GH_LOOP_TOKEN=pat-token run env_state
+  unset ARGUS_CONFIG_GH_APP_ID
+  ARGUS_CONFIG_GH_LOOP_TOKEN=pat-token run env_state
   [ "$output" = "unset|loop-token|pat-token" ]
 }
 
 @test "env: neither means the host's own login, nothing changes" {
-  unset EXAMPLE_REPO_GH_APP_ID
+  unset ARGUS_CONFIG_GH_APP_ID
   run env_state
   [ "$output" = "unset|login|unset" ]
 }
@@ -356,10 +356,10 @@ set_pairs() {
   local org_key="$BATS_TEST_TMPDIR/org.pem" pers_key="$BATS_TEST_TMPDIR/pers.pem"
   openssl genrsa -out "$org_key" 2048 2>/dev/null
   openssl genrsa -out "$pers_key" 2048 2>/dev/null
-  export EXAMPLE_REPO_GH_APP_ORG_LOOP_ID=777 EXAMPLE_REPO_GH_APP_PERS_LOOP_ID=888
-  export EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY
-  EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY="$(cat "$org_key")"
-  EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY="$(cat "$pers_key")"
+  export ARGUS_CONFIG_GH_APP_ORG_LOOP_ID=777 ARGUS_CONFIG_GH_APP_PERS_LOOP_ID=888
+  export ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY
+  ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY="$(cat "$org_key")"
+  ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY="$(cat "$pers_key")"
 }
 
 @test "pairs: each owner is signed with its own App id" {
@@ -394,7 +394,7 @@ set_pairs() {
 @test "pairs: an owner with no pair of its own uses the old single pair" {
   set_pairs
   bash "$MINT" acme-org >/dev/null
-  unset EXAMPLE_REPO_GH_APP_PERS_LOOP_ID
+  unset ARGUS_CONFIG_GH_APP_PERS_LOOP_ID
   : >"$STUB/curl.log"
   bash "$MINT" deanjstone >/dev/null
   [ "$(jwt_issuer 1)" = 12345 ]
@@ -409,14 +409,14 @@ set_pairs() {
 
 @test "pairs: a half-set pair (id without key) falls back to the old pair" {
   set_pairs
-  unset EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY
   bash "$MINT" acme-org >/dev/null
   [ "$(jwt_issuer 1)" = 12345 ]
 }
 
 @test "pairs: another owner never uses a pair that belongs to a different owner" {
   set_pairs
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   run --separate-stderr bash "$MINT" someone-else
   [ "$status" -eq 1 ]
   [[ "$stderr" == *"no GitHub App configured for someone-else"* ]]
@@ -425,7 +425,7 @@ set_pairs() {
 
 @test "pairs: an owner with no pair and no old pair exits 1 with no call to GitHub" {
   set_pairs
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY EXAMPLE_REPO_GH_APP_PERS_LOOP_ID
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY ARGUS_CONFIG_GH_APP_PERS_LOOP_ID
   run bash "$MINT" deanjstone
   [ "$status" -eq 1 ]
   [ ! -e "$STUB/curl.log" ]
@@ -434,16 +434,16 @@ set_pairs() {
 @test "pairs: the values are read from ~/.argus/private when the env vars are absent" {
   set_pairs
   mkdir -p "$HOME/.argus/private"
-  printf '%s\n' 888 >"$HOME/.argus/private/EXAMPLE_REPO_GH_APP_PERS_LOOP_ID"
-  printf '%s\n' "$EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY" >"$HOME/.argus/private/EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY"
-  unset EXAMPLE_REPO_GH_APP_PERS_LOOP_ID EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY
+  printf '%s\n' 888 >"$HOME/.argus/private/ARGUS_CONFIG_GH_APP_PERS_LOOP_ID"
+  printf '%s\n' "$ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY" >"$HOME/.argus/private/ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY"
+  unset ARGUS_CONFIG_GH_APP_PERS_LOOP_ID ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY
   bash "$MINT" deanjstone >/dev/null
   [ "$(jwt_issuer 1)" = 888 ]
 }
 
 @test "pairs: a literal backslash-n key of a per-owner pair still signs" {
   set_pairs
-  EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY="$(awk 'BEGIN{ORS="\\n"} {print}' "$BATS_TEST_TMPDIR/pers.pem")"
+  ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY="$(awk 'BEGIN{ORS="\\n"} {print}' "$BATS_TEST_TMPDIR/pers.pem")"
   run bash "$MINT" deanjstone
   [ "$status" -eq 0 ]
   [ "$output" = ghs_inst222_1 ]
@@ -452,7 +452,7 @@ set_pairs() {
 @test "configured owner: true for an owner whose own pair or the old pair is set" {
   run bash "$MINT" --configured deanjstone
   [ "$status" -eq 0 ]
-  unset EXAMPLE_REPO_GH_APP_ID
+  unset ARGUS_CONFIG_GH_APP_ID
   run bash "$MINT" --configured deanjstone
   [ "$status" -ne 0 ]
   set_pairs
@@ -462,7 +462,7 @@ set_pairs() {
 
 @test "configured owner: one owner's pair does not configure the other owner" {
   set_pairs
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY EXAMPLE_REPO_GH_APP_PERS_LOOP_ID
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY ARGUS_CONFIG_GH_APP_PERS_LOOP_ID
   run bash "$MINT" --configured acme-org
   [ "$status" -eq 0 ]
   run bash "$MINT" --configured deanjstone
@@ -472,11 +472,11 @@ set_pairs() {
 }
 
 @test "configured: with no owner it is true when any pair is set, and prints nothing" {
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   run bash "$MINT" --configured
   [ "$status" -ne 0 ]
   set_pairs
-  unset EXAMPLE_REPO_GH_APP_ORG_LOOP_ID EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_ORG_LOOP_ID ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY
   run bash "$MINT" --configured
   [ "$status" -eq 0 ]
   [ -z "$output" ]
@@ -495,7 +495,7 @@ set_pairs() {
   run bash "$MINT" --report
   [[ "$output" == *"acme-org: legacy"* ]]
   [[ "$output" == *"deanjstone: legacy"* ]]
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   run bash "$MINT" --report
   [ "$status" -ne 0 ]
   [[ "$output" == *"acme-org: none"* ]]
@@ -513,7 +513,7 @@ set_pairs() {
 
 @test "env: only a per-owner pair configured still makes GH_BIN the wrapper" {
   set_pairs
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   run env_state
   [ "$output" = "$ROOT/hooks/gh-loop.sh|app|unset" ]
 }
@@ -543,9 +543,9 @@ jwt_part() { local s="$(cut -d. -f"$2" <<<"$1" | tr '_-' '/+')"; while [ $(( ${#
   openssl genrsa -out "$BATS_TEST_TMPDIR/other.pem" 2048 2>/dev/null
   openssl rsa -in "$BATS_TEST_TMPDIR/other.pem" -pubout -out "$BATS_TEST_TMPDIR/other.pub" 2>/dev/null
   mkdir -p "$HOME/.argus/private"
-  printf '%s\n' 777 >"$HOME/.argus/private/EXAMPLE_REPO_GH_APP_ORG_LOOP_ID"
-  cp "$BATS_TEST_TMPDIR/other.pem" "$HOME/.argus/private/EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY"
-  run bash "$MINT" --jwt EXAMPLE_REPO_GH_APP_ORG_LOOP_ID EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY
+  printf '%s\n' 777 >"$HOME/.argus/private/ARGUS_CONFIG_GH_APP_ORG_LOOP_ID"
+  cp "$BATS_TEST_TMPDIR/other.pem" "$HOME/.argus/private/ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY"
+  run bash "$MINT" --jwt ARGUS_CONFIG_GH_APP_ORG_LOOP_ID ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY
   [ "$status" -eq 0 ]
   [ "$(jwt_part "$output" 2 | jq -r .iss)" = 777 ]
   jwt="$output"

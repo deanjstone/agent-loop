@@ -47,7 +47,7 @@
 
 * add per-package + monorepo semantic-release versioning ([#125](https://github.com/deanjstone/argus/issues/125)) ([9e8816c](https://github.com/deanjstone/argus/commit/9e8816cdb669bbc863b26eec63849975814d180e))
 * **agent-engine:** add ArgusContext, VectorEngine, path traversal guards ([2d51708](https://github.com/deanjstone/argus/commit/2d517087ccb5422111172d31360f6fcab6fb42da))
-* **agent-engine:** add Dockerfile for Docker deployment on exhosta ([09cdd80](https://github.com/deanjstone/argus/commit/09cdd8081c54586fc89594b55655df6b8bcd0136))
+* **agent-engine:** add Dockerfile for Docker deployment on homelab ([09cdd80](https://github.com/deanjstone/argus/commit/09cdd8081c54586fc89594b55655df6b8bcd0136))
 * **agent-engine:** add index.ts barrel export for public API ([705e973](https://github.com/deanjstone/argus/commit/705e9739da09dd87178cc36feab43b00c9f4d794))
 * **agent-engine:** add server deploy target to deploy.sh ([c728d8d](https://github.com/deanjstone/argus/commit/c728d8d0c422e3a7849046d41a2e33bdd2e56af4))
 * **agent-engine:** integrate CLI with engine; switch HaikuAdapter to claude CLI ([70abc5c](https://github.com/deanjstone/argus/commit/70abc5c5d47e7d4d717524107a2063dc93ad0be3))

@@ -7,7 +7,7 @@
 #   ~/.argus/loop-state/worker.token      loop-state-token-worker
 #
 # The same three secrets feed the server's LOOP_STATE_TOKENS (argus
-# apps/loop-state-mcp/deploy.sh). Run on HSTB and on the exhosta (the standby threads, #770), after
+# apps/loop-state-mcp/deploy.sh). Run on WSL2 and on the homelab (the standby threads), after
 # the server is deployed and after rotating a token. Every token is checked before any
 # file is written.
 #

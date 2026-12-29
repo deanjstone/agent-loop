@@ -120,8 +120,8 @@ fi
 # ── Locate the running server and the active binary ─────────────────────────
 # Both are read from T3's own state files: the versioned binary path changes on every
 # `t3 update`, and the origin is whatever host/port the service bound. A service install
-# (exhosta) records its active version in runtime/service-state.json; the desktop app
-# (HSTB) has no service state and runs a content-addressed binary, so fall back to the
+# (homelab) records its active version in runtime/service-state.json; the desktop app
+# (WSL2) has no service state and runs a content-addressed binary, so fall back to the
 # executable of the server process recorded in server-runtime.json.
 read_json_field() {
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$1" "$2" 2>/dev/null

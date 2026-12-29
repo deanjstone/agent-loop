@@ -119,8 +119,8 @@ families:
     required: none
     target: issues
     labels:
-      exhosta: { color: "f9d0c4", description: "Cuts exhosta load, memory or CI time: owner priority" }
-      orchestrator: { color: "f9d0c4", description: "Cuts Aquila/orchestrator token or tick cost: budget-exempt, exhosta-level priority" }
+      homelab: { color: "f9d0c4", description: "Cuts homelab load, memory or CI time: owner priority" }
+      orchestrator: { color: "f9d0c4", description: "Cuts Aquila/orchestrator token or tick cost: budget-exempt, homelab-level priority" }
       dx: { color: "f9d0c4", description: "Improves developer experience for the owner or agents: efficiency-first priority" }
 
   steer:

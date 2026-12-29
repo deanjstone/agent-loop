@@ -310,7 +310,7 @@ MORNING_NOW=1795463700
 # --- item text on the header line (example_conf#1748) -------------------------
 
 @test "an actionable item on the header line is allowed (the 26 Nov 07:59 homelab flag shape)" {
-  send '[tick-report] [homelab/1](https://github.com/deanjstone/exhosta/issues/1) flag on 18803fb needs your Approve; recommend: approve'
+  send '[tick-report] [homelab/1](https://github.com/deanjstone/homelab/issues/1) flag on 18803fb needs your Approve; recommend: approve'
   allowed
 }
 
@@ -533,7 +533,7 @@ blocked_file() {
   printf '%s\n' "$1" > "$TICK_GUARD_STATE_DIR/flags-blocked.json"
 }
 
-HOMELAB_BLOCKED='[{"repo":"acme-org/exhosta","sha":"4e61eb4d2c9a7f0e1b3a5c6d8e9f0a1b2c3d4e5f","short_sha":"4e61eb4","issue":"acme-org/exhosta#539","checks":["README guard"]}]'
+HOMELAB_BLOCKED='[{"repo":"acme-org/homelab","sha":"4e61eb4d2c9a7f0e1b3a5c6d8e9f0a1b2c3d4e5f","short_sha":"4e61eb4","issue":"acme-org/homelab#539","checks":["README guard"]}]'
 
 @test "recommend Approve on a SHA whose checks are red is denied, naming the fix (config#2010)" {
   blocked_file "$HOMELAB_BLOCKED"
@@ -541,12 +541,12 @@ HOMELAB_BLOCKED='[{"repo":"acme-org/exhosta","sha":"4e61eb4d2c9a7f0e1b3a5c6d8e9f
   denied
   [[ "$output" == *"blocked"* ]]
   [[ "$output" == *"README guard"* ]]
-  [[ "$output" == *"acme-org/exhosta#539"* ]]
+  [[ "$output" == *"acme-org/homelab#539"* ]]
 }
 
 @test "the same item worded as blocked, naming the fix, is allowed (config#2010)" {
   blocked_file "$HOMELAB_BLOCKED"
-  send $'[tick-report] 12:00\n[homelab 4e61eb4] blocked: README guard red on that SHA; fix acme-org/exhosta#539, then a green main commit.'
+  send $'[tick-report] 12:00\n[homelab 4e61eb4] blocked: README guard red on that SHA; fix acme-org/homelab#539, then a green main commit.'
   allowed
 }
 
@@ -708,20 +708,20 @@ CARD_LATER_OTHER_ISSUE='- promotion card open: config 9d2cf6a, see config#2693; 
 }
 
 @test "a card flagged with a promotions link is keyed by repo and SHA, so its later plain repeat is refused (config#2701)" {
-  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
-  send $'[tick-report] 20:13\n- card flagged: homelab 907d0a1; recommend: Approve on https://ops.example.com/promotions/deanjstone/exhosta/907d0a1'
+  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/homelab/907d0a1); recommend: approve'
+  send $'[tick-report] 20:13\n- card flagged: homelab 907d0a1; recommend: Approve on https://ops.example.com/promotions/deanjstone/homelab/907d0a1'
   denied
   [[ "$output" == *"already sent"* ]]
 }
 
 @test "a promotions link for a new SHA on the same repo is still reported (config#2701)" {
-  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
-  send $'[tick-report] 20:20\n- card flagged: homelab 1a2b3c4; recommend: Approve on https://ops.example.com/promotions/deanjstone/exhosta/1a2b3c4'
+  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/homelab/907d0a1); recommend: approve'
+  send $'[tick-report] 20:20\n- card flagged: homelab 1a2b3c4; recommend: Approve on https://ops.example.com/promotions/deanjstone/homelab/1a2b3c4'
   allowed
 }
 
 @test "the same SHA under a different repo is still reported (config#2701)" {
-  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
+  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/homelab/907d0a1); recommend: approve'
   send $'[tick-report] 20:20\n- card flagged: argus 907d0a1; recommend: Approve'
   allowed
 }

@@ -359,7 +359,7 @@ helper_as_afk_for_session_in() {
 
   [ "$(jq -r '.mcpServers | keys | join(",")' "$CLAUDE_JSON")" = "loop-state,loop-state-afk" ]
   [ "$(jq -r '.mcpServers."loop-state".type' "$CLAUDE_JSON")" = "http" ]
-  [ "$(jq -r '.mcpServers."loop-state".url' "$CLAUDE_JSON")" = "https://exhosta.example.invalid:3791/mcp" ]
+  [ "$(jq -r '.mcpServers."loop-state".url' "$CLAUDE_JSON")" = "https://homelab.example.invalid:3791/mcp" ]
   [[ "$(jq -r '.mcpServers."loop-state".headersHelper' "$CLAUDE_JSON")" == *" $HOME/.argus/hooks/loop-state-mcp-headers.mjs" ]]
   [ "$(jq -r '.projects // {} | length' "$CLAUDE_JSON")" = "0" ]
   [ "$(jq -r '.mcpServers."loop-state-afk".type' "$CLAUDE_JSON")" = "http" ]
@@ -595,7 +595,7 @@ setup_codex() {
 
   grep -qF '[mcp_servers.loop-state]' "$CODEX_CONFIG"
   grep -qF '[mcp_servers.loop-state-afk]' "$CODEX_CONFIG"
-  grep -qF 'url = "https://exhosta.example.invalid:3791/mcp"' "$CODEX_CONFIG"
+  grep -qF 'url = "https://homelab.example.invalid:3791/mcp"' "$CODEX_CONFIG"
   grep -qF "http_headers_helper = \"" "$CODEX_CONFIG"
   grep -qF " $HOME/.argus/hooks/loop-state-mcp-headers.mjs\"" "$CODEX_CONFIG"
   grep -qF " $HOME/.argus/hooks/loop-state-mcp-headers.mjs --as-afk\"" "$CODEX_CONFIG"

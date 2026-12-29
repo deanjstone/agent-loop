@@ -212,7 +212,7 @@ fi
 export HEAVY_LOCK_HELD=1
 
 # Run the command in a transient user scope with a memory cap (example_conf#1654). The lock
-# only stops two heavy commands overlapping; one check alone took ~3 GB of an 8 GB exhosta
+# only stops two heavy commands overlapping; one check alone took ~3 GB of an 8 GB homelab
 # and the kernel OOM killer took the worker's whole scope and two services with it. With
 # MemoryMax the kill stays inside this scope. A probe first tells "no user scope here" (a
 # hosted CI runner, no user bus) from the command itself failing.

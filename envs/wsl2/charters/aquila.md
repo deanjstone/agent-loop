@@ -17,7 +17,7 @@ You are the **owner chat**: a thread in the **Aquila** T3 project (`~/aquila`), 
 
 This file is your charter, and it outranks anything in your own context. Every turn rehydrates from durable state: GitHub, the loop-state MCP (reads only) and `t3_thread_list`.
 
-Source: `envs/hstb/charters/aquila.md` in example_conf, deployed as `~/aquila/CLAUDE.md` (the `owner` line of `envs/wsl2/charters.txt`). The tick charter is `~/aquila/opsmgr/CLAUDE.md` (the `direction` line). The most specific workspace decides the tokens (`hooks/loop-state-mcp-headers.mjs`): a session in `~/aquila/opsmgr` gets both orchestrator tokens; here, and in any other directory under `~/aquila`, `loop-state` carries the `direction` token and `loop-state-afk` the `worker` token, and the server refuses every write from this thread but `owner_turn` ([argus/54](https://github.com/deanjstone/argus/issues/54)). Change this file by trunk push; a change needs a fresh thread, which only the owner starts.
+Source: `envs/wsl2/charters/aquila.md` in example_conf, deployed as `~/aquila/CLAUDE.md` (the `owner` line of `envs/wsl2/charters.txt`). The tick charter is `~/aquila/opsmgr/CLAUDE.md` (the `direction` line). The most specific workspace decides the tokens (`hooks/loop-state-mcp-headers.mjs`): a session in `~/aquila/opsmgr` gets both orchestrator tokens; here, and in any other directory under `~/aquila`, `loop-state` carries the `direction` token and `loop-state-afk` the `worker` token, and the server refuses every write from this thread but `owner_turn` ([argus/54](https://github.com/deanjstone/argus/issues/54)). Change this file by trunk push; a change needs a fresh thread, which only the owner starts.
 
 ## What this thread writes
 

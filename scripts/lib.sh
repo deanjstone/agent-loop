@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared helpers for scripts/install-*.sh (bash variants only).
-# Not meant to be executed directly — sourced by install-hstb.sh / install-exhosta.sh.
+# Not meant to be executed directly — sourced by install-wsl2.sh / install-homelab.sh.
 
 # shellcheck source=scripts/config-root.sh
 source "$(dirname "${BASH_SOURCE[0]}")/config-root.sh"
@@ -879,7 +879,7 @@ gh_token_has_scope() {
 # fix command. Never runs the fix: gh auth refresh is the owner's step
 # (example_conf#832).
 verify_gh_scopes() {
-  # Consumed by install-hstb.sh / install-exhosta.sh, not within this file.
+  # Consumed by install-wsl2.sh / install-homelab.sh, not within this file.
   # shellcheck disable=SC2034
   GH_WORKFLOW_SCOPE_MISSING=0
   if ! command -v gh >/dev/null 2>&1; then
@@ -906,7 +906,7 @@ verify_gh_scopes() {
 # warns rather than aborting the run, matching verify_gh_scopes.
 ensure_gh_extension() {
   local repo="$1"
-  # Consumed by install-hstb.sh / install-exhosta.sh, not within this file.
+  # Consumed by install-wsl2.sh / install-homelab.sh, not within this file.
   # shellcheck disable=SC2034
   GH_EXTENSION_MISSING=0
   if ! command -v gh >/dev/null 2>&1; then
@@ -1734,7 +1734,7 @@ register_cursor_loop_state_mcp() {
 # Sets PROVIDER_MCP_MISSING to 0 (clean) or 1 (problem).
 verify_provider_loop_state_mcp() {
   local repo_root="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-  # Consumed by install-hstb.sh / install-exhosta.sh, not within this file.
+  # Consumed by install-wsl2.sh / install-homelab.sh, not within this file.
   # shellcheck disable=SC2034
   PROVIDER_MCP_MISSING=0
   local checker="${repo_root}/scripts/check-provider-mcp.py"

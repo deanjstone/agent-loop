@@ -14,7 +14,7 @@ steps [deanjstone/example_conf#779](https://github.com/deanjstone/example_conf/i
 The owner approved the design on 2026-10-22.
 
 **Not applied.** Nothing here is enabled. The timers carry `# argus-install: owner-enables`,
-so `install-hstb.sh` and `install-exhosta.sh` link them and never enable them. Check with
+so `install-wsl2.sh` and `install-homelab.sh` link them and never enable them. Check with
 `systemctl --user is-enabled loop-wake@direction.timer` before
 trusting this paragraph.
 
@@ -215,8 +215,8 @@ marked `recorded_by: client`. Every `wake: true` must be answered by a model tic
 4. The deploy copy is current and the units are linked:
    ```bash
    git -C ~/repos/agent-loop fetch origin deploy && git -C ~/repos/agent-loop switch --detach origin/deploy
-   bash ~/repos/agent-loop/scripts/install-hstb.sh      # on HSTB
-   bash ~/repos/agent-loop/scripts/install-exhosta.sh   # on exhosta
+   bash ~/repos/agent-loop/scripts/install-wsl2.sh      # on HSTB
+   bash ~/repos/agent-loop/scripts/install-homelab.sh   # on exhosta
    ```
 
 ## Dry run

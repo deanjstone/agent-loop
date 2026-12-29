@@ -76,8 +76,8 @@ fi
 
 if grep -q '^## Owner steps$' "$body_file"; then
   owner_steps_block="$(awk '/^## Owner steps$/{on=1;next} /^## /{on=0} on' "$body_file")"
-  if printf '%s\n' "$owner_steps_block" | grep -E 'install-(hstb|exhosta)\.sh' | grep -qv 'break-glass'; then
-    echo "resolution: refused: an owner step re-runs the installer (install-hstb.sh or install-exhosta.sh); the deploy workflow already runs it on every deploy push (config#2353). Raise a break-glass item with its reason instead, or drop the step" >&2
+  if printf '%s\n' "$owner_steps_block" | grep -E 'install-(wsl2|homelab)\.sh' | grep -qv 'break-glass'; then
+    echo "resolution: refused: an owner step re-runs the installer (install-wsl2.sh or install-homelab.sh); the deploy workflow already runs it on every deploy push (config#2353). Raise a break-glass item with its reason instead, or drop the step" >&2
     exit 1
   fi
 fi

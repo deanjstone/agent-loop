@@ -198,7 +198,7 @@ for id in "$xo" "$tick"; do
     'brrr-notify' \
     'Window ladder' \
     'Compact at 250k' \
-    'Source: `envs/hstb/charters/orchestrator.md`'; do
+    'Source: `envs/wsl2/charters/orchestrator.md`'; do
     expect_not_in "profiles/$id.md" "$phrase"
   done
 done

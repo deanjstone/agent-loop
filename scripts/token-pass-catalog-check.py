@@ -3,14 +3,14 @@
 
 The T3 picker lists whatever the isolated OpenCode instance lists: the models.dev `vercel`
 catalog minus the per-model `disabled: true` entries in
-envs/hstb/opencode-token-pass/opencode.jsonc. That picker list must equal the Token Pass
+envs/wsl2/opencode-token-pass/opencode.jsonc. That picker list must equal the Token Pass
 subscription list (scripts/token-pass-models.txt, from Vercel's Token Pass docs,
 https://vercel.com/docs/ai-gateway/token-pass). This script reports the drift in either
 direction, so a catalog that grew (Vercel adds models) or a subscription model the catalog
 dropped does not silently widen or narrow the picker:
 
   - a catalog model that is neither in the subscription list nor disabled: the picker would
-    offer it -- add a disable entry in envs/hstb/opencode-token-pass/opencode.jsonc (or, if the
+    offer it -- add a disable entry in envs/wsl2/opencode-token-pass/opencode.jsonc (or, if the
     subscription grew, update scripts/token-pass-models.txt, that config block and
     scripts/provider-probe-models.txt together, citing the docs page);
   - a subscription model that is disabled or missing from the catalog: the picker would not
@@ -40,7 +40,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 ROOT = os.path.dirname(HERE)
-DEFAULT_CONFIG = os.path.join(ROOT, "envs", "hstb", "opencode-token-pass", "opencode.jsonc")
+DEFAULT_CONFIG = os.path.join(ROOT, "envs", "wsl2", "opencode-token-pass", "opencode.jsonc")
 DEFAULT_MODELS = os.path.join(HERE, "token-pass-models.txt")
 CATALOG_TIMEOUT_SECONDS = 120
 PROVIDER = "vercel"

@@ -3,7 +3,7 @@
 # hooks/loop-wake.sh on exhosta finds or makes the standby's thread when it wakes it for a failover
 # or a drain (example_conf#1556, owner, 21 Nov 2026). The thread that direction.thread names may have
 # been settled, archived or deleted since the last wake (the standby 00000000 was settled at 07:43 AEDT
-# on 21 Nov while the file still named it). The run asks envs/exhosta/scripts/t3-open-thread.sh, which
+# on 21 Nov while the file still named it). The run asks envs/homelab/scripts/t3-open-thread.sh, which
 # keeps a live thread, else unsettles the thread titled `Aquila 🏠 <D Mon>` (today, Sydney), else creates
 # one with that title. The stub of that script and the other stubs are in loop_wake_helper.bash.
 

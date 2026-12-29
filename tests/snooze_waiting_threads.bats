@@ -196,7 +196,7 @@ row() { printf '%s\t%s\t%s\t%s\t%s' "$1" "t$2" "$3" "o/r#$2" "${4:-hstb}"; }
 }
 
 @test "the charter no longer snoozes slot workers: step 15a names the group planner instead (config#2882)" {
-  charter="$REPO_ROOT/envs/hstb/charters/orchestrator.md"
+  charter="$REPO_ROOT/envs/wsl2/charters/orchestrator.md"
   [ "$(grep -c 'snooze-waiting-threads\.sh' "$charter")" -eq 0 ]
   grep -q 'slot-worker-groups\.py plan' "$charter"
 }

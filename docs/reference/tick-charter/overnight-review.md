@@ -5,7 +5,7 @@ read_when: The work order's overnight item is due.
 
 # Overnight review
 
-Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
+Moved out of the tick charter (`envs/wsl2/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
 
 You review the overnight outputs yourself (owner, 19 Nov 2026, [example_conf/1508](https://github.com/acme-org/example_conf/issues/1508); decisions of 24 Nov 2026 ~17:19 AEDT: with HSTC off at 04:00 the direction lease holder does it; verdicts go in the digest and adopted ones into the queue; research runs overnight, capped at 3). The exhosta `session-tasks` run opens no heartbeat or consolidation thread: one work-order item replaces both. No thread is opened for any part of it except a research child (step 5).
 

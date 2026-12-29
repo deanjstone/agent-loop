@@ -5,7 +5,7 @@ read_when: The work order's worker_failed, worker_idle, snoozed, unflagged, stal
 
 # Tick step details: failed worker, flag watch by hand, unflagged and stale pushes, settings drift
 
-Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
+Moved out of the tick charter (`envs/wsl2/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
 
     - **Idle worker** (example_conf#1910). A resume (`slot_resume_ci`) moves a slot to `running` and sends the worker nothing, so a worker that had already ended its turn waited for someone to look: 36 minutes on 4 Dec 2026. `tick-prep` lists each running worker idle over 10 minutes with no report in the work order's `worker_idle.idle` (`last_turn_end`, `idle_minutes`), and `loop-wake` and `ci-watch` wake you once per `new` entry. Each tick, for every entry, `t3_thread_read` the thread (`environmentId` for a exhosta slot). Its last message asks the owner a question: leave the worker and the slot, do not nudge. Otherwise `t3_thread_send` `mode: "auto"` with the one line that fits: `checks green: post your Resolution and report` when its PR merged and the wait was `main`'s CI, `resume: <the note on the slot>` for a worker that was idle mid-task. An entry whose `new` is false was handed to an earlier tick and is still yours this tick: a worker that is idle now is nudged now, and a tick with such an entry is never quiet (`tick-read.sh` `work_order.quiet_exit` is false; config#2474). An entry with `actionable` set (`pr_merged`: its PR merged; `blocker_closed`: the issue it waited on closed) is finished or unblocked work that nothing resumes: with `pr_merged`, send `checks green: post your Resolution and report` if the issue is still open and no Resolution is on it, or settle the slot as step 14 says if it is; with `blocker_closed`, send `resume: <the note on the slot>`. It is raised again every 30 minutes until you do. Sending the nudge starts a turn, so the next idle stretch has a new key and wakes again. By hand, when the work order is stale or carries `worker_idle.error`: list the `running` slots (`slot_list` with `state: "running"`) and read each worker the same way.
 
@@ -92,7 +92,7 @@ For an opencode slot (`provider: opencode`, or a model `opencode/...`) whose wor
 
 ## Provider probe (step 10a, config#2398, config#2586, config#2615)
 
-`provider-probe.timer` (in `envs/{hstb,exhosta}/systemd/user/`, enabled by the installers) runs
+`provider-probe.timer` (in `envs/{wsl2,homelab}/systemd/user/`, enabled by the installers) runs
 `scripts/provider-probe.sh` every `PROVIDER_PROBE_INTERVAL_SECONDS` (`scripts/provider-probe.conf`,
 10 minutes), whatever the free slot count and whatever the budget rung: the probe covers non-Claude
 providers and never waits on a gate. The tick never runs the probe as a checklist step.

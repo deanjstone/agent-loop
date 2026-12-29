@@ -297,7 +297,7 @@ write_deploy_compare() {
   [[ "$stderr" == *"HOLD ci-not-green"* ]]
 }
 
-# An owner waiver on the SHA (envs/hstb/afk/trunk-waivers.txt) clears its red push runs the way
+# An owner waiver on the SHA (envs/wsl2/afk/trunk-waivers.txt) clears its red push runs the way
 # scripts/trunk-health.sh judges it, and both the output and the note the flag is raised with name
 # the waiver line (config/1990). A run still queued or running is not waived: wait for it.
 waivers() { # LINE...

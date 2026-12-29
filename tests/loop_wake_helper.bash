@@ -20,10 +20,10 @@ setup_file() {
   root="$(repo_root)"
   fixture="$BATS_FILE_TMPDIR/loop-wake-fixture"
   seed="$fixture/seed"
-  mkdir -p "$seed/envs/hstb/afk" "$seed/hooks"
+  mkdir -p "$seed/envs/wsl2/afk" "$seed/hooks"
   git init -q --bare -b main "$fixture/origin.git"
   git -C "$seed" init -q -b main
-  printf 'a pointer: the directives are in loop-state\n' > "$seed/envs/hstb/afk/directives.md"
+  printf 'a pointer: the directives are in loop-state\n' > "$seed/envs/wsl2/afk/directives.md"
   cp "$root/hooks/directives_effective.py" "$seed/hooks/"
   cat > "$seed/hooks/backlog-labels.py" <<EOF
 import os, sys
@@ -218,7 +218,7 @@ exit 0
 EOF
   echo '{"thread": {"threadId": "thread-direction-hstb", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
 
-  # The standby-thread helper (example_conf#1556): a stand-in for envs/exhosta/scripts/t3-open-thread.sh. It logs
+  # The standby-thread helper (example_conf#1556): a stand-in for envs/homelab/scripts/t3-open-thread.sh. It logs
   # its arguments to open-thread.log and answers from open-thread.out (one line, as the real one prints), or by
   # default says the thread it was told to keep is live. open-thread.rc is its exit status, open-thread.err
   # what it prints on stderr.

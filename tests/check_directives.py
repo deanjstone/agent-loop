@@ -5,7 +5,7 @@ The directives are loop-state's `directives` record (argus#1067, example_conf#11
 only through Aquila's `directives_set` and read through `directives_read`. Two checks:
 
   python3 tests/check_directives.py            (default; CI runs it)
-    envs/hstb/afk/directives.md must stay a pointer: no YAML front matter (a value in the
+    envs/wsl2/afk/directives.md must stay a pointer: no YAML front matter (a value in the
     file would be a second store that drifts from loop-state), a mention of
     `directives_read` and `directives_set`, and a `## Keys` table with a row for every key
     below and none for a key this checker does not know, so the table cannot drift from
@@ -116,7 +116,7 @@ from directives_effective import (  # noqa: E402
     standing_orders_problems,
     worker_model_default_problems,
 )
-RELATIVE = "envs/hstb/afk/directives.md"
+RELATIVE = "envs/wsl2/afk/directives.md"
 VENDORED_KEYS_RELATIVE = "vendor/loop-state/directive-keys.json"
 KEY_PLACES = ("record", "host_gate", "override")
 KEYS = ("cadence_minutes", "max_slots", "repo_holds", "take_next", "ordering")

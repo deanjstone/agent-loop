@@ -395,7 +395,7 @@ SH
 
 @test "discovers and pushes a worktree the worker made itself, and shutdown-check agrees" {
   local wt_root="$BATS_TEST_TMPDIR/wt"
-  local shutdown_script="$(repo_root)/envs/hstb/skills/hstc-power-cycle/scripts/shutdown-check.sh"
+  local shutdown_script="$(repo_root)/envs/wsl2/skills/hstc-power-cycle/scripts/shutdown-check.sh"
   mkdir -p "$wt_root/widgets"
   git -C "$CLONE" worktree add -q "$wt_root/widgets/t3-slot" -b "chore/slot-156" main
   git -C "$CLONE" worktree add -q "$wt_root/widgets/fix-handlebars" -b "fix/handlebars" main
@@ -474,7 +474,7 @@ SH
 
 @test "cannot report safe_to_shut_down when a discovered worktree cannot be pushed" {
   local wt_root="$BATS_TEST_TMPDIR/wt"
-  local shutdown_script="$(repo_root)/envs/hstb/skills/hstc-power-cycle/scripts/shutdown-check.sh"
+  local shutdown_script="$(repo_root)/envs/wsl2/skills/hstc-power-cycle/scripts/shutdown-check.sh"
   mkdir -p "$wt_root/widgets"
   git -C "$CLONE" worktree add -q "$wt_root/widgets/t3-slot" -b "chore/slot-156" main
   git -C "$CLONE" worktree add -q --detach "$wt_root/widgets/detached-wt" main
@@ -519,7 +519,7 @@ SH
 
 @test "discovers a standalone clone under WORKTREE_ROOT/<repo>/" {
   local wt_root="$BATS_TEST_TMPDIR/wt"
-  local shutdown_script="$(repo_root)/envs/hstb/skills/hstc-power-cycle/scripts/shutdown-check.sh"
+  local shutdown_script="$(repo_root)/envs/wsl2/skills/hstc-power-cycle/scripts/shutdown-check.sh"
   mkdir -p "$wt_root/widgets"
   git -C "$CLONE" worktree add -q "$wt_root/widgets/t3-slot" -b "chore/slot-156" main
   git clone -q "$ORIGIN" "$wt_root/widgets/standalone" 2>/dev/null

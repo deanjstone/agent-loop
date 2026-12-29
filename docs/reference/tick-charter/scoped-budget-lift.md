@@ -9,7 +9,7 @@ read_when: tick-read.sh `budget_lift_scope`, `budget_rung_without_override` or `
 
 ## 1. Scoped lift
 
-A scoped lift is an `ignore_weekly_budget` or `lift_budget_rung` override beside a `budget_lift_scope` override, `{maps, issues}` (lists of `owner/repo#N`; `envs/hstb/afk/directives.md`). It lifts the rung for the children of the listed maps and for the listed issues. Every other issue waits for the budget rung as if the lift were absent.
+A scoped lift is an `ignore_weekly_budget` or `lift_budget_rung` override beside a `budget_lift_scope` override, `{maps, issues}` (lists of `owner/repo#N`; `envs/wsl2/afk/directives.md`). It lifts the rung for the children of the listed maps and for the listed issues. Every other issue waits for the budget rung as if the lift were absent.
 
 1. Read `tick-read.sh` `budget_lift_scope`, `budget_rung_without_override` and `lift_scope_in_ordering`. If `budget_lift_scope` is null and `lift_scope_in_ordering` is false (and no `ordering` entry restricts the override by scope or model), the lift, if any, is unscoped and steps 2 and 3 do not apply.
 2. When `budget_lift_scope` is non-null, `budget_rung` is read as if the lift were absent (and `budget_rung_without_override` carries the same rung). `normal`: the ordinary queue applies. Above `normal` (or null): read the rows with `python3 ~/repos/agent-loop/hooks/backlog-labels.py queue --takeable --ranked --within-lift-scope` and start only those. A row ending `lift-scope=out` waits: list it in the status block `errors` as `<repo>/<N>: budget rung <rung>, outside the lift scope`.

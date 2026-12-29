@@ -20,6 +20,6 @@ charter_with_docs() {
   local root out
   root="$(repo_root)"
   out="${BATS_TEST_TMPDIR:-$(mktemp -d)}/orchestrator-with-docs.md"
-  { cat "$root/envs/hstb/charters/orchestrator.md"; echo; tick_docs_text; } > "$out"
+  { cat "$root/envs/wsl2/charters/orchestrator.md"; echo; tick_docs_text; } > "$out"
   echo "$out"
 }

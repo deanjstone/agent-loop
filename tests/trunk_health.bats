@@ -718,7 +718,7 @@ red_deploy_fixture() {
 }
 
 # The waivers file: `owner/repo sha reason`, one per line, read by default from
-# envs/hstb/afk/trunk-waivers.txt next to the script (HEALTH_WAIVERS_FILE moves it).
+# envs/wsl2/afk/trunk-waivers.txt next to the script (HEALTH_WAIVERS_FILE moves it).
 
 @test "waivers file: applies this repo's lines, skips other repos, comments and blanks" {
   red_push bad 2026-11-02T01:00:00Z
@@ -843,7 +843,7 @@ EOF
 # waivers file (the deploy copy), whose origin/main ref holds WAIVER_LINE as the waivers file.
 deploy_copy_fixture() {
   local copy="$HOME/deploycopy" line="${1:-}"
-  mkdir -p "$copy/scripts" "$copy/hooks" "$copy/envs/hstb/afk"
+  mkdir -p "$copy/scripts" "$copy/hooks" "$copy/envs/wsl2/afk"
   cp "$REPO_ROOT/scripts/trunk-health.sh" "$copy/scripts/"
   cp "$REPO_ROOT/hooks/gh-loop-env.sh" "$copy/hooks/"
   cp "$REPO_ROOT/hooks/waivers-lib.sh" "$copy/hooks/"
@@ -853,7 +853,7 @@ deploy_copy_fixture() {
   git -C "$copy" add -A
   git -C "$copy" commit -q -m "deploy head"
   if [ -n "$line" ]; then
-    printf '%s\n' "$line" >"$copy/envs/hstb/afk/trunk-waivers.txt"
+    printf '%s\n' "$line" >"$copy/envs/wsl2/afk/trunk-waivers.txt"
     git -C "$copy" add -A
     git -C "$copy" commit -q -m "waiver on main"
     git -C "$copy" update-ref refs/remotes/origin/main HEAD
@@ -865,7 +865,7 @@ deploy_copy_fixture() {
 @test "waivers file: the default is read from origin/main, not the deploy copy's checkout (example_conf#1710)" {
   red_push bad 2026-11-02T01:00:00Z
   deploy_copy_fixture "deanjstone/frontend $(sha bad | cut -c1-7) owner resumed it"
-  [ ! -f "$HOME/deploycopy/envs/hstb/afk/trunk-waivers.txt" ]
+  [ ! -f "$HOME/deploycopy/envs/wsl2/afk/trunk-waivers.txt" ]
   finish_fixtures
   unset HEALTH_WAIVERS_FILE
   run bash "$DEPLOY_SCRIPT" deanjstone/frontend "$SINCE"
@@ -877,8 +877,8 @@ deploy_copy_fixture() {
 @test "waivers file: origin/main's file wins over a stale one in the checkout" {
   red_push bad 2026-11-02T01:00:00Z
   deploy_copy_fixture "deanjstone/frontend $(sha bad | cut -c1-7) from origin main"
-  mkdir -p "$HOME/deploycopy/envs/hstb/afk"
-  printf 'deanjstone/frontend %s stale checkout copy\n' "$(sha bad | cut -c1-7)" >"$HOME/deploycopy/envs/hstb/afk/trunk-waivers.txt"
+  mkdir -p "$HOME/deploycopy/envs/wsl2/afk"
+  printf 'deanjstone/frontend %s stale checkout copy\n' "$(sha bad | cut -c1-7)" >"$HOME/deploycopy/envs/wsl2/afk/trunk-waivers.txt"
   finish_fixtures
   unset HEALTH_WAIVERS_FILE
   run bash "$DEPLOY_SCRIPT" deanjstone/frontend "$SINCE"
@@ -889,7 +889,7 @@ deploy_copy_fixture() {
 @test "waivers file: with no origin/main ref the checkout's file is read" {
   red_push bad 2026-11-02T01:00:00Z
   deploy_copy_fixture
-  printf 'deanjstone/frontend %s from the checkout\n' "$(sha bad | cut -c1-7)" >"$HOME/deploycopy/envs/hstb/afk/trunk-waivers.txt"
+  printf 'deanjstone/frontend %s from the checkout\n' "$(sha bad | cut -c1-7)" >"$HOME/deploycopy/envs/wsl2/afk/trunk-waivers.txt"
   finish_fixtures
   unset HEALTH_WAIVERS_FILE
   run bash "$DEPLOY_SCRIPT" deanjstone/frontend "$SINCE"
@@ -901,11 +901,11 @@ deploy_copy_fixture() {
   red_push bad 2026-11-02T01:00:00Z
   deploy_copy_fixture "deanjstone/frontend $(sha bad | cut -c1-7) will be removed"
   git -C "$HOME/deploycopy" checkout -q --detach origin/main
-  git -C "$HOME/deploycopy" rm -q envs/hstb/afk/trunk-waivers.txt
+  git -C "$HOME/deploycopy" rm -q envs/wsl2/afk/trunk-waivers.txt
   git -C "$HOME/deploycopy" commit -q -m "drop waivers"
   git -C "$HOME/deploycopy" update-ref refs/remotes/origin/main HEAD
-  mkdir -p "$HOME/deploycopy/envs/hstb/afk"
-  printf 'deanjstone/frontend %s checkout only\n' "$(sha bad | cut -c1-7)" >"$HOME/deploycopy/envs/hstb/afk/trunk-waivers.txt"
+  mkdir -p "$HOME/deploycopy/envs/wsl2/afk"
+  printf 'deanjstone/frontend %s checkout only\n' "$(sha bad | cut -c1-7)" >"$HOME/deploycopy/envs/wsl2/afk/trunk-waivers.txt"
   finish_fixtures
   unset HEALTH_WAIVERS_FILE
   run bash "$DEPLOY_SCRIPT" deanjstone/frontend "$SINCE"
@@ -924,7 +924,7 @@ deploy_copy_fixture() {
 }
 
 @test "the committed waivers file, when present, parses" {
-  local file="$REPO_ROOT/envs/hstb/afk/trunk-waivers.txt"
+  local file="$REPO_ROOT/envs/wsl2/afk/trunk-waivers.txt"
   [ -f "$file" ] || skip "no waivers file committed"
   green_push c1 2026-11-02T01:00:00Z 5
   export HEALTH_WAIVERS_FILE="$file"

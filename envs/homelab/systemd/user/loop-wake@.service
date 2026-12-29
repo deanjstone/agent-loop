@@ -9,7 +9,7 @@ Type=oneshot
 # A user unit never sources a login profile; gh, git, flock, python3 and curl are
 # in /usr/bin, budget-signals and brrr-notify in ~/.local/bin. t3 falls back to
 # the active build under ~/.t3/runtime when it is not on PATH.
-Environment=PATH=%h/repos/agent-loop/envs/exhosta/bin:/usr/local/bin:/usr/bin:/bin:%h/.local/bin
+Environment=PATH=%h/repos/agent-loop/envs/homelab/bin:/usr/local/bin:/usr/bin:/bin:%h/.local/bin
 Environment=LOOP_WAKE_HOST=exhosta
 ExecStart=%h/repos/agent-loop/hooks/loop-wake.sh %i
 # The locked fetch waits up to 2 min for the deploy-copy lock; the rest is a few

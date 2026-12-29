@@ -397,7 +397,7 @@ Settings (environment; the test seams):
   TICK_PREP_OPENCODE_LOG / TICK_PREP_OPENCODE_DB  OpenCode log and DB paths passed locally to hooks/t3-thread-failed.py
                      (default: OPENCODE_LOG_PATH / OPENCODE_DB_PATH or ~/.local/share/opencode/)
   TICK_PREP_BUDGET_SIGNALS  budget-signals binary used to mark a refused provider out (default: budget-signals on PATH,
-                     ~/.local/bin/budget-signals, or ../envs/hstb/bin/budget-signals)
+                     ~/.local/bin/budget-signals, or ../envs/wsl2/bin/budget-signals)
   TICK_PREP_OPENCODE_RETRY_MS  fallback retry window in ms when an OpenCode free-limit refusal carries no retryAfterMs
                      (default: OPENCODE_LIMIT_HOLD_MINUTES * 60000, else 3600000 = 60 min)
   TICK_PREP_PROMOTION_REPOS  the deploy repo list file, one owner/name per line, # comments (default: none; the
@@ -2097,7 +2097,7 @@ def budget_signals_bin():
     if found:
         return found
     for candidate in (Path.home() / ".local" / "bin" / "budget-signals",
-                      HERE.parent / "envs" / "hstb" / "bin" / "budget-signals"):
+                      HERE.parent / "envs" / "wsl2" / "bin" / "budget-signals"):
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
     return None

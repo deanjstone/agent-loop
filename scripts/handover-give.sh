@@ -131,7 +131,7 @@ repo_common_dir() {
 }
 
 # wt_unpushed_count <worktree>: commits no remote ref holds and whose patch is not already on the
-# remote default branch. Matches envs/hstb/skills/hstc-power-cycle/scripts/lib.sh so handover-give
+# remote default branch. Matches envs/wsl2/skills/hstc-power-cycle/scripts/lib.sh so handover-give
 # and shutdown-check --only worktrees agree on what counts as unpushed.
 wt_unpushed_count() {
   local wt="$1" base="" candidate shas cherry_plus

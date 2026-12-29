@@ -12,7 +12,7 @@ card is marked handled so it is not pushed late.
 Usage: tick-card-push.py --state-dir DIR --now ISO-UTC [--directives FILE]
                            [--cards FILE]   (default stdin: JSON list of open flag objects)
 Env:
-  TICK_CARD_PUSH_NOTIFY  brrr-notify path (default: envs/hstb/bin/brrr-notify beside this repo)
+  TICK_CARD_PUSH_NOTIFY  brrr-notify path (default: envs/wsl2/bin/brrr-notify beside this repo)
 """
 import argparse
 import json
@@ -154,7 +154,7 @@ def main(argv):
         kind = "replaced" if card.get("card_kind") == "replacement" else "new"
         lines.append("- " + describe(card, kind))
     message = "\n".join(lines)
-    notify = os.environ.get("TICK_CARD_PUSH_NOTIFY") or str(HERE.parent / "envs" / "hstb" / "bin" / "brrr-notify")
+    notify = os.environ.get("TICK_CARD_PUSH_NOTIFY") or str(HERE.parent / "envs" / "wsl2" / "bin" / "brrr-notify")
     command = [notify, message, "--title", title, "--level", "active", "--open-thread", owner]
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=NOTIFY_TIMEOUT_SECONDS, check=False)

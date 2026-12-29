@@ -13,7 +13,7 @@
 #           (LAUNCH_SLOT_BRIEF_DIR moves the local dir; for a remote exhosta launch from HSTB, the script
 #           streams the brief over LAUNCH_SLOT_SSH [default ssh] to LAUNCH_SLOT_EXHOSTA_SSH [default exhosta]
 #           in LAUNCH_SLOT_REMOTE_BRIEF_DIR [default ~/.argus/loop-wake/briefs]), and step 1 runs
-#           `envs/exhosta/scripts/t3-open-thread.sh --prompt-file <that file>` (locally or over `ssh exhosta`;
+#           `envs/homelab/scripts/t3-open-thread.sh --prompt-file <that file>` (locally or over `ssh exhosta`;
 #           LAUNCH_SLOT_REMOTE_OPENER moves the remote path), so the model never copies the brief. Refused
 #           with --scratch. inline (--scratch default, or explicit --route inline): the t3_thread_launch JSON
 #           carries the brief as `message`. LAUNCH_SLOT_ROUTE sets the default; LAUNCH_SLOT_LOCAL_HOST overrides
@@ -567,7 +567,7 @@ fi
 # 2026. It runs after every refusal above, so a launch that is refused assigns nothing, and before anything is
 # printed, so a failed assign leaves the tick no inputs to run.
 saved_brief=""
-opener="$root/envs/exhosta/scripts/t3-open-thread.sh"
+opener="$root/envs/homelab/scripts/t3-open-thread.sh"
 remote_ssh=""
 remote_ssh_bin=""
 if [ "$route" = file ]; then
@@ -579,7 +579,7 @@ if [ "$route" = file ]; then
   if [ "$remote_file" -eq 1 ]; then
     remote_ssh_bin="${LAUNCH_SLOT_SSH:-ssh}"
     remote_ssh="${LAUNCH_SLOT_EXHOSTA_SSH:-exhosta}"
-    opener="${LAUNCH_SLOT_REMOTE_OPENER:-$(config_remote_path envs/exhosta/scripts/t3-open-thread.sh)}"
+    opener="${LAUNCH_SLOT_REMOTE_OPENER:-$(config_remote_path envs/homelab/scripts/t3-open-thread.sh)}"
     remote_save_cmd=$(python3 -I "$root/scripts/launch_slot.py" remote-save-cmd "$brief_name" "${LAUNCH_SLOT_REMOTE_BRIEF_DIR:-}") || exit 1
     read -r -a ssh_cmd <<<"$remote_ssh_bin"
     saved_brief=$("${ssh_cmd[@]}" -o BatchMode=yes -o ConnectTimeout=10 "$remote_ssh" "$remote_save_cmd" <"$work/brief.md") \

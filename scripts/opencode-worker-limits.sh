@@ -14,7 +14,7 @@
 #
 # Two databases (Refs #2568). The global one is OPENCODE_PREFLIGHT_DB, default
 # ~/.local/share/opencode/opencode.db, and its rows are the free-model cap (config#2564). The Token
-# Pass gateway runs inside envs/hstb/bin/opencode-token-pass, which isolates XDG_DATA_HOME to
+# Pass gateway runs inside envs/wsl2/bin/opencode-token-pass, which isolates XDG_DATA_HOME to
 # ~/.local/share/opencode-token-pass, so its turns land in a second DB: OPENCODE_TOKEN_PASS_DB,
 # default ~/.local/share/opencode-token-pass/opencode/opencode.db. A gateway row there whose turn
 # failed on a rate limit, a 429, an exhausted allowance or a 403 (the Token Pass shapes; the key

@@ -37,10 +37,10 @@ classify() {
 }
 
 @test "a systemd unit or timer is risky, whatever its directory" {
-  run classify "envs/hstb/systemd/loop-wake.service"
+  run classify "envs/wsl2/systemd/loop-wake.service"
   [ "$status" -eq 0 ]
   [[ "$output" == *"systemd"* ]]
-  run classify "envs/exhosta/systemd/nightly.timer"
+  run classify "envs/homelab/systemd/nightly.timer"
   [ "$status" -eq 0 ]
   [[ "$output" == *"systemd"* ]]
 }

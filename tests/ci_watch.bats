@@ -187,7 +187,7 @@ PY2
 }
 
 @test "the HSTB tree ships tick-ci-watch units the installer enables (it no-ops without loop-wake@direction.timer)" {
-  local dir="$REPO_ROOT/envs/hstb/systemd/user"
+  local dir="$REPO_ROOT/envs/wsl2/systemd/user"
   grep -qx 'OnCalendar=\*:0/2' "$dir/tick-ci-watch.timer"
   grep -qx '\[Install\]' "$dir/tick-ci-watch.timer"
   ! grep -q '^# argus-install: owner-enables' "$dir/tick-ci-watch.timer"

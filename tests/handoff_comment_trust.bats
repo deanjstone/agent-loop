@@ -12,8 +12,8 @@ setup() { ROOT="$(repo_root)"; }
   for file in \
     docs/reference/tick-charter/handover.md \
     docs/reference/tick-charter/scoped-budget-lift.md \
-    envs/hstb/skills/aquila-handover/SKILL.md \
-    envs/hstb/charters/orchestrator.md; do
+    envs/wsl2/skills/aquila-handover/SKILL.md \
+    envs/wsl2/charters/orchestrator.md; do
     grep -qE "handoff comment.*read-issue\.sh|read-issue\.sh.*handoff comment" "$ROOT/$file" || { echo "$file" >&2; return 1; }
   done
 }

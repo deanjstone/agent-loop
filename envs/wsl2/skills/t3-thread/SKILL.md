@@ -12,7 +12,7 @@ description: >
 
 T3 Code runs on exhosta as a user service and on HSTB as the desktop app's backend. Its
 CLI has no "start a thread" command, so
-`envs/exhosta/scripts/t3-open-thread.sh` talks to the server the way its web client does,
+`envs/homelab/scripts/t3-open-thread.sh` talks to the server the way its web client does,
 on orchestration protocol 2: mint a 5-minute admin session, read the shell snapshot from
 `/api/orchestration/shell`, call the `orchestration.launchThread` RPC over the `/ws`
 WebSocket (one command creates the thread and starts its first turn), and revoke the
@@ -27,7 +27,7 @@ The new thread runs in **full-access** mode with no one watching. Whatever it mu
 machine's T3, against that machine's checkout. Only target another machine when the owner
 names it.
 
-- **Locally (HSTB or exhosta):** `~/repos/agent-loop/envs/exhosta/scripts/t3-open-thread.sh`.
+- **Locally (HSTB or exhosta):** `~/repos/agent-loop/envs/homelab/scripts/t3-open-thread.sh`.
   The script finds the local server either way: exhosta's service install records its
   binary in `~/.t3/runtime/service-state.json`, and the HSTB desktop backend has no service
   state, so the script uses the executable of the server pid in
@@ -93,7 +93,7 @@ Never put secrets, tokens or `.env` contents in a prompt. They persist in T3's d
 ### 4. Open the thread
 
 ```bash
-~/repos/agent-loop/envs/exhosta/scripts/t3-open-thread.sh \
+~/repos/agent-loop/envs/homelab/scripts/t3-open-thread.sh \
   --project <workspace-root> \
   --title "<repo>#<N> — <summary>" \
   --dedup-prefix "<repo>#<N>" \

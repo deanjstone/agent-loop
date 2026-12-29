@@ -5,7 +5,7 @@ read_when: The work order's hygiene_due is true.
 
 # Backlog hygiene (Wednesday and Sunday sweep)
 
-Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
+Moved out of the tick charter (`envs/wsl2/charters/orchestrator.md`) by example_conf#1684 so a fresh tick run does not load it whole. The rules are unchanged; the charter points here.
 
 **Backlog hygiene** (example_conf#1217, owner decision, 7 Nov 2026 ~19:55 AEDT, twice a week): a sweep of the backlog, run by one research child every Wednesday and Sunday.
 
@@ -18,7 +18,7 @@ Moved out of the tick charter (`envs/hstb/charters/orchestrator.md`) by example_
    - posts one batch on a rolling example_conf issue labelled `needs:owner` and `type:chore` and titled `Backlog hygiene batch: <n> lines, <date>` (the title is how the work order finds it), with every proposed close, relabel and fold as its own line. Once the owner has run the label sync (`backlog-labels.py sync --confirm`), the batch also carries `hygiene:waiting`.
    - proposes no line at all: an empty pass. Post no batch, and log `<ISO UTC time> hygiene empty <thread id>` to `events.log`.
 4. **Apply.** The owner answers yes or no per line. Apply only the approved lines, either yourself or the child once you relay the answer. Each close carries a Resolution and `verify-claim.sh closed`. Leave an unanswered line alone. The batch issue stays open for the next pass.
-   - **The pass state** (`hygiene:*` family, exclusive: `waiting`, `answered`, `applying`) is the label on the batch, never a reading of its comments. The owner-chat flow (`envs/hstb/charters/aquila.md`) swaps `waiting` for `answered` with the answer. The tick sets `applying` while it applies the lines and clears the label with the `hygiene applied:` comment. The work order's `hygiene_pass` is `{issue, state, since}` for the newest open batch carrying one.
+   - **The pass state** (`hygiene:*` family, exclusive: `waiting`, `answered`, `applying`) is the label on the batch, never a reading of its comments. The owner-chat flow (`envs/wsl2/charters/aquila.md`) swaps `waiting` for `answered` with the answer. The tick sets `applying` while it applies the lines and clears the label with the `hygiene applied:` comment. The work order's `hygiene_pass` is `{issue, state, since}` for the newest open batch carrying one.
    - **On demand:** the owner chat relays `hygiene now` and the tick starts a pass as step 2 does, outside the Wednesday and Sunday slots. It keeps the same gates and writes `hygiene.last`.
 5. **An answered batch the tick has not applied** (example_conf#1824). The work order's `hygiene_answered.batches` lists each open batch whose latest `owner answered:` comment is newer than its latest `hygiene applied:` comment (or has none). Such a batch wakes the tick once. Read the batch and its answer, apply the approved lines this tick as step 4 says, then post one comment whose first line is `hygiene applied: <owner/repo>#<N>` and whose body lists each line applied or left alone. That comment is what drops the batch from `hygiene_answered`. A batch that cannot be applied yet (a line needs an owner step) still gets the comment, naming the line it holds.
 

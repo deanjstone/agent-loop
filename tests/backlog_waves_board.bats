@@ -2,7 +2,7 @@ load test_helper.bash
 
 setup() {
   REPO_ROOT="$(repo_root)"
-  SCRIPT="$REPO_ROOT/envs/hstb/skills/backlog-waves/scripts/board.py"
+  SCRIPT="$REPO_ROOT/envs/wsl2/skills/backlog-waves/scripts/board.py"
   setup_fake_home
   mkdir -p "$HOME/bin"
   PATH="$HOME/bin:$PATH"

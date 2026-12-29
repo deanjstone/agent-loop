@@ -7,7 +7,7 @@
 # It does what the charter's "Verifying a close" step 5 asks of the orchestrator: a
 # `thread.stop` (ends a running turn, holds queued messages, ends PR watches, stops delegated
 # tasks) and then `thread.settle`, over the same orchestration RPC socket as
-# envs/exhosta/scripts/t3-open-thread.sh (a short-lived admin session, the shell snapshot over
+# envs/homelab/scripts/t3-open-thread.sh (a short-lived admin session, the shell snapshot over
 # HTTP, one request per /ws connection). The stop is best effort: an idle thread may refuse it,
 # which is a warning on stderr and not a failure. A thread that is already settled, archived or
 # deleted is left alone.
@@ -132,7 +132,7 @@ case "$PLAN" in
   ALREADY) printf 'already\t%s\n' "$THREAD_ID"; exit 0 ;;
 esac
 
-# A minimal RFC 6455 client, as in envs/exhosta/scripts/t3-open-thread.sh (stdlib only): one
+# A minimal RFC 6455 client, as in envs/homelab/scripts/t3-open-thread.sh (stdlib only): one
 # Effect RPC Request per connection, frames read until the Exit for that request. A request
 # marked optional that fails is a warning; any other failure ends the run (exit 1 when nothing
 # was sent yet, 2 once a request may have landed).

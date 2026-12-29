@@ -1,8 +1,8 @@
 # scripts/sample_board-client-token.sh writes each machine's sample_board device
 # token from Bitwarden Secrets Manager to ~/.argus/sample_board/token, where the
-# MCP headersHelper (and the SessionStart hook, argus#476) read it. Run on HSTB,
+# MCP headersHelper (and the SessionStart hook, argus#476) read it. Run on WSL2,
 # it writes the Windows token into the Windows home too: Windows has no bws. On
-# the exhosta it writes only the exhosta token.
+# the homelab it writes only the homelab token.
 
 load test_helper.bash
 
@@ -15,7 +15,7 @@ setup() {
   export PATH="$STUB_BIN:$PATH"
   export BWS_TOKEN_FILE="$HOME/.bws_token"
   echo 'BWS_ACCESS_TOKEN=fake-access-token' > "$BWS_TOKEN_FILE"
-  export NOTICE_BOARD_DEVICE=hstb
+  export NOTICE_BOARD_DEVICE=wsl2
   export NOTICE_BOARD_WINDOWS_HOME="$HOME/winhome"
   mkdir -p "$NOTICE_BOARD_WINDOWS_HOME"
   WSL_SECRET="fake-wsl-secret-fixture"
@@ -37,7 +37,7 @@ EOF
 }
 
 both_secrets() {
-  stub_bws "[{\"key\":\"sample_board-token-hstb\",\"value\":\"$WSL_SECRET\"},{\"key\":\"sample_board-token-windows\",\"value\":\"$WIN_SECRET\"},{\"key\":\"other\",\"value\":\"x\"}]"
+  stub_bws "[{\"key\":\"sample_board-token-wsl2\",\"value\":\"$WSL_SECRET\"},{\"key\":\"sample_board-token-windows\",\"value\":\"$WIN_SECRET\"},{\"key\":\"other\",\"value\":\"x\"}]"
 }
 
 @test "writes each device's token, owner-only, never prints a token, and replaces an existing token" {
@@ -69,7 +69,7 @@ both_secrets() {
   run bash "$SCRIPT"
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *"sample_board-token-hstb"* ]]
+  [[ "$output" == *"sample_board-token-wsl2"* ]]
   [ ! -e "$HOME/.argus/sample_board/token" ]
 }
 
@@ -105,15 +105,15 @@ both_secrets() {
   [[ "$output" == *"dry-run"* ]]
 }
 
-@test "on the exhosta, writes only the exhosta token" {
-  export NOTICE_BOARD_DEVICE=exhosta
-  EXHOSTA_SECRET="exhosta-secret-0123456789abcdef"
-  stub_bws "[{\"key\":\"sample_board-token-exhosta\",\"value\":\"$EXHOSTA_SECRET\"},{\"key\":\"sample_board-token-windows\",\"value\":\"$WIN_SECRET\"}]"
+@test "on the homelab, writes only the homelab token" {
+  export NOTICE_BOARD_DEVICE=homelab
+  HOMELAB_SECRET="homelab-secret-0123456789abcdef"
+  stub_bws "[{\"key\":\"sample_board-token-homelab\",\"value\":\"$HOMELAB_SECRET\"},{\"key\":\"sample_board-token-windows\",\"value\":\"$WIN_SECRET\"}]"
 
   run bash "$SCRIPT"
 
   [ "$status" -eq 0 ]
-  [ "$(cat "$HOME/.argus/sample_board/token")" = "$EXHOSTA_SECRET" ]
+  [ "$(cat "$HOME/.argus/sample_board/token")" = "$HOMELAB_SECRET" ]
   [ ! -e "$NOTICE_BOARD_WINDOWS_HOME/.argus/sample_board/token" ]
-  [[ "$output" != *"$EXHOSTA_SECRET"* ]]
+  [[ "$output" != *"$HOMELAB_SECRET"* ]]
 }

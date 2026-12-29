@@ -77,9 +77,9 @@ assert msgs[0]['payload']['commandId'] != msgs[1]['payload']['commandId']
 
 @test "a thread not on this server exits 3 and changes nothing" {
   snapshot_with ""
-  run --separate-stderr "$SCRIPT" t-exhosta
+  run --separate-stderr "$SCRIPT" t-homelab
   [ "$status" -eq 3 ]
-  [[ "$stderr" == *"t-exhosta is not on this T3 server"* ]]
+  [[ "$stderr" == *"t-homelab is not on this T3 server"* ]]
   [ ! -e "$STUB_BIN/launched.jsonl" ]
 }
 

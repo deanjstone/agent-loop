@@ -7,7 +7,7 @@
 #
 # It prints one line, with these top-level keys, always in this order (a value it cannot read is
 # null, never a missing key):
-#   host          hstb or exhosta
+#   host          wsl2 or homelab
 #   read_at       the time of the read, ISO UTC
 #   refreshed     true when direction.json or afk.json was missing, unreadable or older than 15 min
 #                 and step 1's reads were re-run here (see below)
@@ -89,9 +89,9 @@
 #   priority_exempt  the live issues from the directives `priority.issues` key (owner/repo#N entries, or
 #                 {issue, until}; config#2616) that the priority class applies as reason `exempt` this tick,
 #                 in the order written; [] when absent, empty or all expired
-#   exhosta       on HSTB, exhosta's gates read over ssh (`tick-read.sh --gates` there): {read, start_ok, gates, errors}.
-#                 A failed read, or a exhosta deploy copy that predates --gates, is start_ok false with an
-#                 errors line and blocks only the exhosta start. null on exhosta (example_conf#1679)
+#   homelab       on WSL2, homelab's gates read over ssh (`tick-read.sh --gates` there): {read, start_ok, gates, errors}.
+#                 A failed read, or a homelab deploy copy that predates --gates, is start_ok false with an
+#                 errors line and blocks only the homelab start. null on homelab (example_conf#1679)
 #   start_order   the order the tick starts work in (example_conf#1681): {read, entries, new_launches, errors}.
 #                 `entries` are the resumes that come before any new launch, numbered `step` 1..n: first every
 #                 `ready` slot (kind `ready`: issue, thread_id, host, note, same_thread), in loop-state's order, then every
@@ -162,8 +162,8 @@
 #                 missed (a close done by hand, a thread an earlier worker of the issue died in, a failed settle).
 #                 Settle each with `bash scripts/t3-settle-thread.sh <thread_id>`. `read` is false when the T3 state or the
 #                 helper could not be read (an `errors` line says why): a failed sweep read never fails the tick. Only
-#                 this host's T3 holds these threads, so a exhosta worker is swept by exhosta's own tick-read or, from
-#                 HSTB, by `t3_thread_organize settle` with its `environmentId`.
+#                 this host's T3 holds these threads, so a homelab worker is swept by homelab's own tick-read or, from
+#                 WSL2, by `t3_thread_organize settle` with its `environmentId`.
 #                 `children` and `held` (example_conf#1699) are read from loop-state as well: `children` are ledger
 #                 children whose thread's last run has ended, `state: finished` (the ledger still has it open and
 #                 its run finished cleanly: verify it, `child_close` it and `bash scripts/t3-settle-thread.sh
@@ -216,15 +216,15 @@
 #   TICK_READ_CLAUDE_BIN       claude for the usage self-heal (on PATH, else ~/.local/share/fnm/aliases/default/bin,
 #                              else ~/.local/bin)
 #   TICK_READ_SYDNEY_TIME      HH:MM for the quiet window (Sydney time now); TICK_READ_SYDNEY_ZONE its name
-#   TICK_READ_HOST             hstb or exhosta (exhosta when `hostname` says so, else hstb)
+#   TICK_READ_HOST             wsl2 or homelab (homelab when `hostname` says so, else wsl2)
 #   TICK_READ_DISK_USE         the disk use percent, in place of `df` (empty = unreadable)
 #   TICK_READ_STATUS           the status reader, run as `<cmd> --status` (python3 <hooks>/directives_effective.py)
 #   TICK_READ_UNSETTLED        the sweep's reader (python3 <hooks>/t3-unsettled-workers.py)
 #   TICK_READ_SLOTS            the slot reader, run as `<cmd> --slots all` (python3 <hooks>/directives_effective.py)
 #   TICK_READ_PRIORITY         the priority reader, run as `<cmd> priority <issue>...` (python3 <hooks>/backlog-labels.py)
 #   TICK_READ_LEASE            the lease reader, run as `<cmd> --lease` (python3 <hooks>/directives_effective.py)
-#   TICK_READ_REMOTE_SCRIPT    tick-read.sh as a remote shell sees it on exhosta (~/repos/<deploy copy name>/scripts/tick-read.sh)
-#   TICK_READ_SSH, TICK_READ_SSH_TIMEOUT  the ssh binary for exhosta's gates (ssh) and its limit in seconds (40)
+#   TICK_READ_REMOTE_SCRIPT    tick-read.sh as a remote shell sees it on homelab (~/repos/<deploy copy name>/scripts/tick-read.sh)
+#   TICK_READ_SSH, TICK_READ_SSH_TIMEOUT  the ssh binary for homelab's gates (ssh) and its limit in seconds (40)
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -412,7 +412,7 @@ def host_name():
         out = subprocess.run(["hostname"], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False).stdout.strip()
     except OSError:
         out = ""
-    return "exhosta" if out == "exhosta" else "hstb"
+    return "homelab" if out == "homelab" else "wsl2"
 
 
 def gate_stop(reason):
@@ -934,8 +934,8 @@ if max_memory is not None:
     else:
         memory_gate["verdict"] = "ok"
 
-# On HSTB the disk that fills is the Windows C: drive, not the distro's own /.
-disk_path, disk_label = ("/mnt/c", "C:") if HOST == "hstb" else ("/", "/")
+# On WSL2 the disk that fills is the Windows C: drive, not the distro's own /.
+disk_path, disk_label = ("/mnt/c", "C:") if HOST == "wsl2" else ("/", "/")
 disk_value = disk_use(disk_path) if max_disk is not None else None
 disk_gate = {"path": disk_path, "max": max_disk, "use_percent": disk_value, "verdict": "skipped"}
 if max_disk is not None:
@@ -1305,24 +1305,24 @@ def work_order_summary():
     }
 
 
-# ---- exhosta's gates, read here (example_conf#1679) ----
-# The HSTB holder of `afk` fills a exhosta slot too, and exhosta's gates gate it. A tick that had to remember to
-# `ssh exhosta tick-read.sh` skipped the read for 12 hours on 24 Nov 2026 and left the third slot empty, so the
-# read is part of this one. `--gates` reads and marks nothing on exhosta. A read that fails says so and blocks
-# the exhosta start; it never blocks a HSTB start.
-def read_exhosta():
-    if HOST != "hstb":
+# ---- homelab's gates, read here (example_conf#1679) ----
+# The WSL2 holder of `afk` fills a homelab slot too, and homelab's gates gate it. A tick that had to remember to
+# `ssh homelab tick-read.sh` skipped the read for 12 hours on 24 Nov 2026 and left the third slot empty, so the
+# read is part of this one. `--gates` reads and marks nothing on homelab. A read that fails says so and blocks
+# the homelab start; it never blocks a WSL2 start.
+def read_homelab():
+    if HOST != "wsl2":
         return None
-    command = [env("TICK_READ_SSH", "ssh"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "exhosta",
+    command = [env("TICK_READ_SSH", "ssh"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "homelab",
                "bash {} --gates".format(env("TICK_READ_REMOTE_SCRIPT"))]
     out = {"read": False, "start_ok": False, "gates": None, "errors": []}
     try:
         result = run(command, timeout=int(env("TICK_READ_SSH_TIMEOUT", "40")))
     except (OSError, subprocess.SubprocessError) as error:
-        out["errors"].append(f"exhosta gates: ssh read failed ({type(error).__name__}), no exhosta start")
+        out["errors"].append(f"homelab gates: ssh read failed ({type(error).__name__}), no homelab start")
         return out
     if result.returncode == 64:
-        out["errors"].append("exhosta gates: its tick-read.sh predates --gates (deploy copy not promoted), no exhosta start")
+        out["errors"].append("homelab gates: its tick-read.sh predates --gates (deploy copy not promoted), no homelab start")
         return out
     try:
         parsed = json.loads(result.stdout)
@@ -1332,17 +1332,17 @@ def read_exhosta():
         if not isinstance(verdict, bool):
             raise ValueError("ok is not a boolean")
     except (ValueError, KeyError, TypeError, AttributeError):
-        out["errors"].append(f"exhosta gates: ssh read failed (exit {result.returncode}, no readable gates), no exhosta start")
+        out["errors"].append(f"homelab gates: ssh read failed (exit {result.returncode}, no readable gates), no homelab start")
         return out
     out.update(read=True, start_ok=verdict, gates=remote)
-    out["errors"] = [f"exhosta gates: {line}" for line in (lines or ["not ok"])] if not verdict else []
+    out["errors"] = [f"homelab gates: {line}" for line in (lines or ["not ok"])] if not verdict else []
     return out
 
 
-exhosta = read_exhosta()
+homelab = read_homelab()
 
 # ---- the start order (example_conf#1681) ----
-# The 24 Nov 2026 ticks started atto#18 (21:03 AEDT) and then exhosta#507 and ex_mem_svc#23 (22:23 AEDT) with a
+# The 24 Nov 2026 ticks started atto#18 (21:03 AEDT) and then homelab#507 and ex_mem_svc#23 (22:23 AEDT) with a
 # ready slot and a CI-green slot waiting, because the order rested on the model remembering Order 1 and step 13a.
 # The work is listed here in the order it is done: resumes first, then new launches.
 SAME_THREAD_NOTES = ("checks green", "checks red", "approval cleared", "worker died: thread")
@@ -1850,7 +1850,7 @@ print(json.dumps({
     "work_order": work_order_summary(),
     "order_regenerated": order_regenerated,
     "slot_cap_bonus": slot_cap_bonus,
-    "exhosta": exhosta,
+    "homelab": homelab,
     "start_order": order,
     "launch_blockers": launch_blockers,
     "owner_relays": owner_relays,

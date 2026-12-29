@@ -5,10 +5,10 @@ The tick, not this module, makes the T3 calls. `plan` reads the slot list and th
 prints the moves that change a thread's group. A thread already in its target group gets no move.
 
   printf '%s' "$SLOT_LIST_JSON" | slot-worker-groups.py plan --current <current.json> \
-      [--ids <group-ids.json>] [--exhosta-environment <environmentId>]
+      [--ids <group-ids.json>] [--homelab-environment <environmentId>]
 
 SLOT_LIST_JSON: the raw `slot_list` result, {"slots": [...]}, or a bare array of rows. A row carries thread_id,
-issue, state, host (hstb or exhosta) and optionally environmentId, note and wait. A row with no `wait` gets it the
+issue, state, host (wsl2 or homelab) and optionally environmentId, note and wait. A row with no `wait` gets it the
 way tick-prep does (tick-prep.py snooze_wait): from its state and note.
 `current.json`: {thread_id: group key or null}.
 `group-ids.json`: {group key: T3 group id or null}, the ids the tick saved on earlier ticks (default
@@ -16,8 +16,8 @@ way tick-prep does (tick-prep.py snooze_wait): from its state and note.
 icons and the Workers id; a group id set there wins over the saved one.
 Output: {"targets": {thread_id: group key}, "moves": [...], "group_ids": {key: id or null}, "create": [keys]}.
 A group in `create` has no id yet: the tick creates it, then saves its id in the group-ids file.
-A move passes on the slot's environmentId: a exhosta row takes --exhosta-environment, a hstb row null.
-Exit 1 on an unknown state or host, or a exhosta row with no environment id, never a guessed group.
+A move passes on the slot's environmentId: a homelab row takes --homelab-environment, a wsl2 row null.
+Exit 1 on an unknown state or host, or a homelab row with no environment id, never a guessed group.
 """
 
 import json
@@ -33,8 +33,8 @@ RUNNING_STATES = {"running", "merged"}
 WAITING_STATES = {"awaiting_ci", "ready"}
 PARKED = "parked"
 OWNER_WAITS = {"needs_owner", "none"}
-HOSTS = {"hstb", "exhosta"}
-EXHOSTA = "exhosta"
+HOSTS = {"wsl2", "homelab"}
+HOMELAB = "homelab"
 
 REPO_GROUP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "slot-workers-group.json")
 DEFAULT_IDS_FILE = os.path.join(os.path.expanduser("~"), ".argus", "slot-worker-groups.json")
@@ -69,18 +69,18 @@ def group_for(state, wait):
     fail("unknown slot state: {!r}".format(state))
 
 
-def environment_for(slot, exhosta_environment):
-    """The environmentId a move passes on: the row's own, else the exhosta id for a exhosta row, else null."""
+def environment_for(slot, homelab_environment):
+    """The environmentId a move passes on: the row's own, else the homelab id for a homelab row, else null."""
     if slot.get("environmentId"):
         return slot["environmentId"]
-    if slot["host"] == EXHOSTA:
-        if not exhosta_environment:
-            fail("exhosta slot {} has no environmentId and no --exhosta-environment was given".format(slot["thread_id"]))
-        return exhosta_environment
+    if slot["host"] == HOMELAB:
+        if not homelab_environment:
+            fail("homelab slot {} has no environmentId and no --homelab-environment was given".format(slot["thread_id"]))
+        return homelab_environment
     return None
 
 
-def plan(slots, current, group_ids, exhosta_environment):
+def plan(slots, current, group_ids, homelab_environment):
     targets = {}
     moves = []
     for slot in slots:
@@ -90,12 +90,12 @@ def plan(slots, current, group_ids, exhosta_environment):
         now_in = current.get(thread_id)
         if now_in == target:
             continue
-        environment_id = environment_for(slot, exhosta_environment)
+        environment_id = environment_for(slot, homelab_environment)
         if now_in is not None:
             moves.append({"thread_id": thread_id, "environmentId": environment_id, "action": "ungroup", "group": now_in})
         moves.append({"thread_id": thread_id, "environmentId": environment_id, "action": "group", "group": target})
     # A thread that left the slot list (T3 settled it itself, config#2911) still sits in Waiting or
-    # Needs you: take it out. Its environment is not in the current file, so a exhosta one fails
+    # Needs you: take it out. Its environment is not in the current file, so a homelab one fails
     # its move and is retried on the next tick.
     for thread_id, now_in in current.items():
         if thread_id not in targets and now_in in (WAITING, NEEDS_YOU):
@@ -152,17 +152,17 @@ def load_slots():
 
 
 def parse_args(argv):
-    options = {"current": None, "ids": DEFAULT_IDS_FILE, "exhosta_environment": None}
-    usage = "usage: slot-worker-groups.py plan --current <current.json> [--ids <file>] [--exhosta-environment <id>]"
+    options = {"current": None, "ids": DEFAULT_IDS_FILE, "homelab_environment": None}
+    usage = "usage: slot-worker-groups.py plan --current <current.json> [--ids <file>] [--homelab-environment <id>]"
     if len(argv) < 4 or argv[1] != "plan" or argv[2] != "--current":
         fail(usage)
     options["current"] = argv[3]
     rest = argv[4:]
     while rest:
         flag, value = rest[0], rest[1:2]
-        if flag not in ("--ids", "--exhosta-environment") or not value:
+        if flag not in ("--ids", "--homelab-environment") or not value:
             fail(usage)
-        key = "ids" if flag == "--ids" else "exhosta_environment"
+        key = "ids" if flag == "--ids" else "homelab_environment"
         options[key] = value[0]
         rest = rest[2:]
     return options
@@ -173,7 +173,7 @@ def main(argv):
     slots = load_slots()
     current = load_json_object(options["current"], options["current"])
     group_ids = load_group_ids(options["ids"])
-    json.dump(plan(slots, current, group_ids, options["exhosta_environment"]), sys.stdout)
+    json.dump(plan(slots, current, group_ids, options["homelab_environment"]), sys.stdout)
     sys.stdout.write("\n")
 
 

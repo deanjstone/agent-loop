@@ -16,7 +16,7 @@ section() {
   awk -v h="## $1" '$0 == h { grab = 1; next } /^## / { grab = 0 } grab' "$SKILL"
 }
 
-@test "SKILL.md exists in the hstb tree with name, description and hand-only invocation" {
+@test "SKILL.md exists in the wsl2 tree with name, description and hand-only invocation" {
   [ -f "$SKILL" ]
   head -1 "$SKILL" | grep -qx -- '---'
   grep -qx 'name: aquila-handover' "$SKILL"
@@ -157,42 +157,42 @@ section() {
   awk '/^## Owner-directed handover/{g=1;next} /^## /{g=0} g' "$CHARTER" | grep -qF 'Never resume a cut-off give from a remembered next step'
 }
 
-# example_conf#1532: a exhosta -> HSTB handover with exhosta staying up keeps exhosta's slot workers
-# running; the new HSTB holder drains them and fills no exhosta slot.
-@test "slots default by direction: exhosta to HSTB keeps, HSTB to exhosta frees" {
+# example_conf#1532: a homelab -> WSL2 handover with homelab staying up keeps homelab's slot workers
+# running; the new WSL2 holder drains them and fills no homelab slot.
+@test "slots default by direction: homelab to WSL2 keeps, WSL2 to homelab frees" {
   usage="$(section 'Usage')"
   grep -F -- '`--slots keep\|free`' <<<"$usage" | grep -qF 'Default `keep`' || { echo "table row lacks a keep default"; return 1; }
   grep -F -- '`--slots keep\|free`' <<<"$usage" | grep -qF 'Default `free`' || { echo "table row lacks a free default"; return 1; }
   by_direction="$(section 'Slots by direction')"
   [ -n "$by_direction" ]
   local anchor
-  for anchor in 'example_conf/1532' 'exhosta → HSTB' 'HSTB → exhosta' '`keep`' '`free`' \
+  for anchor in 'example_conf/1532' 'homelab → WSL2' 'WSL2 → homelab' '`keep`' '`free`' \
     'running and `awaiting_ci`' 'stays up' 'drain only' 'steps 2–7'; do
     grep -qF -- "$anchor" <<<"$by_direction" || { echo "slots by direction lacks: $anchor"; return 1; }
   done
 }
 
-@test "take on HSTB keeps exhosta's slots and drains them over the link, filling none" {
+@test "take on WSL2 keeps homelab's slots and drains them over the link, filling none" {
   take="$(section 'Take')"
-  for anchor in '`--slots keep`' 'cross-env.md' 'fill no exhosta slot' 'not an orphan'; do
+  for anchor in '`--slots keep`' 'cross-env.md' 'fill no homelab slot' 'not an orphan'; do
     grep -qF -- "$anchor" <<<"$take" || { echo "take lacks: $anchor"; return 1; }
   done
 }
 
-@test "give on exhosta with its host up keeps its workers and the note lists them" {
+@test "give on homelab with its host up keeps its workers and the note lists them" {
   give="$(section 'Give')"
   for anchor in 'host stays up' 'each kept slot'; do
     grep -qF -- "$anchor" <<<"$give" || { echo "give lacks: $anchor"; return 1; }
   done
 }
 
-@test "the charter text drains kept exhosta slots over the link and fills no exhosta slot" {
-  grep -qF 'Kept slots after a exhosta → HSTB handover' "$CHARTER"
-  grep -qF 'fills no exhosta slot' "$CHARTER"
-  grep -qF 'not refilled until the leases return to exhosta' "$CHARTER"
-  grep -qF '`slot_resume_ci`' <<<"$(grep -F 'Kept slots after a exhosta → HSTB handover' "$CHARTER")"
-  # The tick charter's own Starting exhosta slots paragraph carries the exception, not only the docs.
-  grep -F 'Starting exhosta slots' "$REPO_ROOT/envs/wsl2/charters/orchestrator.md" | grep -qF 'fill no exhosta slot'
+@test "the charter text drains kept homelab slots over the link and fills no homelab slot" {
+  grep -qF 'Kept slots after a homelab → WSL2 handover' "$CHARTER"
+  grep -qF 'fills no homelab slot' "$CHARTER"
+  grep -qF 'not refilled until the leases return to homelab' "$CHARTER"
+  grep -qF '`slot_resume_ci`' <<<"$(grep -F 'Kept slots after a homelab → WSL2 handover' "$CHARTER")"
+  # The tick charter's own Starting homelab slots paragraph carries the exception, not only the docs.
+  grep -F 'Starting homelab slots' "$REPO_ROOT/envs/wsl2/charters/orchestrator.md" | grep -qF 'fill no homelab slot'
 }
 
 # example_conf#1813: a same-host tick restart ran a full give/take (stopped two workers, freed their slots),

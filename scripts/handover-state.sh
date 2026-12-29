@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The state file of `/aquila-handover give` (example_conf#1638). A give cut off by a shutdown
 # used to resume after the boot and act on stale intent: on 23 Nov 2026 the tick started a new run
-# at 09:30, after HSTB booted at 09:27, that was about to free and snooze a slot the owner no
+# at 09:30, after WSL2 booted at 09:27, that was about to free and snooze a slot the owner no
 # longer wanted stopped. The give now records when it was meant to end and the boot it ran in, so
 # the first tick after a boot can tell a dead give from a live one.
 #

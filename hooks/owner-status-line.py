@@ -151,8 +151,8 @@ def load_promos():
             sys.path.insert(0, str(hooks_dir))
         import directives_effective
 
-        base = (os.environ.get("NOTICE_BOARD_URL") or directives_effective.exhosta_url()).rstrip("/")
-        if not base and directives_effective.default_host() == "exhosta":
+        base = (os.environ.get("NOTICE_BOARD_URL") or directives_effective.homelab_url()).rstrip("/")
+        if not base and directives_effective.default_host() == "homelab":
             base = (os.environ.get("TICK_PREP_LOCAL_BOARD_URL") or "http://127.0.0.1:3790").rstrip("/")
         if not base:
             raise ValueError("no sample_board URL")

@@ -8,7 +8,7 @@
 // used, which is right only for project-scope servers, and the agent passes
 // `repo` explicitly otherwise. The server normalises the
 // origin, so no normaliser lives here. Node builtins only: the same file runs
-// on HSTB and native Windows.
+// on WSL2 and native Windows.
 //
 // Token and repo discovery are shared with the session hook: sample_board-client.mjs.
 import { readFileSync, readlinkSync } from 'node:fs'

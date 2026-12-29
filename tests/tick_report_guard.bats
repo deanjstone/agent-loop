@@ -164,7 +164,7 @@ ACTIONABLE=$'[tick-report] 12:00\nexample_conf#1622 needs your decision on the m
   report=$'[tick-report] 3 items.\n'
   report+=$'- [frontend/245](https://github.com/deanjstone/frontend/issues/245) budget exemption needs your yes; recommend: approve\n'
   report+=$'- Started the efficiency-exempt example_conf/1628 as a budget-exempt slot. Nothing for you to do.\n'
-  report+=$'- The exhosta hooks settings drift is stale: your 07:39 AEDT sync cleared it. Nothing for you to do.'
+  report+=$'- The homelab hooks settings drift is stale: your 07:39 AEDT sync cleared it. Nothing for you to do.'
   send "$report"
   denied
   [[ "$output" == *"example_conf/1628"* ]]
@@ -178,7 +178,7 @@ ACTIONABLE=$'[tick-report] 12:00\nexample_conf#1622 needs your decision on the m
 }
 
 @test "a CRITICAL: line is actionable even when it says nothing for you" {
-  send $'[tick-report] 12:00\nCRITICAL: exhosta runner down; nothing for you until it is back'
+  send $'[tick-report] 12:00\nCRITICAL: homelab runner down; nothing for you until it is back'
   allowed
 }
 
@@ -186,7 +186,7 @@ ACTIONABLE=$'[tick-report] 12:00\nexample_conf#1622 needs your decision on the m
   local report
   report=$'[tick-report] 1 item.\n'
   report+=$'- Lease conflict, 19:07 AEDT: loop-state refused a write from the worker role. Recommend: no action; the tick re-checks on the next gate.\n'
-  report+=$'Handled by the tick, no action needed: exhosta/445 slot started.'
+  report+=$'Handled by the tick, no action needed: homelab/445 slot started.'
   send "$report"
   denied
   [[ "$output" == *"Lease conflict"* ]]
@@ -224,7 +224,7 @@ MORNING_NOW=1795463700
 }
 
 @test "quiet plus a CRITICAL: line is allowed" {
-  TICK_GUARD_NOW=$QUIET_NOW send $'[tick-report] 23:30\nCRITICAL: exhosta runner down, deploys blocked'
+  TICK_GUARD_NOW=$QUIET_NOW send $'[tick-report] 23:30\nCRITICAL: homelab runner down, deploys blocked'
   allowed
 }
 
@@ -264,27 +264,27 @@ MORNING_NOW=1795463700
 }
 
 @test "a one-line registered: report is allowed in quiet hours" {
-  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] registered: owner chat new-1 on exhosta; old chat old-1 settled'
+  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] registered: owner chat new-1 on homelab; old chat old-1 settled'
   allowed
 }
 
 @test "a one-line registered: report is allowed in daytime too" {
-  send '[tick-report] registered: owner chat new-1 on exhosta; old chat <none>, nothing to settle'
+  send '[tick-report] registered: owner chat new-1 on homelab; old chat <none>, nothing to settle'
   allowed
 }
 
 @test "a registered: report with old chat <none> is allowed in quiet hours" {
-  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] registered: owner chat new-1 on exhosta; old chat <none>, nothing to settle'
+  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] registered: owner chat new-1 on homelab; old chat <none>, nothing to settle'
   allowed
 }
 
 @test "a registered: report with a failed settle is allowed in quiet hours" {
-  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] registered: owner chat new-1 on exhosta; old chat old-1 not settled: thread busy'
+  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] registered: owner chat new-1 on homelab; old chat old-1 not settled: thread busy'
   allowed
 }
 
 @test "a registered: report to another thread is denied" {
-  send '[tick-report] registered: owner chat new-1 on exhosta; old chat <none>, nothing to settle' some-other-thread
+  send '[tick-report] registered: owner chat new-1 on homelab; old chat <none>, nothing to settle' some-other-thread
   denied
 }
 
@@ -309,8 +309,8 @@ MORNING_NOW=1795463700
 
 # --- item text on the header line (example_conf#1748) -------------------------
 
-@test "an actionable item on the header line is allowed (the 26 Nov 07:59 exhosta flag shape)" {
-  send '[tick-report] [exhosta/1](https://github.com/deanjstone/exhosta/issues/1) flag on 18803fb needs your Approve; recommend: approve'
+@test "an actionable item on the header line is allowed (the 26 Nov 07:59 homelab flag shape)" {
+  send '[tick-report] [homelab/1](https://github.com/deanjstone/exhosta/issues/1) flag on 18803fb needs your Approve; recommend: approve'
   allowed
 }
 
@@ -335,7 +335,7 @@ MORNING_NOW=1795463700
 }
 
 @test "a CRITICAL: item on the header line is allowed in quiet hours" {
-  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] CRITICAL: exhosta runner down, deploys blocked'
+  TICK_GUARD_NOW=$QUIET_NOW send '[tick-report] CRITICAL: homelab runner down, deploys blocked'
   allowed
 }
 
@@ -401,7 +401,7 @@ STANDBY_EVENING=1795848480
 }
 
 @test "a CRITICAL: line in a digest-labelled report is still allowed at any hour" {
-  TICK_GUARD_NOW=$STANDBY_EVENING send $'[tick-report] digest\nCRITICAL: exhosta runner down'
+  TICK_GUARD_NOW=$STANDBY_EVENING send $'[tick-report] digest\nCRITICAL: homelab runner down'
   allowed
 }
 
@@ -415,7 +415,7 @@ STANDBY_EVENING=1795848480
 @test "the 27 Nov 17:48 standby lines are denied and named; the actionable one rides through" {
   local line
   for line in \
-    'Failover: exhosta held direction 07:10-17:40 AEDT. Expected, not degraded. Recommend: nothing' \
+    'Failover: homelab held direction 07:10-17:40 AEDT. Expected, not degraded. Recommend: nothing' \
     'Open needs:owner (7), unchanged' \
     "Filed in today's briefing" \
     'Failover held the lease; expected, not degraded'; do
@@ -533,11 +533,11 @@ blocked_file() {
   printf '%s\n' "$1" > "$TICK_GUARD_STATE_DIR/flags-blocked.json"
 }
 
-EXHOSTA_BLOCKED='[{"repo":"acme-org/exhosta","sha":"4e61eb4d2c9a7f0e1b3a5c6d8e9f0a1b2c3d4e5f","short_sha":"4e61eb4","issue":"acme-org/exhosta#539","checks":["README guard"]}]'
+HOMELAB_BLOCKED='[{"repo":"acme-org/exhosta","sha":"4e61eb4d2c9a7f0e1b3a5c6d8e9f0a1b2c3d4e5f","short_sha":"4e61eb4","issue":"acme-org/exhosta#539","checks":["README guard"]}]'
 
 @test "recommend Approve on a SHA whose checks are red is denied, naming the fix (config#2010)" {
-  blocked_file "$EXHOSTA_BLOCKED"
-  send $'[tick-report] 12:00\n[exhosta 4e61eb4] ships exhosta/538, 533, 536; deploy is at d71cc9f. Recommend: Approve.'
+  blocked_file "$HOMELAB_BLOCKED"
+  send $'[tick-report] 12:00\n[homelab 4e61eb4] ships homelab/538, 533, 536; deploy is at d71cc9f. Recommend: Approve.'
   denied
   [[ "$output" == *"blocked"* ]]
   [[ "$output" == *"README guard"* ]]
@@ -545,22 +545,22 @@ EXHOSTA_BLOCKED='[{"repo":"acme-org/exhosta","sha":"4e61eb4d2c9a7f0e1b3a5c6d8e9f
 }
 
 @test "the same item worded as blocked, naming the fix, is allowed (config#2010)" {
-  blocked_file "$EXHOSTA_BLOCKED"
-  send $'[tick-report] 12:00\n[exhosta 4e61eb4] blocked: README guard red on that SHA; fix acme-org/exhosta#539, then a green main commit.'
+  blocked_file "$HOMELAB_BLOCKED"
+  send $'[tick-report] 12:00\n[homelab 4e61eb4] blocked: README guard red on that SHA; fix acme-org/exhosta#539, then a green main commit.'
   allowed
 }
 
 @test "recommend Approve on a SHA with no blocked entry is allowed (config#2010)" {
-  blocked_file "$EXHOSTA_BLOCKED"
-  send $'[tick-report] 12:00\n[exhosta 9f0e1d2] ships exhosta/540. Recommend: Approve.'
+  blocked_file "$HOMELAB_BLOCKED"
+  send $'[tick-report] 12:00\n[homelab 9f0e1d2] ships homelab/540. Recommend: Approve.'
   allowed
 }
 
 @test "a missing or unreadable flags-blocked file does not block a recommendation (config#2010)" {
-  send $'[tick-report] 12:00\n[exhosta 4e61eb4] ships exhosta/538. Recommend: Approve.'
+  send $'[tick-report] 12:00\n[homelab 4e61eb4] ships homelab/538. Recommend: Approve.'
   allowed
   blocked_file "not json"
-  send $'[tick-report] 12:00\n[exhosta 4e61eb4] ships exhosta/538. Recommend: Approve.'
+  send $'[tick-report] 12:00\n[homelab 4e61eb4] ships homelab/538. Recommend: Approve.'
   allowed
 }
 
@@ -593,8 +593,8 @@ start_run() {
 
 @test "a same-run duplicate of an item with no issue link is denied" {
   start_run
-  sent $'[tick-report] 12:00\nCRITICAL: exhosta runner down, deploys blocked'
-  send $'[tick-report] 12:01\nCRITICAL: exhosta runner down, deploys blocked'
+  sent $'[tick-report] 12:00\nCRITICAL: homelab runner down, deploys blocked'
+  send $'[tick-report] 12:01\nCRITICAL: homelab runner down, deploys blocked'
   denied
   [[ "$output" == *"already sent this tick run"* ]]
 }
@@ -708,20 +708,20 @@ CARD_LATER_OTHER_ISSUE='- promotion card open: config 9d2cf6a, see config#2693; 
 }
 
 @test "a card flagged with a promotions link is keyed by repo and SHA, so its later plain repeat is refused (config#2701)" {
-  sent $'[tick-report] 20:07\n- New promotion card: [exhosta 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
-  send $'[tick-report] 20:13\n- card flagged: exhosta 907d0a1; recommend: Approve on https://ops.example.com/promotions/deanjstone/exhosta/907d0a1'
+  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
+  send $'[tick-report] 20:13\n- card flagged: homelab 907d0a1; recommend: Approve on https://ops.example.com/promotions/deanjstone/exhosta/907d0a1'
   denied
   [[ "$output" == *"already sent"* ]]
 }
 
 @test "a promotions link for a new SHA on the same repo is still reported (config#2701)" {
-  sent $'[tick-report] 20:07\n- New promotion card: [exhosta 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
-  send $'[tick-report] 20:20\n- card flagged: exhosta 1a2b3c4; recommend: Approve on https://ops.example.com/promotions/deanjstone/exhosta/1a2b3c4'
+  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
+  send $'[tick-report] 20:20\n- card flagged: homelab 1a2b3c4; recommend: Approve on https://ops.example.com/promotions/deanjstone/exhosta/1a2b3c4'
   allowed
 }
 
 @test "the same SHA under a different repo is still reported (config#2701)" {
-  sent $'[tick-report] 20:07\n- New promotion card: [exhosta 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
+  sent $'[tick-report] 20:07\n- New promotion card: [homelab 907d0a1](https://ops.example.com/promotions/deanjstone/exhosta/907d0a1); recommend: approve'
   send $'[tick-report] 20:20\n- card flagged: argus 907d0a1; recommend: Approve'
   allowed
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
 # hooks/loop-wake.sh pushes the owner once when the tick is down (example_conf#1622, owner decision 9,
-# 23 Nov 2026). On 22 Nov the HSTB tick sat in GATE-STOP from 20:12 AEDT: fixture tokens had overwritten
+# 23 Nov 2026). On 22 Nov the WSL2 tick sat in GATE-STOP from 20:12 AEDT: fixture tokens had overwritten
 # the real loop-state tokens (example_conf#1621), loop-wake logged an HTTP 401 at 20:35 and 21:05, and
 # nobody pushed the owner until 21:16. A loop-state 401/403, or a gather failure that stops the tick at
 # GATE-STOP, now sends one brrr-notify push per incident (title `Aquila tick down`, normal level),

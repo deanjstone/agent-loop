@@ -19,13 +19,13 @@ merge). An absent `overrides` key is empty.
            max_io_pressure, max_disk_percent, repo_holds, ignore_weekly_budget,
            allow_lease_failover, lift_budget_rung, budget_lift_scope, lane_holds
   value    what the base key takes: a positive integer for max_slots, a number for
-           max_load, a percentage for the pressures, {hstb, exhosta} for host_caps
+           max_load, a percentage for the pressures, {wsl2, homelab} for host_caps
            (merged per host over the base), a list of owner/repo for repo_holds
            (appended to the base holds, each with the entry's reason), a non-empty list
            of lanes (slot or child) for lane_holds (example_conf#2192: while live, the
            ranked queue leaves out every row of a held lane, so the tick starts none),
            true for ignore_weekly_budget or allow_lease_failover (argus#228: lets
-           exhosta's lease_failover take the lease while live): for ignore_weekly_budget,
+           homelab's lease_failover take the lease while live): for ignore_weekly_budget,
            the weekly budget ladder is ignored, so a tick sends no
            weekly_used_percent or weekly_resets_at to tick_gate or status_tick. `effective`
            then carries `ignore_weekly_budget: true`, and loop-wake.sh and tick-read.sh drop
@@ -52,7 +52,7 @@ mapping that loop-state applies itself: `effective` carries it unchanged, `--fie
 prints it as JSON, and pace_slot_bonus_problems() holds the rules the checker enforces
 (below_pace a positive number, total_cap a positive integer at least max_slots).
 
-host_gates (example_conf#1097) is an optional {hstb, exhosta} mapping of per-host
+host_gates (example_conf#1097) is an optional {wsl2, homelab} mapping of per-host
 max_load, max_io_pressure, max_memory_pressure and max_disk_percent. `--host` resolves it: a host's entry
 beats the top-level value on that host, and a gate the entry leaves out keeps the
 top-level value. A live override of a gate is the owner's word for every host, so it
@@ -65,11 +65,11 @@ It is a host_gates key only, never an override, and it is not a numeric gate: no
 value, so a host with no entry keeps the default. It does not touch T3_UPDATE_WINDOW.
 
 Where it reads (loop-state is the default; --file reads a saved result instead):
-  LOOP_WAKE_URL        the loop-state base URL (https://<exhosta tailnet name>:3791, see exhosta_url);
-                       on exhosta with neither it nor the private name set, http://127.0.0.1:3791, or
+  LOOP_WAKE_URL        the loop-state base URL (https://<homelab tailnet name>:3791, see homelab_url);
+                       on homelab with neither it nor the private name set, http://127.0.0.1:3791, or
                        LOOP_STATE_LOCAL_URL (loop_state_url, the one resolver every reader uses)
-  LOOP_WAKE_HOST       hstb or exhosta: the host loop_state_url resolves for (default exhosta when
-                       the machine's hostname is exhosta, else hstb)
+  LOOP_WAKE_HOST       wsl2 or homelab: the host loop_state_url resolves for (default homelab when
+                       the machine's hostname is homelab, else wsl2)
   LOOP_WAKE_TOKEN_DIR  holds afk.token (~/.argus/loop-state)
   --file PATH          a JSON file holding a `directives_read` result, or its `directives`
                        entry ({version, record, ...}); tests and offline use
@@ -102,7 +102,7 @@ Usage: python3 hooks/directives_effective.py [--file PATH | --save PATH] [--now 
                     (loop-wake.sh and t3-auto-update.sh call it, example_conf#1492)
   no --field   print the effective record and its version as JSON, plus overrides_applied and
                overrides_expired
-  --host HOST  resolve host_gates for hstb or exhosta: the gates carry that host's
+  --host HOST  resolve host_gates for wsl2 or homelab: the gates carry that host's
                values, host_gates is dropped and `host` names the host
   --field NAME print one effective value: a scalar as is, host_caps as host=N,host=N,
                repo_holds as comma-joined owner/repo; empty when the key is absent
@@ -119,7 +119,7 @@ import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-EXHOSTA_HOST_KEY = "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA"
+HOMELAB_HOST_KEY = "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA"
 DEFAULT_TOKEN_DIR = "~/.argus/loop-state"
 LOCAL_LOOP_STATE_URL = "http://127.0.0.1:3791"
 TOKEN_ROLE = "afk"
@@ -147,14 +147,14 @@ CARD_PUSH_HOLD_TEXT = re.compile(
     r"\bcards?\b[^.]*(?:\bno\s+(?:brrr[- ]notify\s+)?push\b|"
     r"\b(?:do\s+not|don'?t|never|stop|suppress|withhold)\s+(?:send(?:ing)?\s+)?(?:any\s+)?(?:brrr[- ]notify\s+)?push(?:es|ing)?\b)",
     re.IGNORECASE)
-EXHOSTA_FAILOVER_BAR_TEXT = re.compile(
+HOMELAB_FAILOVER_BAR_TEXT = re.compile(
     r"(?:"
-    r"\bhstb\s+(?:is|stays|remains)\s+the\s+only\b[^.;\n]*\borchestrat(?:ion|or)\b"
-    r"|\bonly\s+(?:the\s+)?hstb\s+tick\s+holds\b"
-    r"|\bexhosta\s+standby\s+(?:never|does\s+not|doesn'?t)\s+calls?\s+lease_failover\b"
-    r"|\b(?:bars?|forbids?|prohibits?|disables?|no)\s+exhosta\s+(?:lease\s+|tick\s+|standby\s+)?failover\b"
-    r"|\bexhosta\s+(?:lease\s+|tick\s+|standby\s+)?failover\s+(?:is\s+)?(?:barred|forbidden|prohibited|disabled)\b"
-    r"|\b(?:do\s+not|don'?t|never)\s+fail\s*over\s+to\s+exhosta\b"
+    r"\bwsl2\s+(?:is|stays|remains)\s+the\s+only\b[^.;\n]*\borchestrat(?:ion|or)\b"
+    r"|\bonly\s+(?:the\s+)?wsl2\s+tick\s+holds\b"
+    r"|\bhomelab\s+standby\s+(?:never|does\s+not|doesn'?t)\s+calls?\s+lease_failover\b"
+    r"|\b(?:bars?|forbids?|prohibits?|disables?|no)\s+homelab\s+(?:lease\s+|tick\s+|standby\s+)?failover\b"
+    r"|\bhomelab\s+(?:lease\s+|tick\s+|standby\s+)?failover\s+(?:is\s+)?(?:barred|forbidden|prohibited|disabled)\b"
+    r"|\b(?:do\s+not|don'?t|never)\s+fail\s*over\s+to\s+homelab\b"
     r"|\bno\s+lease_failover\b"
     r")",
     re.IGNORECASE,
@@ -184,7 +184,7 @@ PRIORITY_FIELDS = ("maps", "labels", "issues", "paused")
 PRIORITY_ISSUE_FIELDS = ("issue", "until")
 DEFAULT_OWNER_QUIET_HOURS = "22:00-05:00"
 ENTRY_FIELDS = {"key", "value", "until", "reason"}
-HOSTS = ("hstb", "exhosta")
+HOSTS = ("wsl2", "homelab")
 SLOT_STATES = ("running", "parked", "ready", "awaiting_ci")
 GATE_KEYS = ("max_load", "max_io_pressure", "max_memory_pressure", "max_disk_percent")
 HOST_GATE_KEYS = GATE_KEYS + ("quiet_window",)
@@ -193,14 +193,14 @@ QUIET_WINDOW = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)
 REPO_NAME = re.compile(r"^[\w.-]+/[\w.-]+$")
 
 
-def exhosta_url(port=""):
-    """https://<exhosta tailnet name>[:port], or "" when the name is not set. The name is a
+def homelab_url(port=""):
+    """https://<homelab tailnet name>[:port], or "" when the name is not set. The name is a
     private value (example_conf#1430): the environment, else ~/.argus/private/<key>, which
     scripts/private-value.sh --sync writes from Secrets Manager."""
-    host = os.environ.get(EXHOSTA_HOST_KEY, "").strip()
+    host = os.environ.get(HOMELAB_HOST_KEY, "").strip()
     if not host:
         try:
-            host = (Path.home() / ".argus" / "private" / EXHOSTA_HOST_KEY).read_text().strip()
+            host = (Path.home() / ".argus" / "private" / HOMELAB_HOST_KEY).read_text().strip()
         except OSError:
             host = ""
     if not host:
@@ -209,27 +209,27 @@ def exhosta_url(port=""):
 
 
 def default_host():
-    """The host this process resolves for: LOOP_WAKE_HOST, else exhosta when the machine's hostname is
-    exhosta, else hstb (as loop-wake.sh decides it)."""
+    """The host this process resolves for: LOOP_WAKE_HOST, else homelab when the machine's hostname is
+    homelab, else wsl2 (as loop-wake.sh decides it)."""
     host = os.environ.get("LOOP_WAKE_HOST", "").strip()
     if host:
         return host
-    return "exhosta" if socket.gethostname() == "exhosta" else "hstb"
+    return "homelab" if socket.gethostname() == "homelab" else "wsl2"
 
 
 def loop_state_url(host=None):
     """The loop-state base URL, or "" when there is none for `host`: LOOP_WAKE_URL, else the private
-    exhosta tailnet name (exhosta_url). On exhosta, where loop-state listens locally, a host with
+    homelab tailnet name (homelab_url). On homelab, where loop-state listens locally, a host with
     neither reads http://127.0.0.1:3791 (LOOP_STATE_LOCAL_URL overrides it) instead of failing when
-    the private-value file is missing (example_conf#1492). HSTB has no local loop-state and gets ""."""
-    url = os.environ.get("LOOP_WAKE_URL") or exhosta_url("3791")
-    if not url and (host or default_host()) == "exhosta":
+    the private-value file is missing (example_conf#1492). WSL2 has no local loop-state and gets ""."""
+    url = os.environ.get("LOOP_WAKE_URL") or homelab_url("3791")
+    if not url and (host or default_host()) == "homelab":
         url = os.environ.get("LOOP_STATE_LOCAL_URL") or LOCAL_LOOP_STATE_URL
     return url.rstrip("/")
 
 
 def no_url_message():
-    return "no loop-state URL: set LOOP_WAKE_URL or {} (scripts/private-value.sh --sync)".format(EXHOSTA_HOST_KEY)
+    return "no loop-state URL: set LOOP_WAKE_URL or {} (scripts/private-value.sh --sync)".format(HOMELAB_HOST_KEY)
 
 
 def _is_int(value):
@@ -428,7 +428,7 @@ def value_problem(key, value, max_slots):
         return None if ok else key + " must be a percentage above 0 and at most 100"
     if key == "host_caps":
         if not isinstance(value, dict) or not value or not set(value) <= set(HOSTS):
-            return "host_caps must be a mapping of hstb and/or exhosta"
+            return "host_caps must be a mapping of wsl2 and/or homelab"
         for cap in value.values():
             if not _is_int(cap) or cap < 0 or (_is_int(max_slots) and cap > max_slots):
                 return "host_caps values must be non-negative integers, at most max_slots"
@@ -522,7 +522,7 @@ def host_gates_problems(data):
         return []
     gates = data["host_gates"]
     if not isinstance(gates, dict) or not gates or not set(gates) <= set(HOSTS):
-        return ["host_gates must be a mapping of hstb and/or exhosta"]
+        return ["host_gates must be a mapping of wsl2 and/or homelab"]
     found = []
     for host, entry in gates.items():
         if not isinstance(entry, dict) or not entry or not set(entry) <= set(HOST_GATE_KEYS):
@@ -810,22 +810,22 @@ def card_push_held(data, now):
     return False
 
 
-def exhosta_failover_barred(data, now):
-    """True when directives bar exhosta failover, or cannot be read (fail closed, config#2179).
+def homelab_failover_barred(data, now):
+    """True when directives bar homelab failover, or cannot be read (fail closed, config#2179).
 
     A live `allow_lease_failover: true` override opts in and lifts the bar. Otherwise any
-    unexpired `standing_orders` entry or `ordering` entry stating HSTB-only orchestration or
-    no exhosta failover bars failover. Non-mapping input fails closed (True)."""
+    unexpired `standing_orders` entry or `ordering` entry stating WSL2-only orchestration or
+    no homelab failover bars failover. Non-mapping input fails closed (True)."""
     if not isinstance(data, dict):
         return True
     eff = effective(data, now)[0] if "overrides" in data else data
     if eff.get("allow_lease_failover") is True:
         return False
     for entry in live_standing_orders(eff, now):
-        if EXHOSTA_FAILOVER_BAR_TEXT.search(entry["order"]):
+        if HOMELAB_FAILOVER_BAR_TEXT.search(entry["order"]):
             return True
     for entry in eff.get("ordering") or []:
-        if isinstance(entry, str) and EXHOSTA_FAILOVER_BAR_TEXT.search(entry):
+        if isinstance(entry, str) and HOMELAB_FAILOVER_BAR_TEXT.search(entry):
             return True
     return False
 

@@ -3,7 +3,7 @@ Description=Probe every worker provider model and write ~/.argus/loop-wake/provi
 Documentation=https://github.com/acme-org/config/issues/2615
 After=network-online.target
 Wants=network-online.target
-# Orchestration is HSTB-only (config#2101): exhosta carries no opencode, so the unit is skipped, not
+# Orchestration is WSL2-only (config#2101): homelab carries no opencode, so the unit is skipped, not
 # failed, there (config#2783). Skipped units stay out of `systemctl --user --failed`.
 ConditionPathExists=%h/.local/bin/opencode
 

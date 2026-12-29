@@ -22,7 +22,7 @@ fi
 
 # Per-host deploy lock (example_conf#1156, map #1048). One lock file for every deploy on
 # this host, shared by every repo's copy of this guard, so two deploys never run together:
-# the exhosta runner takes two jobs at once, each `deploy`-push workflow has its own
+# the homelab runner takes two jobs at once, each `deploy`-push workflow has its own
 # concurrency group, and a break-glass deploy.sh is in no group. The guard is a child
 # process, so a plain flock would drop when it exits. A small holder keeps the lock until
 # the guard's parent (the deploy.sh or script shell, or the shell running a package.json

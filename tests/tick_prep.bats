@@ -11,7 +11,7 @@ load test_helper.bash
 
 # link_env LABEL STATUS EXPIRES-AT: what `t3 environment list --json` prints for one linked environment.
 link_env() {
-  printf '[{"environmentId":"e1","label":"%s","urls":["https://exhosta.example:3773"],"access":"full-access","linkedAt":"2026-10-31T08:44:50.289Z","expiresAt":"%s","lastReachedAt":"2026-11-09T03:59:00.000Z","lastError":%s,"status":"%s"}]\n' \
+  printf '[{"environmentId":"e1","label":"%s","urls":["https://homelab.example:3773"],"access":"full-access","linkedAt":"2026-10-31T08:44:50.289Z","expiresAt":"%s","lastReachedAt":"2026-11-09T03:59:00.000Z","lastError":%s,"status":"%s"}]\n' \
     "$1" "$3" "$([ "$2" = reachable ] && echo null || echo '"connect ETIMEDOUT"')" "$2" > "$STUB/t3env.json"
 }
 
@@ -24,7 +24,7 @@ setup() {
   mkdir -p "$STATE"
   NOW="2026-11-09T04:00:00Z"
   echo "2026-11-08T00:00:00Z" > "$STATE/hygiene.last"
-  # No open alerts by default, so no test reaches for exhosta's copy over ssh (config#2009).
+  # No open alerts by default, so no test reaches for homelab's copy over ssh (config#2009).
   echo '{"alerts": {}, "read_at": "2026-11-09T03:00:00+00:00"}' > "$STUB/security-alerts-empty.json"
   export TICK_PREP_SECURITY_ALERTS="$STUB/security-alerts-empty.json"
 
@@ -261,9 +261,9 @@ EOF3
   chmod +x "$STUB/slots" "$STUB/backlog" "$STUB/gh" "$STUB/t3-update" "$STUB/health" "$STUB/t3" "$STUB/t3-stale" "$STUB/sync-settings" "$STUB/ssh"
   export TICK_PREP_SYNC_SETTINGS="$STUB/sync-settings" TICK_PREP_SSH="$STUB/ssh" TICK_PREP_GHOST_PACE=0
   export TICK_PREP_OVERNIGHT_FROM_HOUR=24   # the overnight step is off except in its own tests (ov_fixture)
-  echo '{"host":"hstb","active":"0.1.8","channel":"nightly","newest":"0.1.8","behind_days":0,"threshold_days":3,"stale":false}' > "$STUB/t3-stale.out"
+  echo '{"host":"wsl2","active":"0.1.8","channel":"nightly","newest":"0.1.8","behind_days":0,"threshold_days":3,"stale":false}' > "$STUB/t3-stale.out"
   echo '{"flags":[]}' > "$STUB/promotion-flags"
-  link_env exhosta reachable 2026-11-30T08:44:50.289Z
+  link_env homelab reachable 2026-11-30T08:44:50.289Z
   echo '[]' > "$STUB/rows.json"
   echo '{"slots":[]}' > "$STUB/slots.json"
   echo 'nothing to do: already on 0.1.8' > "$STUB/t3-update.out"
@@ -1168,7 +1168,7 @@ flags = []
 for number, spec in enumerate(sys.argv[2:], 1):
     repo, sha, issue, note = spec.split(" ", 3)
     flags.append({"id": number, "repo": repo, "sha": sha, "shortSha": sha[:7], "note": note,
-                  "issue": None if issue == "-" else issue, "author": "agent@hstb", "authorThread": "t",
+                  "issue": None if issue == "-" else issue, "author": "agent@wsl2", "authorThread": "t",
                   "raisedAt": "2026-11-09T03:00:00.000Z", "card": "https://hub.example/promotions/" + repo})
 json.dump({"flags": flags}, open(sys.argv[1], "w"))
 PYEOF
@@ -1592,12 +1592,12 @@ PYEOF
   wait_for_server_port "$STUB/port" "$BOARD_PID" "$STUB/srv.err" "board stub"
 }
 
-@test "flags: on exhosta with no URL variable and no private-value file, the local board is read (example_conf#1462)" {
+@test "flags: on homelab with no URL variable and no private-value file, the local board is read (example_conf#1462)" {
   board_stub
   unset NOTICE_BOARD_URL EXAMPLE_REPO_TAILNET_HOST_EXHOSTA
   export TICK_PREP_LOCAL_BOARD_URL="http://127.0.0.1:$(cat "$STUB/port")"
   [ ! -e "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_EXHOSTA" ]
-  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host exhosta
+  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host homelab
   kill "$BOARD_PID"
   [ "$status" -eq 0 ]
   [ "$(cat "$STUB/request")" = /promotion-flags ]
@@ -1605,23 +1605,23 @@ PYEOF
   [ "$(field 'd["errors"]')" = "[]" ]
 }
 
-@test "flags: on exhosta the private value still wins over the local board" {
+@test "flags: on homelab the private value still wins over the local board" {
   board_stub
   unset NOTICE_BOARD_URL
   export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=unreachable.example.invalid
   export TICK_PREP_LOCAL_BOARD_URL="http://127.0.0.1:$(cat "$STUB/port")"
-  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host exhosta
+  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host homelab
   kill "$BOARD_PID"
   [ "$status" -eq 0 ]
   [ ! -e "$STUB/request" ]
   [ "$(field '"could not be read" in d["flags"]["error"]')" = True ]
 }
 
-@test "flags: on hstb with no URL variable and no private-value file, the error names the missing value and the local board is not tried" {
+@test "flags: on wsl2 with no URL variable and no private-value file, the error names the missing value and the local board is not tried" {
   board_stub
   unset NOTICE_BOARD_URL EXAMPLE_REPO_TAILNET_HOST_EXHOSTA
   export TICK_PREP_LOCAL_BOARD_URL="http://127.0.0.1:$(cat "$STUB/port")"
-  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host hstb
+  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host wsl2
   kill "$BOARD_PID"
   [ "$status" -eq 0 ]
   [ ! -e "$STUB/request" ]
@@ -1801,7 +1801,7 @@ PYEOF
 }
 
 # ── T3 link expiry (example_conf#1276) ────────────────────────────────────────
-# `t3 environment list --json` is read-only. The exhosta link is ok while it is listed and its
+# `t3 environment list --json` is read-only. The homelab link is ok while it is listed and its
 # expiresAt is ahead; an expired or missing link sets needs_model (reason t3_link). The link renews
 # itself (example_conf#1600), so there is no renew_due state: a link close to expiry is still ok.
 # Each problem wakes the model once: <state>/wake.seen holds the problem the last woken order carried.
@@ -1817,7 +1817,7 @@ PYEOF
 }
 
 @test "t3 link: an expired link is not ok and needs the model" {
-  link_env exhosta reachable 2026-11-09T03:59:59.000Z
+  link_env homelab reachable 2026-11-09T03:59:59.000Z
   run_prep
   [ "$(field 'd["t3_link"]["ok"]')" = False ]
   [ "$(field 'd["t3_link"]["expires_at"]')" = 2026-11-09T03:59:59Z ]
@@ -1835,14 +1835,14 @@ PYEOF
   [ "$(field 'd["reasons"]')" = "['t3_link']" ]
 }
 
-@test "t3 link: another environment's link does not count as exhosta" {
+@test "t3 link: another environment's link does not count as homelab" {
   link_env laptop reachable 2026-11-30T08:44:50.289Z
   run_prep
   [ "$(field 'd["t3_link"]["problem"]')" = missing ]
 }
 
 @test "t3 link: inside 7 days it is still ok, with no renew_due field and no wake" {
-  link_env exhosta reachable 2026-11-16T04:00:00.000Z
+  link_env homelab reachable 2026-11-16T04:00:00.000Z
   run_prep
   [ "$(field 'd["t3_link"]["ok"]')" = True ]
   [ "$(field '"renew_due" in d["t3_link"]')" = False ]
@@ -1852,7 +1852,7 @@ PYEOF
 
 @test "t3 link: a problem already handed over with a wake wakes nothing again, but still shows" {
   echo '{"t3_link": "expired"}' > "$STATE/wake.seen"
-  link_env exhosta reachable 2026-11-09T03:59:59.000Z
+  link_env homelab reachable 2026-11-09T03:59:59.000Z
   run_prep
   [ "$(field 'd["t3_link"]["problem"]')" = expired ]
   [ "$(field 'd["needs_model"]')" = False ]
@@ -1861,13 +1861,13 @@ PYEOF
 
 @test "t3 link: a different problem than the one seen wakes again" {
   echo '{"t3_link": "missing"}' > "$STATE/wake.seen"
-  link_env exhosta reachable 2026-11-09T03:59:59.000Z
+  link_env homelab reachable 2026-11-09T03:59:59.000Z
   run_prep
   [ "$(field 'd["reasons"]')" = "['t3_link']" ]
 }
 
 @test "t3 link: an unreachable but unexpired link is ok, with the last error in errors and no wake" {
-  link_env exhosta unreachable 2026-11-30T08:44:50.289Z
+  link_env homelab unreachable 2026-11-30T08:44:50.289Z
   run_prep
   [ "$(field 'd["t3_link"]["ok"]')" = True ]
   [ "$(field 'd["t3_link"]["reachable"]')" = False ]
@@ -1877,15 +1877,15 @@ PYEOF
 }
 
 # ── the first tick after a boot (example_conf#1641) ───────────────────────────
-# HSTB comes up before its tailnet and T3 server do: on 23 Nov 2026 the 09:36 tick, 9 minutes after
-# a 09:27 boot, recorded "exhosta is not reachable" and the link answered by 09:45. Inside the boot
+# WSL2 comes up before its tailnet and T3 server do: on 23 Nov 2026 the 09:36 tick, 9 minutes after
+# a 09:27 boot, recorded "homelab is not reachable" and the link answered by 09:45. Inside the boot
 # window an unreachable, unexpired link is re-read for up to TICK_PREP_LINK_RETRY_S, then still
 # reported as an error line but marked transient after boot, with no wake. Outside it, as before.
 
 @test "t3 link after boot: a link that answers on the third read is reachable, with no error" {
   echo "60.00 100.00" > "$STUB/uptime"
-  link_env exhosta unreachable 2026-11-30T08:44:50.289Z
-  printf '[{"label":"exhosta","expiresAt":"2026-11-30T08:44:50.289Z","status":"reachable","lastError":null}]\n' > "$STUB/t3env.ok.json"
+  link_env homelab unreachable 2026-11-30T08:44:50.289Z
+  printf '[{"label":"homelab","expiresAt":"2026-11-30T08:44:50.289Z","status":"reachable","lastError":null}]\n' > "$STUB/t3env.ok.json"
   echo 3 > "$STUB/t3env.ok_after"
   run_prep
   [ "$(field 'd["t3_link"]["reachable"]')" = True ]
@@ -1895,7 +1895,7 @@ PYEOF
 
 @test "t3 link after boot: a link that never answers is an error marked transient after boot, with no wake" {
   echo "540.00 900.00" > "$STUB/uptime"
-  link_env exhosta unreachable 2026-11-30T08:44:50.289Z
+  link_env homelab unreachable 2026-11-30T08:44:50.289Z
   TICK_PREP_LINK_RETRY_S=0.05 run_prep
   [ "$(field 'd["t3_link"]["reachable"]')" = False ]
   [ "$(field 'd["t3_link"]["transient_after_boot"]')" = True ]
@@ -1907,7 +1907,7 @@ PYEOF
 
 @test "t3 link after boot: the retry stops at TICK_PREP_LINK_RETRY_S" {
   echo "60.00 100.00" > "$STUB/uptime"
-  link_env exhosta unreachable 2026-11-30T08:44:50.289Z
+  link_env homelab unreachable 2026-11-30T08:44:50.289Z
   start=$(date +%s)
   TICK_PREP_LINK_RETRY_S=2 TICK_PREP_LINK_RETRY_EVERY_S=1 run_prep
   elapsed=$(( $(date +%s) - start ))
@@ -1916,7 +1916,7 @@ PYEOF
 }
 
 @test "t3 link long after boot: an unreachable link is read once and is a plain error, not transient" {
-  link_env exhosta unreachable 2026-11-30T08:44:50.289Z
+  link_env homelab unreachable 2026-11-30T08:44:50.289Z
   run_prep
   [ "$(wc -l < "$STUB/t3.log")" -eq 1 ]
   [ "$(field '"transient_after_boot" in d["t3_link"]')" = False ]
@@ -1925,7 +1925,7 @@ PYEOF
 
 @test "t3 link after boot: an expired link is not retried and still needs the model" {
   echo "60.00 100.00" > "$STUB/uptime"
-  link_env exhosta unreachable 2026-11-09T03:59:59.000Z
+  link_env homelab unreachable 2026-11-09T03:59:59.000Z
   run_prep
   [ "$(field 'd["t3_link"]["problem"]')" = expired ]
   [ "$(wc -l < "$STUB/t3.log")" -eq 1 ]
@@ -1943,7 +1943,7 @@ PYEOF
 
 @test "t3 link after boot: an unreadable uptime file reads as long after boot" {
   rm "$STUB/uptime"
-  link_env exhosta unreachable 2026-11-30T08:44:50.289Z
+  link_env homelab unreachable 2026-11-30T08:44:50.289Z
   run_prep
   [ "$(wc -l < "$STUB/t3.log")" -eq 1 ]
   [ "$(field 'len(d["errors"])')" = 1 ]
@@ -1959,16 +1959,16 @@ PYEOF
 }
 
 @test "t3 link: an answer that is not JSON is a step error" {
-  echo 'exhosta reachable' > "$STUB/t3env.json"
+  echo 'homelab reachable' > "$STUB/t3env.json"
   run_prep
   [ "$(field '"error" in d["t3_link"]')" = True ]
   [ "$(field 'd["needs_model"]')" = False ]
 }
 
-@test "t3 link: on the exhosta standby the step is skipped and t3 is not run" {
-  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host exhosta
+@test "t3 link: on the homelab standby the step is skipped and t3 is not run" {
+  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --out "$STUB/order.json" --host homelab
   [ "$status" -eq 0 ]
-  [ "$(field 'd["t3_link"]')" = "{'skipped': 'exhosta'}" ]
+  [ "$(field 'd["t3_link"]')" = "{'skipped': 'homelab'}" ]
   [ ! -e "$STUB/t3.log" ]
 }
 
@@ -2119,45 +2119,45 @@ run_hygiene_on() {
   [ "$status" -eq 0 ]
 }
 
-@test "hygiene: a exhosta thread that holds direction is due on the same conditions as the primary" {
+@test "hygiene: a homelab thread that holds direction is due on the same conditions as the primary" {
   direction_answer 'changed:slot_reported'
-  run_hygiene_on exhosta
+  run_hygiene_on homelab
   [ "$(field 'd["hygiene_due"]')" = True ]
   [ "$(field 'd["reasons"]')" = "['hygiene_due']" ]
   [ "$(field 'd["needs_model"]')" = True ]
 }
 
-@test "hygiene: a exhosta thread with no saved direction answer yet is read as holding it" {
-  run_hygiene_on exhosta
+@test "hygiene: a homelab thread with no saved direction answer yet is read as holding it" {
+  run_hygiene_on homelab
   [ "$(field 'd["hygiene_due"]')" = True ]
 }
 
-@test "hygiene: a exhosta standby told primary_alive is not due" {
+@test "hygiene: a homelab standby told primary_alive is not due" {
   direction_answer primary_alive
-  run_hygiene_on exhosta
+  run_hygiene_on homelab
   [ "$(field 'd["hygiene_due"]')" = False ]
   [ "$(field 'd["needs_model"]')" = False ]
 }
 
 @test "hygiene: a thread told not_holder is not due on either host" {
   direction_answer not_holder
-  for host in exhosta hstb; do
+  for host in homelab wsl2; do
     run_hygiene_on "$host"
     [ "$(field 'd["hygiene_due"]')" = False ]
     [ "$(field 'd["reasons"]')" = "[]" ]
   done
 }
 
-@test "hygiene: a exhosta holder is not due after a pass that ran or before the slot" {
+@test "hygiene: a homelab holder is not due after a pass that ran or before the slot" {
   direction_answer 'changed:slot_reported'
   echo "2026-11-10T23:05:00Z" > "$STATE/hygiene.last"
-  run_hygiene_on exhosta
+  run_hygiene_on homelab
   [ "$(field 'd["hygiene_due"]')" = False ]
   echo "2026-11-07T23:05:00Z" > "$STATE/hygiene.last"
-  run python3 "$SCRIPT" --state-dir "$STATE" --now 2026-11-10T22:59:59Z --out "$STUB/order.json" --host exhosta
+  run python3 "$SCRIPT" --state-dir "$STATE" --now 2026-11-10T22:59:59Z --out "$STUB/order.json" --host homelab
   [ "$status" -eq 0 ]
   [ "$(field 'd["hygiene_due"]')" = False ]
-  run python3 "$SCRIPT" --state-dir "$STATE" --now 2026-11-10T23:00:00Z --out "$STUB/order.json" --host exhosta
+  run python3 "$SCRIPT" --state-dir "$STATE" --now 2026-11-10T23:00:00Z --out "$STUB/order.json" --host homelab
   [ "$(field 'd["hygiene_due"]')" = True ]
 }
 
@@ -2171,10 +2171,10 @@ run_hygiene_on() {
 # t3_stale (example_conf#1287): hooks/t3-stale.py measures how far behind its channel this host's T3 is.
 # A line goes into `errors` and nothing else: never a reason, never needs_model.
 @test "a host past the threshold adds one error line and wakes no model" {
-  echo '{"host":"hstb","active":"0.1.8-nightly.20261106.100","channel":"nightly","newest":"0.1.8-nightly.20261107.110","behind_days":4,"threshold_days":3,"stale":true,"line":"t3 stale: hstb 0.1.8-nightly.20261106.100 is 4 days behind 0.1.8-nightly.20261107.110"}' > "$STUB/t3-stale.out"
+  echo '{"host":"wsl2","active":"0.1.8-nightly.20261106.100","channel":"nightly","newest":"0.1.8-nightly.20261107.110","behind_days":4,"threshold_days":3,"stale":true,"line":"t3 stale: wsl2 0.1.8-nightly.20261106.100 is 4 days behind 0.1.8-nightly.20261107.110"}' > "$STUB/t3-stale.out"
   run_prep
   [ "$status" -eq 0 ]
-  [ "$(field 'd["errors"]')" = "['t3 stale: hstb 0.1.8-nightly.20261106.100 is 4 days behind 0.1.8-nightly.20261107.110']" ]
+  [ "$(field 'd["errors"]')" = "['t3 stale: wsl2 0.1.8-nightly.20261106.100 is 4 days behind 0.1.8-nightly.20261107.110']" ]
   [ "$(field 'd["t3_stale"]["behind_days"]')" = 4 ]
   [ "$(field 'd["needs_model"]')" = False ]
   [ "$(field 'd["reasons"]')" = "[]" ]
@@ -2187,7 +2187,7 @@ run_hygiene_on() {
 }
 
 @test "a staleness check that cannot measure is one error line and wakes no model" {
-  echo '{"host":"hstb","error":"t3 stale: cannot read releases of pingdotgg/t3code (gh exited 1: HTTP 502)"}' > "$STUB/t3-stale.out"
+  echo '{"host":"wsl2","error":"t3 stale: cannot read releases of pingdotgg/t3code (gh exited 1: HTTP 502)"}' > "$STUB/t3-stale.out"
   run_prep
   [ "$(field 'd["errors"]')" = "['t3 stale: cannot read releases of pingdotgg/t3code (gh exited 1: HTTP 502)']" ]
   [ "$(field 'd["needs_model"]')" = False ]
@@ -2207,10 +2207,10 @@ run_hygiene_on() {
   [ "$(field 'd["needs_model"]')" = False ]
 }
 
-@test "the staleness check runs on the exhosta standby too, told its host and the state directory" {
-  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --host exhosta --out "$STUB/order.json"
+@test "the staleness check runs on the homelab standby too, told its host and the state directory" {
+  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --host homelab --out "$STUB/order.json"
   [ "$status" -eq 0 ]
-  grep -q -- "--host exhosta" "$STUB/t3-stale.log"
+  grep -q -- "--host homelab" "$STUB/t3-stale.log"
   grep -q -- "--state-dir $STATE" "$STUB/t3-stale.log"
   grep -q -- "--now $NOW" "$STUB/t3-stale.log"
   ! grep -q -- "--no-state" "$STUB/t3-stale.log"
@@ -2238,7 +2238,7 @@ pr_checks() { printf '{"statusCheckRollup":%s}\n' "$2" > "$STUB/prchecks-$(echo 
 trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 
 @test "awaiting_ci: a PR whose checks all passed wakes the model with that reason and a green verdict" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"https://x/1"},{"__typename":"CheckRun","name":"lint","status":"COMPLETED","conclusion":"SKIPPED","detailsUrl":"https://x/2"}]'
   run_prep
   [ "$status" -eq 0 ]
@@ -2253,24 +2253,24 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
   [ "$(field 'd["errors"]')" = "[]" ]
 }
 
-@test "awaiting_ci: a exhosta slot is skipped by default on hstb" {
-  slots "$(slot deanjstone/argus#11 exhosta "$AWAIT_PR")"
+@test "awaiting_ci: a homelab slot is skipped by default on wsl2" {
+  slots "$(slot deanjstone/argus#11 homelab "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]'
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
   [ "$(field 'd["awaiting_ci"]["done"]')" = "[]" ]
 }
 
-@test "awaiting_ci: TICK_PREP_SLOT_HOSTS widens the hosts, so the lease holder sees a finished exhosta slot" {
-  slots "$(slot deanjstone/argus#11 exhosta "$AWAIT_PR")"
+@test "awaiting_ci: TICK_PREP_SLOT_HOSTS widens the hosts, so the lease holder sees a finished homelab slot" {
+  slots "$(slot deanjstone/argus#11 homelab "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]'
-  TICK_PREP_SLOT_HOSTS="hstb,exhosta" run_prep
+  TICK_PREP_SLOT_HOSTS="wsl2,homelab" run_prep
   [ "$(field 'd["reasons"]')" = "['awaiting_ci_done']" ]
   [ "$(field 'd["awaiting_ci"]["done"][0]["issue"]')" = "deanjstone/argus#11" ]
 }
 
 @test "awaiting_ci: a PR with one pending check wakes nothing and counts as waiting" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"},{"__typename":"CheckRun","name":"lint","status":"IN_PROGRESS","conclusion":"","detailsUrl":"u"}]'
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -2280,7 +2280,7 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 }
 
 @test "awaiting_ci: a PR with a failed check is done and red, naming the failing job" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://x/9"},{"__typename":"CheckRun","name":"lint","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"},{"__typename":"CheckRun","name":"old","status":"COMPLETED","conclusion":"CANCELLED","detailsUrl":"https://x/8"}]'
   run_prep
   [ "$(field 'd["reasons"]')" = "['awaiting_ci_done']" ]
@@ -2290,7 +2290,7 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 }
 
 @test "awaiting_ci: two same-named runs where an earlier run failed and a later one passed are red (config#2187)" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"Light checks and Bats tests","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://x/fail"},{"__typename":"CheckRun","name":"Light checks and Bats tests","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"https://x/pass"}]'
   run_prep
   [ "$status" -eq 0 ]
@@ -2302,7 +2302,7 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 }
 
 @test "awaiting_ci: a cancelled run superseded by a same-named passing run is green (config#2206)" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"Lint","status":"COMPLETED","conclusion":"CANCELLED","detailsUrl":"https://x/cancel"},{"__typename":"CheckRun","name":"Lint","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"https://x/pass"}]'
   run_prep
   [ "$status" -eq 0 ]
@@ -2311,7 +2311,7 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 }
 
 @test "awaiting_ci: a lone cancelled run with no same-named run is still red (config#2206)" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"Lint","status":"COMPLETED","conclusion":"CANCELLED","detailsUrl":"https://x/cancel"}]'
   run_prep
   [ "$status" -eq 0 ]
@@ -2319,7 +2319,7 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 }
 
 @test "awaiting_ci: commit StatusContext entries report pending, failure and success (config#2187)" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"StatusContext","context":"ci/deploy","state":"PENDING","targetUrl":"https://x/p"}]'
   run_prep
   [ "$(field 'd["awaiting_ci"]["waiting"]')" = 1 ]
@@ -2334,7 +2334,7 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 }
 
 @test "awaiting_ci: a PR with no checks yet wakes nothing" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[]'
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -2343,7 +2343,7 @@ trunk_runs() { echo "$3" > "$STUB/runs-$(echo "$1" | tr / _)-$2.json"; }
 
 @test "awaiting_ci: batched PR read reports red when a same-named run failed (config#2187)" {
   export TICK_PREP_PR_BATCH=1
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   cat > "$STUB/prbatch-deanjstone_argus.json" <<'EOF'
 {"data":{"repository":{
   "p0":{"state":"OPEN","statusCheckRollup":{"contexts":{"pageInfo":{"hasNextPage":false},"nodes":[
@@ -2360,8 +2360,8 @@ EOF
 @test "awaiting_ci: two PRs on one repo are read in one batched query, with no per-PR checks or view call (config#2587)" {
   export TICK_PREP_PR_BATCH=1
   pr2="https://github.com/deanjstone/argus/pull/78"
-  merge_slot=$(slot deanjstone/argus#11 hstb "$pr2" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); d["merge_on_green"]=True; print(json.dumps(d))')
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")" "$merge_slot"
+  merge_slot=$(slot deanjstone/argus#11 wsl2 "$pr2" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); d["merge_on_green"]=True; print(json.dumps(d))')
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")" "$merge_slot"
   cat > "$STUB/prbatch-deanjstone_argus.json" <<'EOF'
 {"data":{"repository":{
   "p0":{"state":"OPEN","statusCheckRollup":{"contexts":{"pageInfo":{"hasNextPage":false},"nodes":[
@@ -2380,7 +2380,7 @@ EOF
 }
 
 @test "awaiting_ci: a trunk SHA whose push runs all completed green wakes the model, read in the slot's repo" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$TRUNK_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$TRUNK_SHA")"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":1,"name":"Lint","status":"completed","conclusion":"success","url":"https://r/1"}]'
   run_prep
   [ "$(field 'd["reasons"]')" = "['awaiting_ci_done']" ]
@@ -2389,7 +2389,7 @@ EOF
 }
 
 @test "awaiting_ci: a trunk SHA with a run still in progress or queued wakes nothing" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$TRUNK_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$TRUNK_SHA")"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":1,"name":"Lint","status":"completed","conclusion":"success","url":"u"},{"databaseId":2,"name":"Release","status":"in_progress","conclusion":"","url":"u"}]'
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -2400,7 +2400,7 @@ EOF
 }
 
 @test "awaiting_ci: a bare trunk SHA with no runs is an error on the entry, not silent pending (example_conf#1438)" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$TRUNK_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$TRUNK_SHA")"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[]'
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -2416,7 +2416,7 @@ SHORT_SHA="${TRUNK_SHA:0:7}"
 commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 
 @test "awaiting_ci: a short-SHA ref is expanded to the full SHA before its runs are listed (example_conf#1531)" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$SHORT_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$SHORT_SHA")"
   commit_expands deanjstone/example_conf "$SHORT_SHA" "$TRUNK_SHA"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":1,"name":"Lint","status":"completed","conclusion":"success","url":"u"}]'
   run_prep
@@ -2427,7 +2427,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: a short-SHA ref whose runs are still going waits, with no error (example_conf#1531)" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$SHORT_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$SHORT_SHA")"
   commit_expands deanjstone/example_conf "$SHORT_SHA" "$TRUNK_SHA"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":2,"name":"Lint","status":"in_progress","conclusion":"","url":"u"}]'
   run_prep
@@ -2436,7 +2436,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: an owner/repo@short-sha ref is expanded in that repo (example_conf#1531)" {
-  slots "$(slot acme-org/example_hub#33 hstb "deanjstone/example_app_8@$SHORT_SHA")"
+  slots "$(slot acme-org/example_hub#33 wsl2 "deanjstone/example_app_8@$SHORT_SHA")"
   commit_expands deanjstone/example_app_8 "$SHORT_SHA" "$TRUNK_SHA"
   trunk_runs deanjstone/example_app_8 "$TRUNK_SHA" '[{"databaseId":1,"name":"CI","status":"completed","conclusion":"success","url":"u"}]'
   run_prep
@@ -2444,7 +2444,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: a short SHA that does not expand says short SHA in the error, not another-repo (example_conf#1531)" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$SHORT_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$SHORT_SHA")"
   run_prep
   [ "$(field 'd["awaiting_ci"]["waiting"]')" = 1 ]
   [ "$(field 'len(d["errors"])')" = 1 ]
@@ -2455,14 +2455,14 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: a full-SHA ref is never expanded (no commits API call) (example_conf#1531)" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$TRUNK_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$TRUNK_SHA")"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":1,"name":"Lint","status":"completed","conclusion":"success","url":"u"}]'
   run_prep
   ! grep -q "/commits/" "$STUB/gh.log"
 }
 
 @test "awaiting_ci: an owner/repo@sha ref is read in that repo, not the issue's (example_conf#1438)" {
-  slots "$(slot acme-org/example_hub#33 hstb "deanjstone/example_app_8@$TRUNK_SHA")"
+  slots "$(slot acme-org/example_hub#33 wsl2 "deanjstone/example_app_8@$TRUNK_SHA")"
   trunk_runs deanjstone/example_app_8 "$TRUNK_SHA" '[{"databaseId":1,"name":"CI","status":"completed","conclusion":"success","url":"https://r/1"}]'
   run_prep
   [ "$(field 'd["reasons"]')" = "['awaiting_ci_done']" ]
@@ -2475,7 +2475,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: an owner/repo@sha ref with a failed run is red, and one still running waits (example_conf#1438)" {
-  slots "$(slot acme-org/example_hub#33 hstb "deanjstone/example_app_8@$TRUNK_SHA")"
+  slots "$(slot acme-org/example_hub#33 wsl2 "deanjstone/example_app_8@$TRUNK_SHA")"
   trunk_runs deanjstone/example_app_8 "$TRUNK_SHA" '[{"databaseId":1,"name":"CI","status":"completed","conclusion":"failure","url":"https://r/1"}]'
   run_prep
   [ "$(field 'd["awaiting_ci"]["done"][0]["result"]')" = red ]
@@ -2487,7 +2487,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: an owner/repo@sha ref with no runs yet wakes nothing and is no error (CI not started)" {
-  slots "$(slot acme-org/example_hub#33 hstb "deanjstone/example_app_8@$TRUNK_SHA")"
+  slots "$(slot acme-org/example_hub#33 wsl2 "deanjstone/example_app_8@$TRUNK_SHA")"
   trunk_runs deanjstone/example_app_8 "$TRUNK_SHA" '[]'
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -2496,7 +2496,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: a malformed owner/repo@sha ref is an error and leaves the slot waiting (example_conf#1438)" {
-  slots "$(slot acme-org/example_hub#33 hstb "example_app_8@$TRUNK_SHA")"
+  slots "$(slot acme-org/example_hub#33 wsl2 "example_app_8@$TRUNK_SHA")"
   run_prep
   [ "$(field 'd["awaiting_ci"]["waiting"]')" = 1 ]
   [ "$(field 'len(d["errors"])')" = 1 ]
@@ -2504,7 +2504,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: a trunk SHA with a failed run is red and names it" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$TRUNK_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$TRUNK_SHA")"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":1,"name":"Lint","status":"completed","conclusion":"failure","url":"https://r/1"},{"databaseId":3,"name":"CI","status":"completed","conclusion":"cancelled","url":"https://r/3"},{"databaseId":4,"name":"Docs","status":"completed","conclusion":"skipped","url":"u"}]'
   run_prep
   [ "$(field 'd["awaiting_ci"]["done"][0]["result"]')" = red ]
@@ -2512,7 +2512,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: a slot already handed over with a wake wakes nothing again, but its result still shows" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]'
   echo '{"awaiting_ci_done": ["deanjstone/argus#10 '"$AWAIT_PR"'"]}' > "$STATE/wake.seen"
   run_prep
@@ -2522,7 +2522,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: the same slot on a new ref wakes again" {
-  slots "$(slot deanjstone/example_conf#1373 hstb "$TRUNK_SHA")"
+  slots "$(slot deanjstone/example_conf#1373 wsl2 "$TRUNK_SHA")"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":1,"name":"Lint","status":"completed","conclusion":"success","url":"u"}]'
   echo '{"awaiting_ci_done": ["deanjstone/example_conf#1373 aaaaaaaa"]}' > "$STATE/wake.seen"
   run_prep
@@ -2530,7 +2530,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: an unreadable wake.seen is read as empty, so a finished slot wakes" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]'
   echo 'not json' > "$STATE/wake.seen"
   run_prep
@@ -2538,15 +2538,15 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: only this host's slots are read" {
-  slots "$(slot deanjstone/argus#10 exhosta "$AWAIT_PR")" "$(slot deanjstone/argus#11 hstb "$AWAIT_PR/../78")"
+  slots "$(slot deanjstone/argus#10 homelab "$AWAIT_PR")" "$(slot deanjstone/argus#11 wsl2 "$AWAIT_PR/../78")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]'
-  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --host exhosta --out "$STUB/order.json"
+  run python3 "$SCRIPT" --state-dir "$STATE" --now "$NOW" --host homelab --out "$STUB/order.json"
   [ "$(field '[s["issue"] for s in d["awaiting_ci"]["done"]]')" = "['deanjstone/argus#10']" ]
   [ "$(field 'd["awaiting_ci"]["waiting"]')" = 0 ]
 }
 
 @test "awaiting_ci: a read failure on one slot is an error, leaves that slot waiting and does not stop the others" {
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")" "$(slot deanjstone/example_conf#1373 hstb "$TRUNK_SHA")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")" "$(slot deanjstone/example_conf#1373 wsl2 "$TRUNK_SHA")"
   touch "$STUB/prchecks-$(echo "$AWAIT_PR" | tr / _).fail"
   trunk_runs deanjstone/example_conf "$TRUNK_SHA" '[{"databaseId":1,"name":"Lint","status":"completed","conclusion":"success","url":"u"}]'
   run_prep
@@ -2566,7 +2566,7 @@ commit_expands() { echo "$3" > "$STUB/commit-$(echo "$1" | tr / _)-$2.txt"; }
 }
 
 @test "awaiting_ci: a slot with no ci_ref is ignored" {
-  slots '{"issue":"deanjstone/argus#10","thread_id":"t","state":"awaiting_ci","host":"hstb","ci_ref":null}'
+  slots '{"issue":"deanjstone/argus#10","thread_id":"t","state":"awaiting_ci","host":"wsl2","ci_ref":null}'
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
   [ "$(field 'd["awaiting_ci"]["waiting"]')" = 0 ]
@@ -2603,7 +2603,7 @@ unflagged_ready() {
   trunk_runs "$UF_REPO" "$UF_SHA" "$GREEN_RUN"
 }
 running_slot() {
-  printf '{"issue":"%s","thread_id":"t","state":"running","host":"exhosta","started_at":"2026-11-09T01:00:00Z","updated_at":"2026-11-09T02:00:00Z","note":"","pending_approvals":0,"budget_exempt":false,"ci_ref":null,"report":null}' "$1"
+  printf '{"issue":"%s","thread_id":"t","state":"running","host":"homelab","started_at":"2026-11-09T01:00:00Z","updated_at":"2026-11-09T02:00:00Z","note":"","pending_approvals":0,"budget_exempt":false,"ci_ref":null,"report":null}' "$1"
 }
 
 @test "unflagged: a green main ahead of deploy with no flag and no slot wakes the model with that reason" {
@@ -2721,7 +2721,7 @@ running_slot() {
 
 @test "unflagged: a repo ahead of deploy through merges, no verified close and an awaiting_ci slot wakes with a flag (config#2609)" {
   unflagged_ready
-  slots "$(slot deanjstone/budget#340 exhosta "$TRUNK_SHA")"
+  slots "$(slot deanjstone/budget#340 homelab "$TRUNK_SHA")"
   trunk_runs deanjstone/budget "$TRUNK_SHA" '[{"databaseId":2,"name":"Lint","status":"in_progress","conclusion":null,"url":"u"}]'
   run_prep
   [ "$(field 'd["needs_model"]')" = True ]
@@ -2733,7 +2733,7 @@ running_slot() {
 
 @test "unflagged: an awaiting_ci slot does not hold a repo: the running slot list is the only one read" {
   unflagged_ready
-  slots "$(slot deanjstone/budget#340 exhosta "$TRUNK_SHA")"
+  slots "$(slot deanjstone/budget#340 homelab "$TRUNK_SHA")"
   run_prep
   ! grep -q -- "--slots awaiting_ci" "$STUB/slots.log"
   grep -q -- "--slots running" "$STUB/slots.log"
@@ -3073,7 +3073,7 @@ PY
 }
 
 @test "approval_cleared: a parked approval slot whose thread has no pending request wakes the model once per park" {
-  parked_slots "$(parked acme-org/example_conf#1004 hstb "$APPROVAL_NOTE")"
+  parked_slots "$(parked acme-org/example_conf#1004 wsl2 "$APPROVAL_NOTE")"
   t3_requests thr-1004 resolved resolved
   run_prep
   [ "$status" -eq 0 ]
@@ -3089,7 +3089,7 @@ PY
 }
 
 @test "approval_cleared: a thread with a pending request stays waiting and wakes nothing" {
-  parked_slots "$(parked acme-org/example_conf#1004 hstb "$APPROVAL_NOTE")"
+  parked_slots "$(parked acme-org/example_conf#1004 wsl2 "$APPROVAL_NOTE")"
   t3_requests thr-1004 resolved pending
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -3098,8 +3098,8 @@ PY
 }
 
 @test "approval_cleared: an owner-question park, another host's slot and a thread with no rows are left alone" {
-  parked_slots "$(parked acme-org/example_conf#1 hstb "needs owner: pick a name")" \
-               "$(parked acme-org/example_conf#2 exhosta "$APPROVAL_NOTE")"
+  parked_slots "$(parked acme-org/example_conf#1 wsl2 "needs owner: pick a name")" \
+               "$(parked acme-org/example_conf#2 homelab "$APPROVAL_NOTE")"
   t3_requests thr-other resolved
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -3108,7 +3108,7 @@ PY
 }
 
 @test "approval_cleared: a key already in wake.seen is not new and does not wake again" {
-  parked_slots "$(parked acme-org/example_conf#1004 hstb "$APPROVAL_NOTE")"
+  parked_slots "$(parked acme-org/example_conf#1004 wsl2 "$APPROVAL_NOTE")"
   t3_requests thr-1004 resolved
   echo '{"approval_cleared": ["acme-org/example_conf#1004 thr-1004 2026-11-09T02:00:00Z"]}' > "$STATE/wake.seen"
   run_prep
@@ -3117,7 +3117,7 @@ PY
 }
 
 @test "approval_cleared: a re-park on the same thread has a new key and wakes again" {
-  parked_slots "$(parked acme-org/example_conf#1004 hstb "$APPROVAL_NOTE" 2026-11-09T03:00:00Z)"
+  parked_slots "$(parked acme-org/example_conf#1004 wsl2 "$APPROVAL_NOTE" 2026-11-09T03:00:00Z)"
   t3_requests thr-1004 resolved
   echo '{"approval_cleared": ["acme-org/example_conf#1004 thr-1004 2026-11-09T02:00:00Z"]}' > "$STATE/wake.seen"
   run_prep
@@ -3125,7 +3125,7 @@ PY
 }
 
 @test "approval_cleared: an unreadable T3 state is an error on the entry, not a cleared prompt" {
-  parked_slots "$(parked acme-org/example_conf#1004 hstb "$APPROVAL_NOTE")"
+  parked_slots "$(parked acme-org/example_conf#1004 wsl2 "$APPROVAL_NOTE")"
   export TICK_PREP_T3_DB="$STUB/missing.sqlite"
   run_prep
   [ "$status" -eq 0 ]
@@ -3150,7 +3150,7 @@ PY
 
 # ── worker_failed wake (example_conf#1655) ────────────────────────────────────
 # A worker killed by an OOM kill sends no wake: its T3 thread goes `failed` and its slot stays `running` until a
-# model tick looks. tick-prep reads the running slots' threads (this host's T3 state, or the exhosta's over ssh)
+# model tick looks. tick-prep reads the running slots' threads (this host's T3 state, or the homelab's over ssh)
 # and, for a failed one, puts an `errors` line on the order and wakes the model once per failure.
 
 OOM="Killed: out of memory."
@@ -3186,7 +3186,7 @@ PY
 # wf_slot ISSUE [HOST]: one running slot as slot_list prints it, on thread thr-<issue number>.
 wf_slot() {
   printf '{"issue":"%s","thread_id":"thr-%s","state":"running","host":"%s","started_at":"2026-11-09T01:00:00Z","updated_at":"2026-11-09T02:00:00Z","note":"","pending_approvals":0,"budget_exempt":false,"ci_ref":null,"report":null}' \
-    "$1" "${1##*#}" "${2:-hstb}"
+    "$1" "${1##*#}" "${2:-wsl2}"
 }
 running_slots() { echo "{\"slots\":[$(IFS=,; echo "$*")]}" > "$STUB/slots-running.json"; }
 FAILED_KEY="acme-org/example_conf#1633 thr-1633 2026-11-09T03:02:00.000Z"
@@ -3201,7 +3201,7 @@ FAILED_KEY="acme-org/example_conf#1633 thr-1633 2026-11-09T03:02:00.000Z"
   [ "$(field 'd["worker_failed"]["checked"]')" = 1 ]
   [ "$(field 'd["worker_failed"]["failed"][0]["issue"]')" = "acme-org/example_conf#1633" ]
   [ "$(field 'd["worker_failed"]["failed"][0]["thread_id"]')" = thr-1633 ]
-  [ "$(field 'd["worker_failed"]["failed"][0]["host"]')" = hstb ]
+  [ "$(field 'd["worker_failed"]["failed"][0]["host"]')" = wsl2 ]
   [ "$(field 'd["worker_failed"]["failed"][0]["error"]')" = "$OOM" ]
   [ "$(field 'd["worker_failed"]["failed"][0]["failed_at"]')" = "2026-11-09T03:02:00.000Z" ]
   [ "$(field 'd["worker_failed"]["failed"][0]["key"]')" = "$FAILED_KEY" ]
@@ -3261,8 +3261,8 @@ PY2
   [ "$(field 'd["reasons"]')" = "['worker_failed']" ]
 }
 
-@test "worker_failed: a exhosta slot is read over ssh when TICK_PREP_SLOT_HOSTS lists exhosta" {
-  running_slots "$(wf_slot acme-org/example_conf#1648 exhosta)"
+@test "worker_failed: a homelab slot is read over ssh when TICK_PREP_SLOT_HOSTS lists homelab" {
+  running_slots "$(wf_slot acme-org/example_conf#1648 homelab)"
   cat > "$STUB/ssh" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >> "$STUB/ssh.log"
@@ -3271,16 +3271,16 @@ case "$*" in
   *) echo "Already in sync — no write needed." ;;
 esac
 EOF
-  TICK_PREP_SLOT_HOSTS="hstb,exhosta" run_prep
+  TICK_PREP_SLOT_HOSTS="wsl2,homelab" run_prep
   [ "$status" -eq 0 ]
   [ "$(field 'd["reasons"]')" = "['worker_failed']" ]
-  [ "$(field 'd["worker_failed"]["failed"][0]["host"]')" = exhosta ]
+  [ "$(field 'd["worker_failed"]["failed"][0]["host"]')" = homelab ]
   [ "$(field 'd["worker_failed"]["failed"][0]["key"]')" = "acme-org/example_conf#1648 thr-1648 2026-11-23T07:39:41.000Z" ]
-  grep -E -- "BatchMode=yes .*exhosta .*t3-thread-failed.py .*thr-1648" "$STUB/ssh.log"
+  grep -E -- "BatchMode=yes .*homelab .*t3-thread-failed.py .*thr-1648" "$STUB/ssh.log"
 }
 
-@test "worker_failed: a exhosta slot is left alone on a host that does not list exhosta" {
-  running_slots "$(wf_slot acme-org/example_conf#1648 exhosta)"
+@test "worker_failed: a homelab slot is left alone on a host that does not list homelab" {
+  running_slots "$(wf_slot acme-org/example_conf#1648 homelab)"
   t3_failed thr-1648 1:failed
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -3289,19 +3289,19 @@ EOF
 }
 
 @test "worker_failed: a host that does not answer is an errors line, not a failed worker" {
-  running_slots "$(wf_slot acme-org/example_conf#1648 exhosta)"
+  running_slots "$(wf_slot acme-org/example_conf#1648 homelab)"
   cat > "$STUB/ssh" <<'EOF'
 #!/usr/bin/env bash
 case "$*" in
-  *t3-thread-failed.py*) echo "ssh: connect to host exhosta port 22: Connection timed out" >&2; exit 255 ;;
+  *t3-thread-failed.py*) echo "ssh: connect to host homelab port 22: Connection timed out" >&2; exit 255 ;;
   *) echo "Already in sync — no write needed." ;;
 esac
 EOF
-  TICK_PREP_SLOT_HOSTS="hstb,exhosta" run_prep
+  TICK_PREP_SLOT_HOSTS="wsl2,homelab" run_prep
   [ "$status" -eq 0 ]
   [ "$(field 'd["needs_model"]')" = False ]
   [ "$(field 'd["worker_failed"]["failed"]')" = "[]" ]
-  [ "$(field 'len([e for e in d["errors"] if e.startswith("worker_failed: exhosta")])')" = 1 ]
+  [ "$(field 'len([e for e in d["errors"] if e.startswith("worker_failed: homelab")])')" = 1 ]
 }
 
 @test "worker_failed: an unreadable local T3 state is an errors line and wakes nothing" {
@@ -3310,7 +3310,7 @@ EOF
   run_prep
   [ "$status" -eq 0 ]
   [ "$(field 'd["needs_model"]')" = False ]
-  [ "$(field 'len([e for e in d["errors"] if e.startswith("worker_failed: hstb")])')" = 1 ]
+  [ "$(field 'len([e for e in d["errors"] if e.startswith("worker_failed: wsl2")])')" = 1 ]
 }
 
 @test "worker_failed: no running slot never opens the T3 state" {
@@ -3449,27 +3449,27 @@ drift_world() {
   export TICK_PREP_SSH="$STUB/ssh"
   export WINDOWS_CLAUDE_DIR="$STUB/windows-claude"
   mkdir -p "$HOME/.claude" "$WINDOWS_CLAUDE_DIR" "$STUB/remote-wsl/.claude" "$STUB/remote-wsl/winclaude" \
-    "$STUB/remote-exhosta/.claude" "$STUB/remote-wsl/repos" "$STUB/remote-exhosta/repos"
+    "$STUB/remote-homelab/.claude" "$STUB/remote-wsl/repos" "$STUB/remote-homelab/repos"
   ln -s "$REPO_ROOT" "$STUB/remote-wsl/repos/agent-loop"
-  ln -s "$REPO_ROOT" "$STUB/remote-exhosta/repos/agent-loop"
+  ln -s "$REPO_ROOT" "$STUB/remote-homelab/repos/agent-loop"
   cat > "$STUB/ssh" <<'EOF3'
 #!/usr/bin/env bash
 echo "$*" >> "$STUB/ssh.log"
 host="${@: -2:1}"
 remote="${@: -1}"
 [ ! -f "$STUB/ssh-down-$host" ] || { echo "ssh: connect to host $host port 22: Connection timed out" >&2; exit 255; }
-case "$host" in wsl) peer=hstb ;; exhosta) peer=exhosta ;; *) echo "unknown host $host" >&2; exit 255 ;; esac
+case "$host" in wsl) peer=wsl2 ;; homelab) peer=homelab ;; *) echo "unknown host $host" >&2; exit 255 ;; esac
 HOME="$STUB/remote-$host" SYNC_SETTINGS_HOST="$peer" WINDOWS_CLAUDE_DIR="$STUB/remote-$host/winclaude" bash -c "$remote"
 EOF3
   chmod +x "$STUB/ssh"
-  export TICK_PREP_SSH_HSTB=wsl TICK_PREP_SSH_EXHOSTA=exhosta
+  export TICK_PREP_SSH_WSL2=wsl TICK_PREP_SSH_HOMELAB=homelab
 }
 
 # live_file ENV DIR sync|stale: write DIR/settings.json the way sync-settings.sh leaves it (tracked keys, then the
 # live-only ones), or with a permissions block that lags the tracked one.
 live_file() {
   local env_dir="$1"
-  case "$1" in hstb) env_dir=wsl2 ;; exhosta) env_dir=homelab ;; esac
+  case "$1" in wsl2) env_dir=wsl2 ;; homelab) env_dir=homelab ;; esac
   mkdir -p "$2"
   jq 'del(.autoMode, .model, .effortLevel, .modelSettings) + {model: "opus", effortLevel: "high"}' "$REPO_ROOT/envs/$env_dir/settings.json" > "$2/settings.json"
   if [ "$3" = stale ]; then
@@ -3479,13 +3479,13 @@ live_file() {
 
 # all_in_sync HOST: every live file the given tick host can see is in sync.
 all_in_sync() {
-  if [ "$1" = hstb ]; then
-    live_file hstb "$HOME/.claude" sync
+  if [ "$1" = wsl2 ]; then
+    live_file wsl2 "$HOME/.claude" sync
     live_file windows "$WINDOWS_CLAUDE_DIR" sync
-    live_file exhosta "$STUB/remote-exhosta/.claude" sync
+    live_file homelab "$STUB/remote-homelab/.claude" sync
   else
-    live_file exhosta "$HOME/.claude" sync
-    live_file hstb "$STUB/remote-wsl/.claude" sync
+    live_file homelab "$HOME/.claude" sync
+    live_file wsl2 "$STUB/remote-wsl/.claude" sync
     live_file windows "$STUB/remote-wsl/winclaude" sync
   fi
 }
@@ -3667,7 +3667,7 @@ PY
 }
 
 @test "worker_idle: a slot that is not running, or that has a report, is never listed" {
-  printf '{"slots":[{"issue":"acme-org/example_conf#1633","thread_id":"thr-1633","state":"awaiting_ci","host":"hstb","report":null},{"issue":"acme-org/example_conf#1634","thread_id":"thr-1634","state":"running","host":"hstb","report":{"outcome":"complete"}}]}' > "$STUB/slots-running.json"
+  printf '{"slots":[{"issue":"acme-org/example_conf#1633","thread_id":"thr-1633","state":"awaiting_ci","host":"wsl2","report":null},{"issue":"acme-org/example_conf#1634","thread_id":"thr-1634","state":"running","host":"wsl2","report":{"outcome":"complete"}}]}' > "$STUB/slots-running.json"
   t3_failed thr-1633 1:completed
   t3_failed thr-1634 1:completed
   run_prep
@@ -3934,13 +3934,13 @@ PY
 t3_snoozed() { t3_state "$1" "$2"; }
 t3_empty() { t3_state; }
 ready_slot() {
-  printf '{"issue":"%s","thread_id":"thr-%s","state":"ready","host":"hstb","started_at":"2026-11-09T01:00:00Z","updated_at":"2026-11-09T02:00:00Z","note":"owner answered: https://x/1","pending_approvals":0,"budget_exempt":false,"ci_ref":null,"report":null}' \
+  printf '{"issue":"%s","thread_id":"thr-%s","state":"ready","host":"wsl2","started_at":"2026-11-09T01:00:00Z","updated_at":"2026-11-09T02:00:00Z","note":"owner answered: https://x/1","pending_approvals":0,"budget_exempt":false,"ci_ref":null,"report":null}' \
     "$1" "${1##*#}"
 }
 
 @test "snoozed: a parked slot is never listed, so no snooze is planned for it (config#2882)" {
   t3_empty
-  all_slots "$(parked acme-org/example_conf#1 hstb 'needs owner: pick a name')"
+  all_slots "$(parked acme-org/example_conf#1 wsl2 'needs owner: pick a name')"
   run_prep
   [ "$status" -eq 0 ]
   [ "$(field 'd["needs_model"]')" = False ]
@@ -3951,14 +3951,14 @@ ready_slot() {
 }
 
 @test "snoozed: a parked slot whose thread T3 shows snoozed is not listed either (config#2882)" {
-  all_slots "$(parked acme-org/example_conf#1 hstb 'needs owner: pick a name')"
+  all_slots "$(parked acme-org/example_conf#1 wsl2 'needs owner: pick a name')"
   t3_snoozed thr-1 2026-11-16T04:00:00.000Z
   run_prep
   [ "$(field 'd["snoozed"]["slots"]')" = "[]" ]
 }
 
 @test "snoozed: a blocked parked slot whose snooze came due is not listed for a re-snooze (config#2882)" {
-  all_slots "$(parked acme-org/example_conf#1 hstb 'blocked by acme-org/example_conf#2')"
+  all_slots "$(parked acme-org/example_conf#1 wsl2 'blocked by acme-org/example_conf#2')"
   t3_snoozed thr-1 2026-11-09T03:00:00.000Z
   run_prep
   [ "$(field 'd["snoozed"]["slots"]')" = "[]" ]
@@ -3980,18 +3980,18 @@ planned() {
   [ "$(field 'd["snoozed"]["slots"][0]["snoozed"]')" = True ]
   run planned
   [ "$status" -eq 0 ]
-  [ "$output" = $'keep\tthr-1\t-\tacme-org/example_conf#1\thstb' ]
+  [ "$output" = $'keep\tthr-1\t-\tacme-org/example_conf#1\twsl2' ]
 }
 
 @test "snoozed: an approval-waiting park is not listed, so no planner row exists for it (config#2243, config#2882)" {
   t3_empty
-  all_slots "$(parked acme-org/example_conf#1 hstb 'approval waiting in T3 thread thr-1: ls')"
+  all_slots "$(parked acme-org/example_conf#1 wsl2 'approval waiting in T3 thread thr-1: ls')"
   run_prep
   [ "$(field 'd["snoozed"]["slots"]')" = "[]" ]
 }
 
 @test "snoozed: an awaiting_ci slot is not listed and its CI is not read (config#2882)" {
-  all_slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")" "$(wf_slot acme-org/example_conf#1633)"
+  all_slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")" "$(wf_slot acme-org/example_conf#1633)"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"Lint","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]'
   t3_snoozed thr-10 2026-11-09T06:00:00.000Z
   run_prep
@@ -4001,7 +4001,7 @@ planned() {
 
 @test "snoozed: unreadable CI for an awaiting_ci slot is not an error, because the slot is never listed (config#2882)" {
   t3_empty
-  all_slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  all_slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   run_prep
   [ "$status" -eq 0 ]
   [ "$(field 'd["snoozed"]["slots"]')" = "[]" ]
@@ -4046,7 +4046,7 @@ rate_fixture() {
 $(ghost_row deanjstone/argus 9 deanjstone 2026-11-09T03:00:00Z)]" > "$STUB/rows.json"
   echo '{"sub_issues_summary":{"total":2,"completed":2},"body":""}' > "$STUB/summaryrepos_deanjstone_argus_issues_3.json"
   AWAIT_PR="https://github.com/deanjstone/argus/pull/77"
-  slots "$(slot deanjstone/argus#10 hstb "$AWAIT_PR")"
+  slots "$(slot deanjstone/argus#10 wsl2 "$AWAIT_PR")"
   pr_checks "$AWAIT_PR" '[{"__typename":"CheckRun","name":"Lint","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]'
 }
 
@@ -4220,7 +4220,7 @@ ledger_field() { python3 -c 'import json,sys; d=json.loads(open(sys.argv[1]).rea
   [ "$(stat -c %a "$STATE/gh-quota.log")" = 600 ]
 }
 
-# --- overnight (example_conf#1510): one wake per day, after the exhosta session-tasks run -------------
+# --- overnight (example_conf#1510): one wake per day, after the homelab session-tasks run -------------
 
 OV_NOW="2026-11-24T20:00:00Z"   # 07:00 AEDT, 25 Nov 2026
 OV_KEY="overnight 2026-11-25"
@@ -4257,7 +4257,7 @@ JSON
   echo '{"overnight_at":"2026-11-24T00:00:00Z"}' > "$STATE/wake.seen"
 }
 
-run_overnight() { run python3 "$SCRIPT" --state-dir "$STATE" --now "${1:-$OV_NOW}" --out "$STUB/order.json" --host "${2:-exhosta}"; }
+run_overnight() { run python3 "$SCRIPT" --state-dir "$STATE" --now "${1:-$OV_NOW}" --out "$STUB/order.json" --host "${2:-homelab}"; }
 
 @test "overnight: before 04:00 Sydney nothing is read and nothing is due" {
   ov_fixture
@@ -4284,7 +4284,7 @@ run_overnight() { run python3 "$SCRIPT" --state-dir "$STATE" --now "${1:-$OV_NOW
   [ "$(field 'd["errors"]')" = "[]" ]
 }
 
-@test "overnight: hstb reads the run log over ssh to exhosta" {
+@test "overnight: wsl2 reads the run log over ssh to homelab" {
   ov_fixture
   cat > "$STUB/ssh" <<EOF
 #!/usr/bin/env bash
@@ -4295,10 +4295,10 @@ case "\$*" in
 esac
 EOF
   rm -f "$STUB/ssh.log"
-  run_overnight "$OV_NOW" hstb
+  run_overnight "$OV_NOW" wsl2
   [ "$status" -eq 0 ]
   grep -q "BatchMode=yes" "$STUB/ssh.log"
-  grep -q "exhosta .*session-tasks-daily-logs/2026-11-25.log" "$STUB/ssh.log"
+  grep -q "homelab .*session-tasks-daily-logs/2026-11-25.log" "$STUB/ssh.log"
   [ "$(field '"overnight" in d["reasons"]')" = True ]
   [ "$(field 'len(d["overnight"]["heartbeat"]["lines"])')" = 2 ]
 }
@@ -4340,13 +4340,13 @@ EOF
   [ "$(field 'd["errors"]')" = "[]" ]
 }
 
-@test "overnight: an unreachable exhosta is a quiet wait before 09:00 and an error after it" {
+@test "overnight: an unreachable homelab is a quiet wait before 09:00 and an error after it" {
   ov_fixture
   printf '#!/usr/bin/env bash\necho "ssh: connect timed out" >&2\nexit 255\n' > "$STUB/ssh"
-  run_overnight "$OV_NOW" hstb
+  run_overnight "$OV_NOW" wsl2
   [ "$(field 'd["overnight"]["due"]')" = False ]
   [ "$(field 'd["errors"]')" = "[]" ]
-  run_overnight 2026-11-24T22:30:00Z hstb
+  run_overnight 2026-11-24T22:30:00Z wsl2
   [ "$(field 'd["overnight"]["due"]')" = True ]
   [ "$(field 'd["overnight"]["heartbeat"]["error"]')" != "" ]
 }
@@ -4451,7 +4451,7 @@ EOF
   ! grep -q "pr list\|user/starred" "$STUB/gh.log"
 }
 
-@test "overnight: a day in the shared record (exhosta's file) is not new, whichever host's wake.seen lacks it (example_conf#1510)" {
+@test "overnight: a day in the shared record (homelab's file) is not new, whichever host's wake.seen lacks it (example_conf#1510)" {
   ov_fixture
   echo "$OV_KEY" > "$STUB/overnight.seen"
   TICK_PREP_OVERNIGHT_SEEN="$STUB/overnight.seen" run_overnight
@@ -4461,7 +4461,7 @@ EOF
   ! grep -q "pr list\|user/starred" "$STUB/gh.log"
 }
 
-@test "overnight: a day exhosta already reviewed is not reviewed again by hstb after it reclaims the lease" {
+@test "overnight: a day homelab already reviewed is not reviewed again by wsl2 after it reclaims the lease" {
   ov_fixture
   cat > "$STUB/ssh" <<EOF
 #!/usr/bin/env bash
@@ -4470,7 +4470,7 @@ case "\$*" in
   *session-tasks-daily-logs/2026-11-25.log*) cat "$STUB/session-logs/2026-11-25.log" ;;
 esac
 EOF
-  run_overnight "$OV_NOW" hstb
+  run_overnight "$OV_NOW" wsl2
   [ "$status" -eq 0 ]
   [ "$(field 'd["overnight"]["due"]')" = False ]
   [ "$(field '"overnight" in d["reasons"]')" = False ]
@@ -4479,11 +4479,11 @@ EOF
 
 @test "overnight: a shared record that cannot be reached is a quiet wait before 09:00 and an error after it" {
   ov_fixture
-  printf '#!/usr/bin/env bash\necho "ssh: connect to host exhosta port 22: No route" >&2\nexit 255\n' > "$STUB/ssh"
+  printf '#!/usr/bin/env bash\necho "ssh: connect to host homelab port 22: No route" >&2\nexit 255\n' > "$STUB/ssh"
   chmod +x "$STUB/ssh"
-  run_overnight "$OV_NOW" hstb
+  run_overnight "$OV_NOW" wsl2
   [ "$(field 'd["overnight"]["due"]')" = False ]
-  run_overnight 2026-11-24T22:30:00Z hstb
+  run_overnight 2026-11-24T22:30:00Z wsl2
   [ "$(field 'd["overnight"]["due"]')" = True ]
   [ "$(field '"error" in d["overnight"]["heartbeat"]')" = True ]
 }
@@ -4496,7 +4496,7 @@ case "\$*" in
   *session-tasks-daily-logs/2026-11-25.log*) cat "$STUB/session-logs/2026-11-25.log" ;;
 esac
 EOF
-  for host in exhosta hstb; do
+  for host in homelab wsl2; do
     echo '{"answer":{"reason":"primary_alive"}}' > "$STATE/direction.json"
     run_overnight "$OV_NOW" "$host"
     [ "$(field 'd["overnight"]["due"]')" = False ]
@@ -4515,7 +4515,7 @@ EOF
 # Its pending count is 0 by design (the interrupt cancelled the prompt), so the cleared-prompt wake must not list it:
 # only the owner's answer (needs:owner removed, charter step 13b) ends that park.
 @test "approval_cleared: a slot parked by an approval interrupt is not listed as a cleared prompt (example_conf#1688)" {
-  parked_slots "$(parked acme-org/example_conf#1004 hstb "approval interrupted in T3 thread thr-1004: rm -rf /tmp/x")"
+  parked_slots "$(parked acme-org/example_conf#1004 wsl2 "approval interrupted in T3 thread thr-1004: rm -rf /tmp/x")"
   t3_requests thr-1004 resolved
   run_prep
   [ "$(field 'd["needs_model"]')" = False ]
@@ -4717,9 +4717,9 @@ PY
   [ "$(field 'len(d["errors"])')" = 1 ]
 }
 
-# config#2009: scripts/dependabot-alerts.py runs on exhosta only, so a HSTB tick with no local copy reads exhosta's
+# config#2009: scripts/dependabot-alerts.py runs on homelab only, so a WSL2 tick with no local copy reads homelab's
 # over ssh. A fake ssh answers the one remote `cat` and logs every call.
-sec_ssh_stub() { # REMOTE-JSON-FILE: a fake ssh that cats the exhosta alerts file, or fails when it is missing
+sec_ssh_stub() { # REMOTE-JSON-FILE: a fake ssh that cats the homelab alerts file, or fails when it is missing
   cat > "$STUB/ssh" <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$STUB/ssh.log"
@@ -4728,11 +4728,11 @@ echo "\$*" >> "$STUB/ssh.log"
 cat "$1"
 EOF
   chmod +x "$STUB/ssh"
-  export TICK_PREP_SSH="$STUB/ssh" TICK_PREP_SSH_EXHOSTA=exhosta
+  export TICK_PREP_SSH="$STUB/ssh" TICK_PREP_SSH_HOMELAB=homelab
   unset TICK_PREP_SECURITY_ALERTS
 }
 
-@test "security_alerts: on hstb with no local copy, the alerts are read from exhosta over ssh" {
+@test "security_alerts: on wsl2 with no local copy, the alerts are read from homelab over ssh" {
   sec_file '{"CERT-1 GHSA-aaaa": {"severity": "critical", "package": "lodash", "repo": "deanjstone/argus", "issue": null, "first_seen": "2026-11-09T00:00:00+00:00", "last_seen": "2026-11-09T00:00:00+00:00"}}'
   cp "$STUB/security-alerts.json" "$STUB/remote-alerts.json"
   sec_ssh_stub "$STUB/remote-alerts.json"
@@ -4746,7 +4746,7 @@ EOF
   grep -q "cat ~/.argus/dependabot-alerts.json" "$STUB/ssh.log"
 }
 
-@test "security_alerts: when exhosta's copy cannot be read over ssh, it is an error line and wakes nothing" {
+@test "security_alerts: when homelab's copy cannot be read over ssh, it is an error line and wakes nothing" {
   sec_ssh_stub "$STUB/no-such-remote.json"
   unset TICK_PREP_SECURITY_ALERTS
   run_prep
@@ -4754,13 +4754,13 @@ EOF
   [ "$(field 'd["needs_model"]')" = False ]
   [ "$(field '"error" in d["security_alerts"]')" = True ]
   [ "$(field 'len(d["errors"])')" = 1 ]
-  [[ "$(field 'd["errors"][0]')" == *"could not be read from exhosta"* ]]
+  [[ "$(field 'd["errors"][0]')" == *"could not be read from homelab"* ]]
 }
 
-@test "security_alerts: on exhosta, the writer's own missing file is an error line, not an empty set" {
+@test "security_alerts: on homelab, the writer's own missing file is an error line, not an empty set" {
   sec_ssh_stub "$STUB/no-such-remote.json"
   unset TICK_PREP_SECURITY_ALERTS
-  export LOOP_WAKE_HOST=exhosta
+  export LOOP_WAKE_HOST=homelab
   run_prep
   [ "$(field '"error" in d["security_alerts"]')" = True ]
   [[ "$(field 'd["errors"]')" == *"security_alerts"* ]]
@@ -4809,7 +4809,7 @@ rest_reads() { grep -cE 'api repos/[^ ]*(branches/main|compare/)|api repos/[^/ ]
   trunk_runs deanjstone/budget "$UF_SHA" "$GREEN_RUN"
   trunk_runs acme-org/atto "$UF_NEWER" "$GREEN_RUN"
   open_flags "deanjstone/budget $SHA_A - older"
-  slots_running='{"slots":[{"issue":"acme-org/atto#5","thread_id":"t","state":"running","host":"hstb"}]}'
+  slots_running='{"slots":[{"issue":"acme-org/atto#5","thread_id":"t","state":"running","host":"wsl2"}]}'
   echo "$slots_running" > "$STUB/slots-running.json"
   run_prep
   [ "$(grep -cE 'api repos/[^ ]*branches/main|api repos/[^/ ]+/[^/ ]+( |$)' "$STUB/gh.log" || true)" -eq 0 ]
@@ -5086,18 +5086,18 @@ ANSWER_0050='{"author":{"login":"acme-org"},"body":"owner answered: \"Example op
 checks_say() { printf '%s\n' "$3" > "$STUB/checks-$(echo "$1" | tr / _)-$2.json"; }
 
 @test "flags: an open flag with a red check is blocked, named in the order, and listed in flags-blocked.json" {
-  open_flags "acme-org/exhosta $SHA_A exhosta/539 PR"
+  open_flags "acme-org/exhosta $SHA_A homelab/539 PR"
   deploy_at acme-org/exhosta x "$SHA_B"
   compare_says acme-org/exhosta "$SHA_A" behind
   checks_say acme-org/exhosta "$SHA_A" '{"check_runs":[{"id":1,"name":"README guard","status":"completed","conclusion":"failure"},{"id":2,"name":"Lint","status":"completed","conclusion":"success"}]}'
   run_prep
   [ "$status" -eq 0 ]
   [ "$(field '[f["blocked_checks"] for f in d["flags"]["open"]]')" = "[['README guard']]" ]
-  [ "$(python3 -c 'import json,sys; print([(e["repo"], e["short_sha"], e["issue"], e["checks"]) for e in json.load(open(sys.argv[1]))])' "$STATE/flags-blocked.json")" = "[('acme-org/exhosta', 'aaaaaaa', 'exhosta/539', ['README guard'])]" ]
+  [ "$(python3 -c 'import json,sys; print([(e["repo"], e["short_sha"], e["issue"], e["checks"]) for e in json.load(open(sys.argv[1]))])' "$STATE/flags-blocked.json")" = "[('acme-org/exhosta', 'aaaaaaa', 'homelab/539', ['README guard'])]" ]
 }
 
 @test "flags: a check that failed and then passed on a re-run is not blocked" {
-  open_flags "acme-org/exhosta $SHA_A exhosta/539 PR"
+  open_flags "acme-org/exhosta $SHA_A homelab/539 PR"
   deploy_at acme-org/exhosta x "$SHA_B"
   compare_says acme-org/exhosta "$SHA_A" behind
   checks_say acme-org/exhosta "$SHA_A" '{"check_runs":[{"id":1,"name":"README guard","status":"completed","conclusion":"failure"},{"id":3,"name":"README guard","status":"completed","conclusion":"success"}]}'

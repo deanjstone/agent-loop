@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 #
-# hooks/loop-wake.sh on exhosta finds or makes the standby's thread when it wakes it for a failover
+# hooks/loop-wake.sh on homelab finds or makes the standby's thread when it wakes it for a failover
 # or a drain (example_conf#1556, owner, 21 Nov 2026). The thread that direction.thread names may have
 # been settled, archived or deleted since the last wake (the standby 00000000 was settled at 07:43 AEDT
 # on 21 Nov while the file still named it). The run asks envs/homelab/scripts/t3-open-thread.sh, which
@@ -9,12 +9,12 @@
 
 load loop_wake_helper.bash
 
-# The helper's own setup under another name, then the exhosta host these tests all run as.
+# The helper's own setup under another name, then the homelab host these tests all run as.
 eval "$(declare -f setup | sed '1s/^setup/helper_setup/')"
 
 setup() {
   helper_setup
-  export LOOP_WAKE_HOST=exhosta
+  export LOOP_WAKE_HOST=homelab
   TODAY="$(TZ=Australia/Sydney LC_ALL=C date '+%-d %b')"
   TITLE="Aquila 🏠 $TODAY"
 }
@@ -31,10 +31,10 @@ sends() {
   [ -f "$STUB/open-thread.log" ]
   line="$(cat "$STUB/open-thread.log")"
   [[ "$line" == *"--title $TITLE"* ]]
-  [[ "$line" == *"--keep-thread thread-direction-hstb"* ]]
+  [[ "$line" == *"--keep-thread thread-direction-wsl2"* ]]
   [[ "$line" == *"--reuse"* ]]
   [[ "$line" == *"--project $HOME/aquila"* ]]
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
 }
 
 @test "standby: the title is Aquila 🏠 and the Sydney date, day without a zero, month abbreviated" {
@@ -87,7 +87,7 @@ EOF
 @test "standby: a thread that is live is kept as it is and the tick goes to it" {
   answer '{"wake": true, "reason": "failover", "recorded": false}'
   run_wake
-  [ "$(thread_file)" = "thread-direction-hstb" ]
+  [ "$(thread_file)" = "thread-direction-wsl2" ]
   [ "$(sends)" -eq 1 ]
 }
 
@@ -118,8 +118,8 @@ EOF
   [ "$(sends)" -eq 1 ]
 }
 
-@test "standby: on HSTB the helper is never called" {
-  export LOOP_WAKE_HOST=hstb
+@test "standby: on WSL2 the helper is never called" {
+  export LOOP_WAKE_HOST=wsl2
   answer '{"wake": true, "reason": "failover", "recorded": false}'
   run_wake
   [ ! -f "$STUB/open-thread.log" ]
@@ -155,8 +155,8 @@ EOF
   echo 2 > "$STUB/open-thread.rc"
   echo 'T3 rejected the thread (project is archived)' > "$STUB/open-thread.err"
   run_wake || true
-  [ "$(thread_file)" = "thread-direction-hstb" ]
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(thread_file)" = "thread-direction-wsl2" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   grep -q 'standby thread' "$STUB/notify.log"
   grep -q 'T3 rejected the thread' "$STUB/notify.log"
 }
@@ -165,6 +165,6 @@ EOF
   answer '{"wake": true, "reason": "failover", "recorded": false}'
   echo 'garbage' > "$STUB/open-thread.out"
   run_wake || true
-  [ "$(thread_file)" = "thread-direction-hstb" ]
+  [ "$(thread_file)" = "thread-direction-wsl2" ]
   grep -q 'standby thread' "$STUB/notify.log"
 }

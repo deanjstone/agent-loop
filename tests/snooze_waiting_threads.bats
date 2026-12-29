@@ -20,7 +20,7 @@ setup() {
 # entry N STATE WAIT BLOCKER_OPEN SNOOZED [UNTIL] [HOST]: one `snoozed.slots` entry for thread tN, issue o/r#N.
 entry() {
   jq -cn --arg n "$1" --arg state "$2" --arg wait "$3" --argjson open "$4" --argjson snoozed "$5" \
-    --arg until "${6:-}" --arg host "${7:-hstb}" \
+    --arg until "${6:-}" --arg host "${7:-wsl2}" \
     '{thread_id: "t\($n)", issue: "o/r#\($n)", host: $host, state: $state, wait: $wait, blocker_open: $open,
       snoozed: $snoozed, snoozed_until: (if $until == "" then null else $until end)}'
 }
@@ -43,7 +43,7 @@ plan() {
   run --separate-stderr bash -c 'printf "[%s]" "$1" | "$2" --now "$3"' _ "$(IFS=,; echo "$*")" "$SCRIPT" "$NOW"
 }
 
-row() { printf '%s\t%s\t%s\t%s\t%s' "$1" "t$2" "$3" "o/r#$2" "${4:-hstb}"; }
+row() { printf '%s\t%s\t%s\t%s\t%s' "$1" "t$2" "$3" "o/r#$2" "${4:-wsl2}"; }
 
 @test "a parked thread on needs:owner with its blocker open is never snoozed (config#2882)" {
   plan "$(entry 1 parked needs_owner true false)"
@@ -56,9 +56,9 @@ row() { printf '%s\t%s\t%s\t%s\t%s' "$1" "t$2" "$3" "o/r#$2" "${4:-hstb}"; }
   [ "$output" = "$(row none 2 -)" ]
 }
 
-@test "a blocked parked thread is never snoozed, exhosta rows included (config#2882)" {
-  plan "$(entry 3 parked blocked true false "" exhosta)"
-  [ "$output" = "$(row none 3 - exhosta)" ]
+@test "a blocked parked thread is never snoozed, homelab rows included (config#2882)" {
+  plan "$(entry 3 parked blocked true false "" homelab)"
+  [ "$output" = "$(row none 3 - homelab)" ]
 }
 
 @test "a snooze that came due on a parked thread is left alone, never re-snoozed (config#2882)" {

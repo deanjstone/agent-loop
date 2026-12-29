@@ -24,21 +24,21 @@ assert_url_unseen() {
 @test "webhook: with no URL file a wake sends the tick prompt as before and makes no webhook call" {
   wake_afk
   run_wake
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ ! -e "$STUB/hook.calls" ]
 }
 
 @test "webhook: with no URL file a context over the threshold still sends /compact" {
   context 300000
   run_wake
-  grep -qxF 'thread send thread-direction-hstb /compact' "$STUB/t3.log"
+  grep -qxF 'thread send thread-direction-wsl2 /compact' "$STUB/t3.log"
 }
 
 @test "webhook: a blank URL file counts as missing" {
   printf '\n' >"$(hook_file)"
   wake_afk
   run_wake
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ ! -e "$STUB/hook.calls" ]
 }
 
@@ -52,7 +52,7 @@ assert_url_unseen() {
 import json, sys
 body = json.load(open(sys.argv[1]))
 assert "free_slot" in body["reason"], body
-assert body["host"] == "hstb", body
+assert body["host"] == "wsl2", body
 assert body["source"] == "loop-wake", body
 PY
   [ ! -e "$STUB/t3.log" ]

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# The one place a private value (the exhosta's tailnet name, the owner's tailnet addresses)
+# The one place a private value (the homelab's tailnet name, the owner's tailnet addresses)
 # comes from. The public tree holds none (example_conf#1430): every script and doc names the
 # key, and the value lives in Bitwarden Secrets Manager (BWS) under the same key name.
 #
 #   bash scripts/private-value.sh <KEY>      print one value
 #   bash scripts/private-value.sh --sync     write every key named in .env.example to the
-#                                            host's files (and the Windows home's, from HSTB)
-#   bash scripts/private-value.sh --check [--host exhosta|hstb]
+#                                            host's files (and the Windows home's, from WSL2)
+#   bash scripts/private-value.sh --check [--host homelab|wsl2]
 #                                            the deploy preflight (example_conf#1493): report, for
 #                                            each key in .env.example, whether this host resolves it
 #
@@ -21,18 +21,18 @@
 #
 # --check is read-only: it reads only the environment and ~/.argus/private/ (what the hooks read, so
 # it never calls BWS) and prints key names and set / not set, never a value. The rules sit in
-# .env.example, under each "# BWS secret <KEY>:" line: "# Needed on: exhosta hstb" (or "none"; no
+# .env.example, under each "# BWS secret <KEY>:" line: "# Needed on: homelab wsl2" (or "none"; no
 # line means every host) and "# Fallback on <host>: <what the host does instead>". A needed key with
 # no value and no fallback on this host fails (exit 1); one with a fallback warns (exit 0); a key
 # this host does not need is listed and never fails. The host is --host, else PRIVATE_VALUE_HOST,
-# else exhosta when `hostname` is exhosta, else hstb.
+# else homelab when `hostname` is homelab, else wsl2.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 dir_name=".argus/private"
 export PATH="${PATH}:${HOME:-/nonexistent}/.local/bin"
 
-usage() { echo "usage: $0 <KEY> | --sync [--dry-run] | --check [--host exhosta|hstb]   (KEY is an upper-case variable name)" >&2; exit 2; }
+usage() { echo "usage: $0 <KEY> | --sync [--dry-run] | --check [--host homelab|wsl2]   (KEY is an upper-case variable name)" >&2; exit 2; }
 
 load_bws() {
   command -v bws > /dev/null && command -v jq > /dev/null || return 1
@@ -80,9 +80,9 @@ check_private_values() {
     esac
   done
   if [ -z "$host" ]; then
-    if [ "$(hostname 2> /dev/null || true)" = "exhosta" ]; then host=exhosta; else host=hstb; fi
+    if [ "$(hostname 2> /dev/null || true)" = "homelab" ]; then host=homelab; else host=wsl2; fi
   fi
-  case "$host" in exhosta | hstb) ;; *) usage ;; esac
+  case "$host" in homelab | wsl2) ;; *) usage ;; esac
   echo "private-value --check: host $host"
   while IFS=$'\t' read -r key needed fallback; do
     applies=0

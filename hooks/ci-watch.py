@@ -16,7 +16,7 @@ One run:
      the hosts (TICK_PREP_SLOT_HOSTS), the ci_ref forms and the verdicts match the full poll.
      No slot awaiting CI means one loop-state read and no gh call.
   3. Also reads the running slots' worker threads with tick-prep's `worker_failed` step: a worker killed by an
-     OOM kill sends no wake, so its slot sat `running` until the next full poll (two exhosta workers on
+     OOM kill sends no wake, so its slot sat `running` until the next full poll (two homelab workers on
      23 Nov 2026). A thread whose latest turn failed, and whose `<issue> <thread> <failed-at>` key is not in
      wake.seen `worker_failed`, starts loop-wake@<role>.service like a finished slot does. One running slot
      means a T3 state read here, plus one ssh to the other host for its slots.
@@ -34,7 +34,7 @@ Its gh calls use the loop's GitHub App installation token for the repo's owner w
 (example_conf#1704), else the loop's second token (EXAMPLE_REPO_GH_LOOP_TOKEN, example_conf#1698), and a
 pass that made any gh call appends a line to <state>/gh-quota.log, as tick-prep does.
 
-Env: LOOP_WAKE_STATE_DIR (~/.argus/loop-wake), LOOP_WAKE_HOST (hstb), TICK_PREP_SLOTS,
+Env: LOOP_WAKE_STATE_DIR (~/.argus/loop-wake), LOOP_WAKE_HOST (wsl2), TICK_PREP_SLOTS,
      TICK_PREP_GH, TICK_PREP_SLOT_HOSTS (as tick-prep), CI_WATCH_SYSTEMCTL (systemctl).
      CI_WATCH_DEBUG (any value): log every slot the read saw, with its host, ci_ref and verdict, or
      why it was skipped (example_conf#1613).
@@ -177,12 +177,12 @@ def record_script_merge(state_dir, pr_url, errors):
 
 def merge_handed_over(prep, handover, gh, merge_command, guard_command, host, lease_command, state_dir, dry_run, errors):
     """Merge each green handed-over slot's PR once. Returns (lines, to_wake): lines to log, and keys that need a tick.
-    Writes nothing to loop-state. Only HSTB merges, and only while the direction lease is read as held here."""
+    Writes nothing to loop-state. Only WSL2 merges, and only while the direction lease is read as held here."""
     lines, to_wake = [], []
     if not handover:
         return lines, to_wake
-    if host != "hstb":
-        lines.append("{} handed-over slot(s) left for HSTB: this host ({}) merges nothing".format(len(handover), host))
+    if host != "wsl2":
+        lines.append("{} handed-over slot(s) left for WSL2: this host ({}) merges nothing".format(len(handover), host))
         return lines, to_wake
     holder = lease_holder_host(lease_command, state_dir, datetime.now(timezone.utc), errors)
     if holder is None:
@@ -279,7 +279,7 @@ def main(argv):
         return 0
 
     state_dir = Path(os.environ.get("LOOP_WAKE_STATE_DIR") or Path.home() / ".argus" / "loop-wake")
-    host = os.environ.get("LOOP_WAKE_HOST") or "hstb"
+    host = os.environ.get("LOOP_WAKE_HOST") or "wsl2"
     prep = load_tick_prep()
     prep.apply_loop_token()
     gh = os.environ.get("TICK_PREP_GH") or "gh"

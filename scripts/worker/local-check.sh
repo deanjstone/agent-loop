@@ -5,7 +5,7 @@
 #   bash ~/repos/agent-loop/scripts/worker/local-check.sh [options] -- <command> [args...]
 #
 # Runs the repo's local check (or an explicit command after --) through the host-local
-# scripts/heavy-lock.sh with NODE_OPTIONS=--max-old-space-size=1536. On exhosta, it also:
+# scripts/heavy-lock.sh with NODE_OPTIONS=--max-old-space-size=1536. On homelab, it also:
 #   - applies scripts/ci-bats-scope.sh when no files are passed (and refuses `all` or too many
 #     files so a worker never runs the whole suite);
 #   - refuses whole-suite runs when a repo has no ci-bats-scope.sh;
@@ -18,22 +18,22 @@
 #
 # Exit status:
 #   0   check passed
-#   1   check failed or refused by a exhosta guard
+#   1   check failed or refused by a homelab guard
 #   2   usage error
 #   75  heavy-lock.sh timed out waiting for the host lock or pressure (EX_TEMPFAIL)
 #   137 killed by memory cap (from heavy-lock.sh)
 #
 # Env:
-#   LOCAL_CHECK_HOST               hstb or exhosta (default: exhosta if hostname/user says so, else hstb)
+#   LOCAL_CHECK_HOST               wsl2 or homelab (default: homelab if hostname/user says so, else wsl2)
 #   LOCAL_CHECK_HEAVY_LOCK         path to heavy-lock.sh (default: <this checkout>/scripts/heavy-lock.sh)
-#   LOCAL_CHECK_EXHOSTA_MAX_FILES  max scoped files on exhosta before refusing (default: 15)
-#   LOCAL_CHECK_SKIP_INSTALL_CHECK set to 1 to skip the missing-node_modules check on exhosta
+#   LOCAL_CHECK_HOMELAB_MAX_FILES  max scoped files on homelab before refusing (default: 15)
+#   LOCAL_CHECK_SKIP_INSTALL_CHECK set to 1 to skip the missing-node_modules check on homelab
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-usage: local-check.sh [--repo <path>] [--base <ref>] [--host hstb|exhosta] [files...]
-       local-check.sh [--repo <path>] [--host hstb|exhosta] -- <command> [args...]
+usage: local-check.sh [--repo <path>] [--base <ref>] [--host wsl2|homelab] [files...]
+       local-check.sh [--repo <path>] [--host wsl2|homelab] -- <command> [args...]
 EOF
 }
 
@@ -96,12 +96,12 @@ fi
 detect_host() {
   if [ -n "$host_arg" ]; then
     case "$host_arg" in
-      hstb | exhosta)
+      wsl2 | homelab)
         printf '%s\n' "$host_arg"
         return 0
         ;;
       *)
-        echo "local-check: --host must be hstb or exhosta (got: $host_arg)" >&2
+        echo "local-check: --host must be wsl2 or homelab (got: $host_arg)" >&2
         return 2
         ;;
     esac
@@ -109,15 +109,15 @@ detect_host() {
   local host_lc
   host_lc="$(hostname 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)"
   case "$host_lc" in
-    *exhosta*)
-      echo "exhosta"
+    *homelab*)
+      echo "homelab"
       return 0
       ;;
   esac
   if [ "${USER:-$(id -un 2>/dev/null || true)}" = "example" ]; then
-    echo "exhosta"
+    echo "homelab"
   else
-    echo "hstb"
+    echo "wsl2"
   fi
 }
 
@@ -161,22 +161,22 @@ is_install_invocation() {
   return 1
 }
 
-# exhosta-only safety guards.
-if [ "$host" = "exhosta" ]; then
+# homelab-only safety guards.
+if [ "$host" = "homelab" ]; then
   case "${HEAVY_LOCK_MEMORY_MAX:-}" in
     0 | off)
-      echo "local-check: HEAVY_LOCK_MEMORY_MAX=$HEAVY_LOCK_MEMORY_MAX is refused on exhosta; never disable the memory cap there." >&2
+      echo "local-check: HEAVY_LOCK_MEMORY_MAX=$HEAVY_LOCK_MEMORY_MAX is refused on homelab; never disable the memory cap there." >&2
       exit 1
       ;;
   esac
 
   if [ "$custom_mode" -eq 1 ] && is_install_invocation "${custom_cmd[0]:-}" "${custom_cmd[1]:-}"; then
-    echo "local-check: refusing install command on exhosta inside local-check.sh; run installs explicitly under the host-local lock: bash ~/repos/agent-loop/scripts/heavy-lock.sh pnpm install --frozen-lockfile --prefer-offline" >&2
+    echo "local-check: refusing install command on homelab inside local-check.sh; run installs explicitly under the host-local lock: bash ~/repos/agent-loop/scripts/heavy-lock.sh pnpm install --frozen-lockfile --prefer-offline" >&2
     exit 1
   fi
 
   if [ "$custom_mode" -eq 0 ] && [ "${#files[@]}" -ge 2 ] && is_install_invocation "${files[0]:-}" "${files[1]:-}"; then
-    echo "local-check: refusing bare install command on exhosta; run installs explicitly under the host-local lock: bash ~/repos/agent-loop/scripts/heavy-lock.sh pnpm install --frozen-lockfile --prefer-offline" >&2
+    echo "local-check: refusing bare install command on homelab; run installs explicitly under the host-local lock: bash ~/repos/agent-loop/scripts/heavy-lock.sh pnpm install --frozen-lockfile --prefer-offline" >&2
     exit 1
   fi
 
@@ -184,7 +184,7 @@ if [ "$host" = "exhosta" ]; then
     && [ -f "$repo_root/package.json" ] \
     && { [ -f "$repo_root/pnpm-lock.yaml" ] || [ -f "$repo_root/package-lock.json" ]; } \
     && [ ! -d "$repo_root/node_modules" ]; then
-    echo "local-check: node_modules is missing on exhosta in $repo_name; never run a bare install — run: bash ~/repos/agent-loop/scripts/heavy-lock.sh pnpm install --frozen-lockfile --prefer-offline" >&2
+    echo "local-check: node_modules is missing on homelab in $repo_name; never run a bare install — run: bash ~/repos/agent-loop/scripts/heavy-lock.sh pnpm install --frozen-lockfile --prefer-offline" >&2
     exit 1
   fi
 fi
@@ -258,12 +258,12 @@ elif [ -f "$repo_root/scripts/check.sh" ]; then
   if [ "${#files[@]}" -gt 0 ]; then
     cmd=(bash "$repo_root/scripts/check.sh" "${files[@]}")
     scope="scoped(${#files[@]})"
-  elif [ "$host" = "exhosta" ]; then
+  elif [ "$host" = "homelab" ]; then
     if [ -f "$repo_root/scripts/ci-bats-scope.sh" ]; then
       changed="$(changed_files)"
       picked="$(bash "$repo_root/scripts/ci-bats-scope.sh" <<<"$changed")"
       if [ "$picked" = "all" ]; then
-        echo "local-check: on exhosta, ci-bats-scope.sh returned 'all' — never run the whole suite on exhosta. Pass the specific test files you touched: bash ~/repos/agent-loop/scripts/worker/local-check.sh tests/<file>.bats ..." >&2
+        echo "local-check: on homelab, ci-bats-scope.sh returned 'all' — never run the whole suite on homelab. Pass the specific test files you touched: bash ~/repos/agent-loop/scripts/worker/local-check.sh tests/<file>.bats ..." >&2
         exit 1
       elif [ -z "$picked" ]; then
         if [ -f "$repo_root/scripts/ci/light-checks-local.sh" ]; then
@@ -275,16 +275,16 @@ elif [ -f "$repo_root/scripts/check.sh" ]; then
         fi
       else
         mapfile -t scoped_files <<<"$picked"
-        max_files="${LOCAL_CHECK_EXHOSTA_MAX_FILES:-15}"
+        max_files="${LOCAL_CHECK_HOMELAB_MAX_FILES:-15}"
         if [ "${#scoped_files[@]}" -gt "$max_files" ]; then
-          echo "local-check: on exhosta, ci-bats-scope.sh selected ${#scoped_files[@]} files, which exceeds LOCAL_CHECK_EXHOSTA_MAX_FILES ($max_files). Pass the specific test files you touched and let CI run the rest." >&2
+          echo "local-check: on homelab, ci-bats-scope.sh selected ${#scoped_files[@]} files, which exceeds LOCAL_CHECK_HOMELAB_MAX_FILES ($max_files). Pass the specific test files you touched and let CI run the rest." >&2
           exit 1
         fi
         cmd=(bash "$repo_root/scripts/check.sh" "${scoped_files[@]}")
         scope="scoped(${#scoped_files[@]})"
       fi
     else
-      echo "local-check: on exhosta, never run the whole suite (scripts/check.sh with no files). Pass the specific test files you touched, or use -- <command>." >&2
+      echo "local-check: on homelab, never run the whole suite (scripts/check.sh with no files). Pass the specific test files you touched, or use -- <command>." >&2
       exit 1
     fi
   else
@@ -292,15 +292,15 @@ elif [ -f "$repo_root/scripts/check.sh" ]; then
     scope="full"
   fi
 elif [ -f "$repo_root/scripts/ci.sh" ]; then
-  if [ "$host" = "exhosta" ] && [ "${#files[@]}" -eq 0 ]; then
-    echo "local-check: on exhosta, never run the whole suite (scripts/ci.sh with no files). Pass specific test files or use -- <command>." >&2
+  if [ "$host" = "homelab" ] && [ "${#files[@]}" -eq 0 ]; then
+    echo "local-check: on homelab, never run the whole suite (scripts/ci.sh with no files). Pass specific test files or use -- <command>." >&2
     exit 1
   fi
   cmd=(bash "$repo_root/scripts/ci.sh" "${files[@]}")
   scope="$( [ "${#files[@]}" -gt 0 ] && echo "scoped(${#files[@]})" || echo "full" )"
 elif [ -f "$repo_root/package.json" ]; then
-  if [ "$host" = "exhosta" ] && [ "${#files[@]}" -eq 0 ]; then
-    echo "local-check: on exhosta, never run the whole suite in a Node repo. Pass specific test files or use -- <command>." >&2
+  if [ "$host" = "homelab" ] && [ "${#files[@]}" -eq 0 ]; then
+    echo "local-check: on homelab, never run the whole suite in a Node repo. Pass specific test files or use -- <command>." >&2
     exit 1
   fi
   if mapfile -t pkg_info < <(package_script_cmd) && [ "${#pkg_info[@]}" -eq 2 ]; then

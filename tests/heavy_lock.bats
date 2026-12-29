@@ -25,7 +25,7 @@ psi() {
 }
 
 # io <full avg60>: write a /proc/pressure/io-shaped file (example_conf#1761: a worker's pnpm
-# install held exhosta's disk at 98% IO pressure and the ops hub stopped answering).
+# install held homelab's disk at 98% IO pressure and the ops hub stopped answering).
 io() {
   printf 'some avg10=0.00 avg60=0.00 avg300=0.00 total=1\nfull avg10=0.00 avg60=%s avg300=0.00 total=1\n' "$1" >"$HEAVY_LOCK_IO_FILE"
 }
@@ -149,7 +149,7 @@ STUB
 }
 
 # The memory cap (example_conf#1654): the lock keeps two checks from overlapping, but one
-# check on its own took ~3 GB of an 8 GB exhosta and made the kernel OOM killer take the
+# check on its own took ~3 GB of an 8 GB homelab and made the kernel OOM killer take the
 # worker's whole scope, t3-threads-reporter and runner-watchdog with it. The locked command
 # now runs in a transient user scope with MemoryMax, so an over-limit check dies alone.
 # HEAVY_LOCK_SYSTEMD_RUN names the launcher; these tests point it at a stub that logs its

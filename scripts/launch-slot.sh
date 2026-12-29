@@ -4,16 +4,16 @@
 # hand-built payloads.
 #
 #   launch-slot.sh <owner/repo#N | ticket:<id>> --orchestrator <thread id> [--model sonnet|haiku|opus|antigravity[:<model id>]|opencode[:<model id>]|claude-api[:haiku|sonnet|opus]|vercel[:<model id>]]
-#                  [--flow pr|trunk] [--host hstb|exhosta] [--environment-id <id>] [--scratch]
+#                  [--flow pr|trunk] [--host wsl2|homelab] [--environment-id <id>] [--scratch]
 #                  [--project-id <id>] [--project-dir <path>] [--directives-file <path>] [--slots-file <path>]
 #                  [--providers-file <path>] [--probe-file <path>] [--brief-only] [--route file|inline]
 #
-# --route   file (default for single-repo launches on HSTB and exhosta, config#2238, config#2787):
+# --route   file (default for single-repo launches on WSL2 and homelab, config#2238, config#2787):
 #           the brief is saved to ~/.argus/loop-wake/briefs/<repo>-<N>.md on the target host
-#           (LAUNCH_SLOT_BRIEF_DIR moves the local dir; for a remote exhosta launch from HSTB, the script
-#           streams the brief over LAUNCH_SLOT_SSH [default ssh] to LAUNCH_SLOT_EXHOSTA_SSH [default exhosta]
+#           (LAUNCH_SLOT_BRIEF_DIR moves the local dir; for a remote homelab launch from WSL2, the script
+#           streams the brief over LAUNCH_SLOT_SSH [default ssh] to LAUNCH_SLOT_HOMELAB_SSH [default homelab]
 #           in LAUNCH_SLOT_REMOTE_BRIEF_DIR [default ~/.argus/loop-wake/briefs]), and step 1 runs
-#           `envs/homelab/scripts/t3-open-thread.sh --prompt-file <that file>` (locally or over `ssh exhosta`;
+#           `envs/homelab/scripts/t3-open-thread.sh --prompt-file <that file>` (locally or over `ssh homelab`;
 #           LAUNCH_SLOT_REMOTE_OPENER moves the remote path), so the model never copies the brief. Refused
 #           with --scratch. inline (--scratch default, or explicit --route inline): the t3_thread_launch JSON
 #           carries the brief as `message`. LAUNCH_SLOT_ROUTE sets the default; LAUNCH_SLOT_LOCAL_HOST overrides
@@ -67,10 +67,10 @@
 #             vercel/deepseek/deepseek-v4.1-flash, run at variant low; a bare id gets the vercel/ prefix). Refused, nothing assigned, unless
 #             loop-state-afk is in ~/.config/opencode-token-pass/opencode/loop-state-mcp.json
 #             (OPENCODE_TOKEN_PASS_MCP_FILE moves it).
-#   --host    where the slot runs (default: exhosta when this host's name says so, else hstb).
-#   --environment-id  the linked T3 environment the worker launches in (exhosta's id from
-#             t3_environment_links): the HSTB holder fills a free exhosta slot with it
-#             (example_conf#1568). Needs --host exhosta; the launch JSON then carries environmentId.
+#   --host    where the slot runs (default: homelab when this host's name says so, else wsl2).
+#   --environment-id  the linked T3 environment the worker launches in (homelab's id from
+#             t3_environment_links): the WSL2 holder fills a free homelab slot with it
+#             (example_conf#1568). Needs --host homelab; the launch JSON then carries environmentId.
 #   --directives-file  a saved `directives_read` result (or its entry) to read the `ordering` entries from,
 #             instead of loop-state; the env value LAUNCH_SLOT_DIRECTIVES_FILE is the same. A launch reads
 #             the live directives with `hooks/directives_effective.py` when neither is given, and exits 1
@@ -193,14 +193,14 @@ fi
 case "$flow" in pr | trunk) ;; *) bad_usage "--flow must be pr or trunk" ;; esac
 local_host="${LAUNCH_SLOT_LOCAL_HOST:-}"
 if [ -z "$local_host" ]; then
-  case "$(hostname 2>/dev/null | tr '[:upper:]' '[:lower:]')" in *exhosta*) local_host=exhosta ;; *) local_host=hstb ;; esac
+  case "$(hostname 2>/dev/null | tr '[:upper:]' '[:lower:]')" in *homelab*) local_host=homelab ;; *) local_host=wsl2 ;; esac
 fi
-case "$local_host" in hstb | exhosta) ;; *) bad_usage "LAUNCH_SLOT_LOCAL_HOST must be hstb or exhosta" ;; esac
+case "$local_host" in wsl2 | homelab) ;; *) bad_usage "LAUNCH_SLOT_LOCAL_HOST must be wsl2 or homelab" ;; esac
 if [ -z "$host" ]; then
   host="$local_host"
 fi
-case "$host" in hstb | exhosta) ;; *) bad_usage "--host must be hstb or exhosta" ;; esac
-[ -z "$environment_id" ] || [ "$host" = exhosta ] || bad_usage "--environment-id launches in the linked exhosta environment, so it needs --host exhosta"
+case "$host" in wsl2 | homelab) ;; *) bad_usage "--host must be wsl2 or homelab" ;; esac
+[ -z "$environment_id" ] || [ "$host" = homelab ] || bad_usage "--environment-id launches in the linked homelab environment, so it needs --host homelab"
 if [ -z "$route" ]; then
   route=inline
   if [ "$scratch" -eq 0 ]; then route="file"; fi
@@ -406,7 +406,7 @@ fi
 # A single-repo slot needs its repo's T3 project: without projectId the launch inherits the
 # caller's project or lands in scratch (example_conf#1583). Refuse instead, so the tick reports it.
 if [ "$scratch" -eq 0 ] && [ -z "$project_id" ]; then
-  echo "launch-slot: no --project-id for ${repo} on host ${host}. A repo slot has no scratch fallback: find its project with t3_project_list (environmentId for exhosta) and pass --project-id; if none exists, launch nothing and report the missing project (owner creates it). --scratch is for multi-repo work only." >&2
+  echo "launch-slot: no --project-id for ${repo} on host ${host}. A repo slot has no scratch fallback: find its project with t3_project_list (environmentId for homelab) and pass --project-id; if none exists, launch nothing and report the missing project (owner creates it). --scratch is for multi-repo work only." >&2
   exit 2
 fi
 
@@ -573,12 +573,12 @@ remote_ssh_bin=""
 if [ "$route" = file ]; then
   if [ "$ticket_target" -eq 1 ]; then brief_name="ticket-${target#ticket:}"; else brief_name="${repo#*/}-${number}"; fi
   remote_file=0
-  if [ "$host" = exhosta ] && { [ -n "$environment_id" ] || [ "$local_host" != exhosta ]; }; then
+  if [ "$host" = homelab ] && { [ -n "$environment_id" ] || [ "$local_host" != homelab ]; }; then
     remote_file=1
   fi
   if [ "$remote_file" -eq 1 ]; then
     remote_ssh_bin="${LAUNCH_SLOT_SSH:-ssh}"
-    remote_ssh="${LAUNCH_SLOT_EXHOSTA_SSH:-exhosta}"
+    remote_ssh="${LAUNCH_SLOT_HOMELAB_SSH:-homelab}"
     opener="${LAUNCH_SLOT_REMOTE_OPENER:-$(config_remote_path envs/homelab/scripts/t3-open-thread.sh)}"
     remote_save_cmd=$(python3 -I "$root/scripts/launch_slot.py" remote-save-cmd "$brief_name" "${LAUNCH_SLOT_REMOTE_BRIEF_DIR:-}") || exit 1
     read -r -a ssh_cmd <<<"$remote_ssh_bin"

@@ -28,16 +28,16 @@ run() {
   fi
 }
 
-# current_host_env — print the environment this machine is: exhosta for the example user,
-# else hstb. SYNC_SETTINGS_HOST overrides it (tests, which run as the CI user).
-# Windows is not a host: its files are reached from HSTB over /mnt/c.
+# current_host_env — print the environment this machine is: homelab for the example user,
+# else wsl2. SYNC_SETTINGS_HOST overrides it (tests, which run as the CI user).
+# Windows is not a host: its files are reached from WSL2 over /mnt/c.
 current_host_env() {
   if [[ -n "${SYNC_SETTINGS_HOST:-}" ]]; then
     echo "$SYNC_SETTINGS_HOST"
   elif [[ "${USER:-$(id -un)}" == "example" ]]; then
-    echo "exhosta"
+    echo "homelab"
   else
-    echo "hstb"
+    echo "wsl2"
   fi
 }
 
@@ -110,7 +110,7 @@ link_guardrails_hooks() {
   bash "$scripts_dir/guardrails-link.sh" "$dest" "$repo_hooks" || fail "agent-guardrails pin does not fetch; $dest left as it was"
 }
 
-# The CLIs a remote command needs. A non-interactive SSH command on exhosta gets ~/.local/bin and
+# The CLIs a remote command needs. A non-interactive SSH command on homelab gets ~/.local/bin and
 # the system dirs only, so a CLI that lives only in the fnm alias dir fails there with "No such
 # file or directory", which reads as "not installed" (example_conf#1232). node is in the list
 # because npm, npx, pnpm, pnpx, codex, wrangler and cf start with `#!/usr/bin/env node`.
@@ -277,7 +277,7 @@ deploy_workspace_settings() {
 }
 
 # Tools that can emit their own zsh completion, as "name:command".
-# Probed on HSTB 2026-09-02; docker, zoxide and claude were tried and produce
+# Probed on WSL2 2026-09-02; docker, zoxide and claude were tried and produce
 # nothing usable, so they are deliberately absent rather than silently failing
 # here every run. Override in a test by reassigning before the call.
 ZSH_COMPLETION_SPECS=(
@@ -372,7 +372,7 @@ generate_zsh_completions() {
 # whose target had moved passed verification and the installer printed "all
 # core symlinks verified" while the config it named was entirely inert.
 #
-# That is how ~/.gitconfig kept pointing at the pre-restructure hstb/ path for
+# That is how ~/.gitconfig kept pointing at the pre-restructure wsl2/ path for
 # weeks after #234 moved it to envs/wsl2/: git had no identity at all on HSTB,
 # every commit failed with "Author identity unknown", and `--dry-run` still
 # reported a clean bill of health (example_conf#245). ~/.tmux.conf was broken
@@ -799,7 +799,7 @@ mirror_neutral_skills() {
 # created and verified skill links, so a skill deleted from the repo left its
 # link behind: 30 after example_conf#1248 (example_conf#1253). Never touches a
 # real file or directory, a live link, a dangling link to anywhere else, or a
-# ROOT that is itself a symlink (exhosta: ~/.claude/skills is the repo's own
+# ROOT that is itself a symlink (homelab: ~/.claude/skills is the repo's own
 # envs/homelab/skills, so pruning there would edit the repo). DRY_RUN=1 lists
 # what would be removed.
 prune_dangling_skill_links() {
@@ -971,8 +971,8 @@ RETIRED_SYSTEMD_UNITS=(
   t3-auto-update-orchestrator.service)
 
 # Drop-ins the repo no longer carries, relative to the unit dir. Same rule as the units above: only
-# a link into this repo's unit dir is removed. The HSTB T3 token drop-in is retired by
-# example_conf#2051 (HSTB uses the stored /login; only exhosta carries the long-lived token).
+# a link into this repo's unit dir is removed. The WSL2 T3 token drop-in is retired by
+# example_conf#2051 (WSL2 uses the stored /login; only homelab carries the long-lived token).
 RETIRED_SYSTEMD_DROPINS=(t3code.service.d/claude-oauth-token.conf)
 
 # install_systemd_user_units SRC_DIR [DST_DIR]
@@ -1035,7 +1035,7 @@ install_systemd_user_units() {
 
   # Drop-ins: <src>/<unit>.{service,slice,scope}.d/*.conf, linked file by file into a
   # real <dst>/<unit>.<type>.d/ directory. The directory is never linked whole: a
-  # host keeps its own drop-ins there (exhosta's override.conf), and a directory
+  # host keeps its own drop-ins there (homelab's override.conf), and a directory
   # link would hide or replace them. example_conf#885. Slice and scope drop-ins
   # carry the T3 agent memory caps (example_conf#1112); a name ending in "-" is a
   # prefix drop-in that matches every unit with that prefix.
@@ -1211,8 +1211,8 @@ register_mcp_server() {
 }
 
 # register_mcp_servers — the MCP servers and plugin every machine needs.
-# Moved here from exhosta's phase8-claude.sh / phase9-codex.sh
-# (example_conf#338, exhosta#102 decision 6). Those scripts still install the
+# Moved here from homelab's phase8-claude.sh / phase9-codex.sh
+# (example_conf#338, homelab#102 decision 6). Those scripts still install the
 # binaries (codex, uv); only the Claude wiring lives here.
 register_mcp_servers() {
   local memory_entry intern_entry
@@ -1293,16 +1293,16 @@ replace_uvx_agent_intern() {
 }
 
 # register_notice_board_mcp — the notice board's agent tools (argus#477), an
-# HTTP MCP server on the exhosta's tailnet URL. Not in register_mcp_servers:
-# only machines holding a device token (HSTB, Windows, exhosta) can use it. The
+# HTTP MCP server on the homelab's tailnet URL. Not in register_mcp_servers:
+# only machines holding a device token (WSL2, Windows, homelab) can use it. The
 # headersHelper runs in each session's cwd and sends the token and the repo;
 # it runs outside an interactive shell, so it gets the stable fnm node.
 #
 # `register_notice_board_mcp windows` writes the Windows ~/.claude.json over
-# /mnt/c from HSTB, as sync-settings.sh does; Windows reaches the helper through
+# /mnt/c from WSL2, as sync-settings.sh does; Windows reaches the helper through
 # its ~/.claude/hooks link into this repo.
 register_notice_board_mcp() {
-  local target="${1:-hstb}" home helper host
+  local target="${1:-wsl2}" home helper host
   host="$(private_value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA)" || {
     warn "EXAMPLE_REPO_TAILNET_HOST_EXHOSTA is not set (Secrets Manager, or ~/.argus/private) — notice board not registered"
     return 0
@@ -1337,7 +1337,7 @@ register_notice_board_mcp() {
 # docs/reference/agent-history-retention.md. Gemini's maxCount is removed: it drops chats of any age.
 # Only an existing settings file is changed, and no other key in it.
 #
-# `set_agent_history_retention windows` writes the Windows files over /mnt/c from HSTB.
+# `set_agent_history_retention windows` writes the Windows files over /mnt/c from WSL2.
 set_agent_history_retention() {
   local home="$HOME" failed=0
   [[ "${1:-}" == "windows" ]] && home="${AGENT_HISTORY_WINDOWS_HOME:-/mnt/c/Users/${WINDOWS_USER:-example}}"
@@ -1380,15 +1380,15 @@ _set_history_retention() {
   ok "${label} history retention set to 36500 days in ${config}"
 }
 
-# register_taskview_mcp — TaskView's MCP server (exhosta#85), a stdio server run by
+# register_taskview_mcp — TaskView's MCP server (homelab#85), a stdio server run by
 # hooks/taskview-mcp-launch.sh, which reads its API token from Bitwarden Secrets Manager at
 # start. Not in register_mcp_servers: only machines with ~/.bws_token can use it, and it
 # needs Node 24 under the fnm alias `taskview`.
 #
-# `register_taskview_mcp windows` writes the Windows ~/.claude.json over /mnt/c from HSTB.
-# Windows runs the same launcher inside HSTB through wsl.exe, so it needs nothing installed.
+# `register_taskview_mcp windows` writes the Windows ~/.claude.json over /mnt/c from WSL2.
+# Windows runs the same launcher inside WSL2 through wsl.exe, so it needs nothing installed.
 register_taskview_mcp() {
-  local target="${1:-hstb}" home entry
+  local target="${1:-wsl2}" home entry
   local launcher="${HOME}/.argus/hooks/taskview-mcp-launch.sh"
   if [[ "$target" == "windows" ]]; then
     local windows_user="${WINDOWS_USER:-example}"
@@ -1404,7 +1404,7 @@ register_taskview_mcp() {
   fi
 
   CLAUDE_JSON="${home}/.claude.json" register_mcp_server "taskview" "$entry" || return 1
-  # Windows runs the HSTB launcher, so it needs no install of its own.
+  # Windows runs the WSL2 launcher, so it needs no install of its own.
   [[ "$target" == "windows" ]] || install_taskview_mcp
   if [[ ! -x "${HOME}/.local/share/fnm/aliases/taskview/bin/node" ]]; then
     warn "no Node 24 under the fnm alias 'taskview' — run: fnm install 24 && fnm alias 24 taskview"
@@ -1448,7 +1448,7 @@ install_taskview_mcp() {
 }
 
 # register_loop_state_mcp — the loop-state MCP (argus apps/loop-state-mcp, example_conf#669),
-# an HTTP server on the exhosta's tailnet that takes the caller's role from its bearer
+# an HTTP server on the homelab's tailnet that takes the caller's role from its bearer
 # token. One user-scope entry serves every session: its headersHelper sends the token of
 # the orchestrator workspace the session runs in (envs/wsl2/charters.txt) and
 # the `worker` token anywhere else. A local-scope entry per workspace is not used because
@@ -1793,10 +1793,10 @@ retire_stdio_email_mcp() {
 # The names are what argus#548's permission rules match: mcp__email__* and
 # mcp__email-service__*.
 #
-# `register_email_mcp windows` writes the Windows ~/.claude.json over /mnt/c from HSTB.
-# Windows runs the helper inside HSTB through wsl.exe, so it needs nothing installed.
+# `register_email_mcp windows` writes the Windows ~/.claude.json over /mnt/c from WSL2.
+# Windows runs the helper inside WSL2 through wsl.exe, so it needs nothing installed.
 register_email_mcp() {
-  local target="${1:-hstb}" home helper_command
+  local target="${1:-wsl2}" home helper_command
   local helper="${HOME}/.argus/hooks/email-mcp-headers.sh"
   if [[ "$target" == "windows" ]]; then
     local windows_user="${WINDOWS_USER:-example}"
@@ -1837,20 +1837,20 @@ register_email_mcp() {
   fi
 }
 
-# register_x_mcp — the read-only X MCP server on HSTB (example_conf#1845). It runs the
+# register_x_mcp — the read-only X MCP server on WSL2 (example_conf#1845). It runs the
 # launcher on exhosta over ssh, and ssh carries no environment, so the gate of #1482
-# (ARGUS_X_MCP=1, the host flag file) never opened for a HSTB session and the overnight
+# (ARGUS_X_MCP=1, the host flag file) never opened for a WSL2 session and the overnight
 # review lost its X bookmarks. The command forwards ARGUS_X_MCP and the session's directory
 # (Claude Code expands ${VAR:-} in MCP args before it spawns ssh); the launcher opts the
 # orchestrator workspace in by that directory. Only an entry that is the plain ssh form
 # of this launcher is rewritten, which leaves a hand-tuned `x` alone; run twice it is a
-# no-op. No exhosta-side registration is needed: there the launcher runs in the session's
+# no-op. No homelab-side registration is needed: there the launcher runs in the session's
 # own directory.
 X_MCP_FORWARD_COMMAND='ARGUS_X_MCP=${ARGUS_X_MCP:-} ARGUS_X_SESSION_DIR=${PWD:-} bash ~/.argus/hooks/example_app_8-launch.sh'
 register_x_mcp() {
   local claude_json="${CLAUDE_JSON:-$HOME/.claude.json}" entry
   entry="$(jq -n --arg cmd "$X_MCP_FORWARD_COMMAND" \
-    '{type: "stdio", command: "ssh", args: ["-T", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=30", "exhosta", $cmd], env: {}}')"
+    '{type: "stdio", command: "ssh", args: ["-T", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=30", "homelab", $cmd], env: {}}')"
 
   if [[ -f "$claude_json" ]]; then
     if ! jq -e . "$claude_json" >/dev/null 2>&1; then
@@ -1932,7 +1932,7 @@ register_antigravity_mcp_server() {
 # Register equivalent MCP servers for Antigravity Aquila owner chat threads ONLY (config#2373):
 # Writes exclusively to ~/aquila/.agents/mcp_config.json
 # so non-Aquila Gemini sessions do not gain new MCP servers or powers.
-# Registers: agent-intern, x (hstb), sample_board, loop-state, loop-state-afk,
+# Registers: agent-intern, x (wsl2), sample_board, loop-state, loop-state-afk,
 # claude-memory, email (OAuth HTTP), email-service (bridge), bitwarden, and headroom.
 register_antigravity_mcp_servers() {
   local env_name="${1:?register_antigravity_mcp_servers needs an env name}"
@@ -1958,7 +1958,7 @@ register_antigravity_mcp_servers() {
   fi
 
   local x_entry=""
-  if [[ "$env_name" == "hstb" ]]; then
+  if [[ "$env_name" == "wsl2" ]]; then
     x_entry="$(jq -n --arg l "${HOME}/.argus/hooks/example_app_8-ssh-launch.sh" '{command: "bash", args: [$l]}')"
   fi
 
@@ -2097,8 +2097,8 @@ deploy_antigravity_hooks() {
 # ensure_bashrc_loader — make ~/.bashrc source every ~/.bashrc.d/*.sh.
 # The loader line is the only thing this repo writes into ~/.bashrc; the
 # content lives in envs/<env>/bashrc.d/, linked to ~/.bashrc.d. Any existing
-# line that already loops over ~/.bashrc.d/*.sh counts (HSTB's predates this
-# helper), so it is added at most once. exhosta#102 decision 7a.
+# line that already loops over ~/.bashrc.d/*.sh counts (WSL2's predates this
+# helper), so it is added at most once. homelab#102 decision 7a.
 ensure_bashrc_loader() {
   local bashrc="${HOME}/.bashrc"
   local loader='for f in ~/.bashrc.d/*.sh; do [ -f "$f" ] && source "$f"; done'

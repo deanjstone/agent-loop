@@ -221,7 +221,7 @@ run_default() {
 # approval prompt that held the tick from 03:13 to 05:38 AEDT on 26 Nov 2026. The script makes the call, so no
 # model-typed command is left in the launch.
 @test "the script assigns the issue itself and prints no assign command for the tick to type (example_conf#1747)" {
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2
   grep -qxF "api -X POST repos/acme/widgets/issues/7/assignees -f assignees[]=deanjstone" "$STUB/gh-calls.txt"
   ! grep -qF "gh api" "$BATS_TEST_TMPDIR/out.txt"
   grep -qF "acme/widgets#7" <<<"$(grep -i 'assigned' "$BATS_TEST_TMPDIR/out.txt")"
@@ -256,7 +256,7 @@ run_default() {
 }
 
 @test "default output: the launch JSON and the slot_start JSON" {
-  LAUNCH_SLOT_NOW=2026-12-03T00:00:00Z run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb
+  LAUNCH_SLOT_NOW=2026-12-03T00:00:00Z run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2
   section_json 't3_thread_launch' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/launch.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["modelSelection"]')" = "{'instanceId': 'claudeAgent', 'model': 'claude-haiku-5-5', 'options': {'effort': 'low'}}" ]
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["workspaceStrategy"]')" = "{'type': 'worktree', 'baseRef': 'main', 'startFromOrigin': True}" ]
@@ -266,12 +266,12 @@ run_default() {
   section_json 'slot_start' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/slot.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["issue"]')" = "acme/widgets#7" ]
   [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["caller_thread_id"]')" = "$ORCH" ]
-  [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["host"]')" = "hstb" ]
+  [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["host"]')" = "wsl2" ]
   [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'sorted(d)')" = "['caller_thread_id', 'host', 'issue', 'model', 'thread_id']" ]
 }
 
 @test "default output: step 3 groups the worker into the Workers group, with the id and name from slot-workers-group.json (fix config#2733)" {
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2
   grep -q '^## 3\. t3_thread_group' "$BATS_TEST_TMPDIR/out.txt"
   section_json 't3_thread_group' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/group.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/group.json" 'd["action"]')" = "group" ]
@@ -333,20 +333,20 @@ run_default() {
   [[ "$output" == *"Brief: specialist-slot-worker"* ]]
 }
 
-@test "--environment-id puts environmentId in the launch JSON (a exhosta worker launched from HSTB); without it there is none (example_conf#1568)" {
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host exhosta --environment-id env-exhosta-1
+@test "--environment-id puts environmentId in the launch JSON (a homelab worker launched from WSL2); without it there is none (example_conf#1568)" {
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host homelab --environment-id env-homelab-1
   section_json 't3_thread_launch' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/launch.json"
-  [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["environmentId"]')" = "env-exhosta-1" ]
+  [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["environmentId"]')" = "env-homelab-1" ]
   section_json 'slot_start' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/slot.json"
-  [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["host"]')" = "exhosta" ]
+  [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["host"]')" = "homelab" ]
   [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'sorted(d)')" = "['caller_thread_id', 'host', 'issue', 'model', 'thread_id']" ]
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2
   section_json 't3_thread_launch' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/launch.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" '"environmentId" in d')" = "False" ]
 }
 
-@test "--environment-id with --host hstb is a usage error: a local launch names no environment (example_conf#1568)" {
-  run bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --host hstb --environment-id env-exhosta-1
+@test "--environment-id with --host wsl2 is a usage error: a local launch names no environment (example_conf#1568)" {
+  run bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --host wsl2 --environment-id env-homelab-1
   [ "$status" -eq 2 ]
   [[ "$output" == *"--environment-id"* ]]
   [ ! -f "$STUB/gh-calls.txt" ]
@@ -431,9 +431,9 @@ JSON
     "heavy lock timeout|HEAVY_LOCK_TIMEOUT"
     "waiting on the lock is normal|Waiting on it is normal"
     "heavy lock memory cap|HEAVY_LOCK_MEMORY_MAX"
-    "exhosta: no whole suite|never the whole suite"
-    "exhosta: scoped bats set|ci-bats-scope.sh"
-    "exhosta: CI runs the rest|let CI run the rest"
+    "homelab: no whole suite|never the whole suite"
+    "homelab: scoped bats set|ci-bats-scope.sh"
+    "homelab: CI runs the rest|let CI run the rest"
     "single-worker tests|vitest run --maxWorkers=1"
     "memory check|\`free -m\`"
     "pressure check|/proc/pressure/memory"
@@ -1082,9 +1082,9 @@ PY2
   ! grep -q 'assignees' "$STUB/gh-calls.txt"
 }
 
-@test "hstb default route is the file opener: no inline brief, and the durable brief file is byte for byte the rendered brief (config#2238)" {
+@test "wsl2 default route is the file opener: no inline brief, and the durable brief file is byte for byte the rendered brief (config#2238)" {
   unset LAUNCH_SLOT_ROUTE
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2
   grep -q "t3-open-thread.sh --project-id proj-fixture" "$BATS_TEST_TMPDIR/out.txt"
   grep -q -- "--prompt-file $BATS_TEST_TMPDIR/briefs/widgets-7.md" "$BATS_TEST_TMPDIR/out.txt"
   ! grep -q '"message"' "$BATS_TEST_TMPDIR/out.txt"
@@ -1094,14 +1094,14 @@ PY2
 
 @test "the file route assigns the issue, and its brief file survives the script's temp-dir cleanup (config#2238)" {
   unset LAUNCH_SLOT_ROUTE
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2
   [ -s "$BATS_TEST_TMPDIR/briefs/widgets-7.md" ]
   grep -q 'repos/acme/widgets/issues/7/assignees' "$STUB/gh-calls.txt"
 }
 
 @test "the file route launches on the worktree off origin/main with no branch name, and names the slot_start thread id to fill (config#2238)" {
   unset LAUNCH_SLOT_ROUTE
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2
   grep -q -- "--base-ref main --from-origin" "$BATS_TEST_TMPDIR/out.txt"
   grep -q -- "--title 'widgets/7 Add the widget {{braces}}'" "$BATS_TEST_TMPDIR/out.txt"
   grep -q "threadId" "$BATS_TEST_TMPDIR/out.txt"
@@ -1109,41 +1109,41 @@ PY2
 
 @test "--route file refuses scratch launches on both hosts before anything is assigned (config#2238, config#2787)" {
   unset LAUNCH_SLOT_ROUTE
-  run --separate-stderr bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --scratch --host hstb --route file
+  run --separate-stderr bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --scratch --host wsl2 --route file
   [ "$status" -eq 2 ]
-  run --separate-stderr bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --scratch --host exhosta --route file
+  run --separate-stderr bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --scratch --host homelab --route file
   [ "$status" -eq 2 ]
   [ ! -f "$STUB/gh-calls.txt" ] || ! grep -q 'assignees' "$STUB/gh-calls.txt"
 }
 
-@test "--scratch stays on the inline launch JSON, and --route inline keeps exhosta inline with environmentId (config#2238, config#2787)" {
+@test "--scratch stays on the inline launch JSON, and --route inline keeps homelab inline with environmentId (config#2238, config#2787)" {
   unset LAUNCH_SLOT_ROUTE
-  run_default acme/widgets#7 --orchestrator "$ORCH" --scratch --host hstb
+  run_default acme/widgets#7 --orchestrator "$ORCH" --scratch --host wsl2
   section_json 't3_thread_launch' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/launch.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["scratch"]')" = "True" ]
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host exhosta --environment-id env-1 --route inline
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host homelab --environment-id env-1 --route inline
   section_json 't3_thread_launch' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/launch.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["environmentId"]')" = "env-1" ]
 }
 
-# Helper for remote exhosta file-route tests (config#2787): a stub ssh that executes the remote
+# Helper for remote homelab file-route tests (config#2787): a stub ssh that executes the remote
 # command locally with sh -c, recording every invocation, plus a stub remote opener that dumps
 # its argv and verifies --prompt-file is readable.
-setup_remote_exhosta_stubs() {
+setup_remote_homelab_stubs() {
   REMOTE_DIR="$BATS_TEST_TMPDIR/remote-briefs"
   REMOTE_OPENER="$BATS_TEST_TMPDIR/remote-open-thread.sh"
   cat >"$REMOTE_OPENER" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$@" >"$STUB/opener-argv.txt"
-printf 'created\tstub-title\tthread-exhosta-1\n'
+printf 'created\tstub-title\tthread-homelab-1\n'
 SH
   chmod +x "$REMOTE_OPENER"
   cat >"$STUB/bin/ssh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >>"$STUB/ssh-calls.txt"
-[ ! -f "$STUB/ssh-fails" ] || { echo "ssh: connect to host exhosta: Connection refused" >&2; exit 255; }
+[ ! -f "$STUB/ssh-fails" ] || { echo "ssh: connect to host homelab: Connection refused" >&2; exit 255; }
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) shift 2 ;;
@@ -1176,15 +1176,15 @@ sys.stdout.write(block[start:end])
 ' "$2" "$1"
 }
 
-@test "exhosta with --environment-id defaults to the file route: places brief over ssh, prints no inline brief, and the emitted ssh launch passes every arg intact (config#2787)" {
+@test "homelab with --environment-id defaults to the file route: places brief over ssh, prints no inline brief, and the emitted ssh launch passes every arg intact (config#2787)" {
   unset LAUNCH_SLOT_ROUTE
-  setup_remote_exhosta_stubs
-  LAUNCH_SLOT_LOCAL_HOST=hstb \
+  setup_remote_homelab_stubs
+  LAUNCH_SLOT_LOCAL_HOST=wsl2 \
     LAUNCH_SLOT_SSH="$STUB/bin/ssh" \
-    LAUNCH_SLOT_EXHOSTA_SSH=exhosta \
+    LAUNCH_SLOT_HOMELAB_SSH=homelab \
     LAUNCH_SLOT_REMOTE_BRIEF_DIR="$REMOTE_DIR" \
     LAUNCH_SLOT_REMOTE_OPENER="$REMOTE_OPENER" \
-    run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-hl --host exhosta --environment-id env-1
+    run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-hl --host homelab --environment-id env-1
 
   # Brief landed on the remote host byte-for-byte identical to --brief-only, with no inline message.
   [ -s "$REMOTE_DIR/widgets-7.md" ]
@@ -1193,49 +1193,49 @@ sys.stdout.write(block[start:end])
   cmp "$REMOTE_DIR/widgets-7.md" "$BATS_TEST_TMPDIR/brief-only.md"
   grep -q 'repos/acme/widgets/issues/7/assignees' "$STUB/gh-calls.txt"
 
-  # Step 1 is a single ssh exhosta call running the remote opener; executing it delivers every arg intact.
+  # Step 1 is a single ssh homelab call running the remote opener; executing it delivers every arg intact.
   section_bash 'Launch on the file route' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/step1.sh"
-  grep -qF "exhosta" "$BATS_TEST_TMPDIR/step1.sh"
+  grep -qF "homelab" "$BATS_TEST_TMPDIR/step1.sh"
   run bash "$BATS_TEST_TMPDIR/step1.sh"
   [ "$status" -eq 0 ]
-  [ "$output" = $'created\tstub-title\tthread-exhosta-1' ]
+  [ "$output" = $'created\tstub-title\tthread-homelab-1' ]
   grep -qxF -- "--project-id" "$STUB/opener-argv.txt"
   grep -qxF -- "proj-hl" "$STUB/opener-argv.txt"
   grep -qxF -- "widgets/7 Add the widget {{braces}}" "$STUB/opener-argv.txt"
   grep -qxF -- "$REMOTE_DIR/widgets-7.md" "$STUB/opener-argv.txt"
   grep -qxF -- "launch-slot acme/widgets#7" "$STUB/opener-argv.txt"
 
-  # Step 2 names host exhosta and opener threadId; Step 3 carries environmentId.
+  # Step 2 names host homelab and opener threadId; Step 3 carries environmentId.
   section_json 'slot_start' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/slot.json"
-  [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["host"]')" = "exhosta" ]
+  [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["host"]')" = "homelab" ]
   [[ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["thread_id"]')" == *"opener"* ]]
   section_json 't3_thread_group' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/group.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/group.json" 'd["environmentId"]')" = "env-1" ]
 }
 
-@test "exhosta remote file route: ssh save failure exits 1, prints nothing, and assigns nothing (config#2787)" {
+@test "homelab remote file route: ssh save failure exits 1, prints nothing, and assigns nothing (config#2787)" {
   unset LAUNCH_SLOT_ROUTE
-  setup_remote_exhosta_stubs
+  setup_remote_homelab_stubs
   touch "$STUB/ssh-fails"
   run --separate-stderr env \
-    LAUNCH_SLOT_LOCAL_HOST=hstb \
+    LAUNCH_SLOT_LOCAL_HOST=wsl2 \
     LAUNCH_SLOT_SSH="$STUB/bin/ssh" \
-    LAUNCH_SLOT_EXHOSTA_SSH=exhosta \
+    LAUNCH_SLOT_HOMELAB_SSH=homelab \
     LAUNCH_SLOT_REMOTE_BRIEF_DIR="$REMOTE_DIR" \
-    bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --project-id proj-hl --host exhosta --environment-id env-1
+    bash "$SCRIPT" acme/widgets#7 --orchestrator "$ORCH" --project-id proj-hl --host homelab --environment-id env-1
   [ "$status" -eq 1 ]
   [ -z "$output" ]
   [[ "$stderr" == *"could not save the brief"* ]]
   ! grep -q 'assignees' "$STUB/gh-calls.txt"
 }
 
-@test "exhosta running locally (standby tick, no --environment-id) uses the local file route with no ssh (config#2787)" {
+@test "homelab running locally (standby tick, no --environment-id) uses the local file route with no ssh (config#2787)" {
   unset LAUNCH_SLOT_ROUTE
-  setup_remote_exhosta_stubs
+  setup_remote_homelab_stubs
   touch "$STUB/ssh-fails"
-  LAUNCH_SLOT_LOCAL_HOST=exhosta \
+  LAUNCH_SLOT_LOCAL_HOST=homelab \
     LAUNCH_SLOT_SSH="$STUB/bin/ssh" \
-    run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-hl --host exhosta
+    run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-hl --host homelab
   [ -s "$BATS_TEST_TMPDIR/briefs/widgets-7.md" ]
   [ ! -f "$STUB/ssh-calls.txt" ]
   grep -q "t3-open-thread.sh --project-id proj-hl" "$BATS_TEST_TMPDIR/out.txt"
@@ -1571,7 +1571,7 @@ orders = [
             "Until the Antigravity weekly reset (about Mon 28 Dec 2026 07:45 AEDT), start every new or resumed "
             "slot worker on antigravity, Gemini pool only, before free OpenCode models, Claude and claude-api. "
             "Do not use the Antigravity Claude and GPT pool. If Gemini is refused or over its headroom line, "
-            "fall back to the normal provider order. The exhosta light slot stays on Claude Haiku."
+            "fall back to the normal provider order. The homelab light slot stays on Claude Haiku."
         ),
         "owner_quote": "example quote",
         "at": "2026-12-26T14:48:00+11:00",
@@ -1754,7 +1754,7 @@ JSON
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["modelSelection"]["instanceId"]')" = "antigravity" ]
 }
 
-@test "live directive naming antigravity when barred (~/aquila, exhosta light slot, or issue bar): note says why and normal order or explicit model applies (config#2784)" {
+@test "live directive naming antigravity when barred (~/aquila, homelab light slot, or issue bar): note says why and normal order or explicit model applies (config#2784)" {
   write_antigravity_probe ok ok ok capped 2026-12-26T04:20:01Z
   write_antigravity_standing_order 2026-12-28T07:45:00+11:00 "" "Do not use antigravity for acme/widgets#7."
 
@@ -1773,12 +1773,12 @@ JSON
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["modelSelection"]["model"]')" = "claude-haiku-5-5" ]
   grep -qi "aquila" "$BATS_TEST_TMPDIR/out.txt"
 
-  # exhosta light slot stays on Claude Haiku
+  # homelab light slot stays on Claude Haiku
   LAUNCH_SLOT_NOW=2026-12-26T04:30:00Z run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture \
-    --host exhosta --model haiku --directives-file "$BATS_TEST_TMPDIR/ag-directives.json" --probe-file "$BATS_TEST_TMPDIR/probe.json"
+    --host homelab --model haiku --directives-file "$BATS_TEST_TMPDIR/ag-directives.json" --probe-file "$BATS_TEST_TMPDIR/probe.json"
   section_json 't3_thread_launch' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/launch.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/launch.json" 'd["modelSelection"]["model"]')" = "claude-haiku-5-5" ]
-  grep -qi "exhosta" "$BATS_TEST_TMPDIR/out.txt"
+  grep -qi "homelab" "$BATS_TEST_TMPDIR/out.txt"
 }
 
 @test "expired antigravity order falls back to normal order and allows --model opencode and --model haiku (config#2784)" {
@@ -1842,7 +1842,7 @@ JSON
 
 @test "--model antigravity on file route renders antigravity model JSON, and explicit --model antigravity refuses when probe is capped or headroom blocked (config#2784)" {
   unset LAUNCH_SLOT_ROUTE
-  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host hstb --model antigravity
+  run_default acme/widgets#7 --orchestrator "$ORCH" --project-id proj-fixture --host wsl2 --model antigravity
   grep -qF '{"instanceId": "antigravity", "model": "gemini-4-neon", "options": {"effort": "low"}}' "$BATS_TEST_TMPDIR/out.txt"
   section_json 'slot_start' "$BATS_TEST_TMPDIR/out.txt" >"$BATS_TEST_TMPDIR/slot.json"
   [ "$(json_get "$BATS_TEST_TMPDIR/slot.json" 'd["provider"]')" = "antigravity" ]

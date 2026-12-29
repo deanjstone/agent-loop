@@ -53,6 +53,14 @@ bws_value() { jq -r --arg k "$1" '[.[] | select(.key == $k)][0].value // empty' 
 # The keys .env.example names ("# BWS secret <KEY>: ...").
 known_keys() { sed -nE 's/^# BWS secret ([A-Z][A-Z0-9_]*):.*/\1/p' "$root/.env.example"; }
 
+# require_declared_keys: an empty key list is a failure, never a silent success with 0 keys.
+require_declared_keys() {
+  if [ -z "$(known_keys)" ]; then
+    echo "private-value: $root/.env.example declares no '# BWS secret <KEY>:' lines, so there are no keys to sync or check" >&2
+    exit 1
+  fi
+}
+
 # key_rules <host>: one line per key in .env.example, "KEY<TAB>hosts that need it<TAB>fallback on
 # <host>" ("all" when the key has no Needed on line; the fallback empty when there is none).
 key_rules() {
@@ -79,6 +87,7 @@ check_private_values() {
       *) usage ;;
     esac
   done
+  require_declared_keys
   if [ -z "$host" ]; then
     if [ "$(hostname 2> /dev/null || true)" = "homelab" ]; then host=homelab; else host=wsl2; fi
   fi
@@ -127,6 +136,7 @@ case "${1:-}" in
     dry=0
     case "${2:-}" in "") ;; --dry-run) dry=1 ;; *) usage ;; esac
     [ "$#" -le 2 ] || usage
+    require_declared_keys
     load_bws || { echo "private-value: Secrets Manager is not reachable (bws, jq and a token are needed)" >&2; exit 1; }
     homes=("${HOME}")
     windows_home="${NOTICE_BOARD_WINDOWS_HOME:-/mnt/c/Users/${WINDOWS_USER:-example}}"

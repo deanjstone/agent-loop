@@ -10,7 +10,7 @@ name: agent-engine Deploy (HSTB)
 # by-hand break-glass path (`bash apps/agent-engine/deploy.sh` from a checkout at origin/deploy)
 # cannot drift apart, and the copy a unit runs from is the copy that gets built.
 #
-# The runner is the owner's own machine (example_conf docs/runbooks/hstb-deploy-runner.md):
+# The runner is the owner's own machine (example_conf docs/runbooks/wsl2-deploy-runner.md):
 # no pull_request trigger, no CI job, and no secret reaches the job through GitHub. It is
 # online only while the laptop is awake, so a run queues until it wakes.
 on:

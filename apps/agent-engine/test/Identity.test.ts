@@ -7,7 +7,7 @@ import { createIdentityRoutes, loadIdentity, type IdentityState } from '../src/s
 
 // The world these tests describe: an example_conf checkout with per-env
 // directories, and a home dir whose ~/.claude/CLAUDE.md links into one of them,
-// as install-hstb.sh and install-exhosta.sh leave it.
+// as install-wsl2.sh and install-homelab.sh leave it.
 let root: string;
 let home: string;
 
@@ -29,7 +29,7 @@ function linkClaudeMd(env: string): void {
 
 const AQUILA = { schema_version: 1, name: 'Aquila', persona: 'personas/aquila.md', environment: 'hstb' };
 
-// The shape envs/hstb/identity.json has had since example_conf 62e8d76: the same
+// The shape envs/wsl2/identity.json has had since example_conf 62e8d76: the same
 // four required keys plus the profile, charter and persona paths the engine ignores.
 const AQUILA_V2 = {
   schema_version: 2,

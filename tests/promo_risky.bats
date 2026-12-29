@@ -25,7 +25,7 @@ classify() {
 }
 
 @test "an install script is risky" {
-  run classify "scripts/install-hstb.sh"
+  run classify "scripts/install-wsl2.sh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"installer"* ]]
 }

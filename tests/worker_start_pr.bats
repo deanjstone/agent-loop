@@ -145,7 +145,7 @@ write_body() {
 }
 
 @test "resolution.sh refuses an owner step that re-runs an installer the deploy workflow already runs (config#2353)" {
-  write_body "Run the next step." "" "## Owner steps" "1. \`bash ~/repos/config/scripts/install-hstb.sh\`" "" "## What now works" "- works" "" "## Resolution evidence" "- PR"
+  write_body "Run the next step." "" "## Owner steps" "1. \`bash ~/repos/config/scripts/install-wsl2.sh\`" "" "## What now works" "- works" "" "## Resolution evidence" "- PR"
   run bash "$RESOLUTION" --issue acme/widgets#1 --body-file "$BODY"
   [ "$status" -eq 1 ]
   [[ "$output" == *"installer"* ]]
@@ -153,7 +153,7 @@ write_body() {
 }
 
 @test "resolution.sh accepts an installer owner step that carries a break-glass reason (config#2353)" {
-  write_body "Run the next step." "" "## Owner steps" "1. \`bash ~/repos/config/scripts/install-exhosta.sh\` break-glass: deploy runner is down, reason: hub path unavailable" "" "## What now works" "- works" "" "## Resolution evidence" "- PR [#7](https://github.com/acme/widgets/pull/7)"
+  write_body "Run the next step." "" "## Owner steps" "1. \`bash ~/repos/config/scripts/install-homelab.sh\` break-glass: deploy runner is down, reason: hub path unavailable" "" "## What now works" "- works" "" "## Resolution evidence" "- PR [#7](https://github.com/acme/widgets/pull/7)"
   run bash "$RESOLUTION" --issue acme/widgets#1 --body-file "$BODY"
   [[ "$output" != *"deploy workflow"* ]]
 }

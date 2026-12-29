@@ -62,3 +62,36 @@ EOF
     [[ "$line" == *"<"*">"* ]]
   done < <(grep -E '^[A-Z][A-Z0-9_]*=' "$example")
 }
+
+# An .env.example that declares no "# BWS secret <KEY>:" line gives the script an empty key list.
+# The script must then fail loudly instead of reporting success with 0 keys.
+setup_empty_example() {
+  mkdir -p "$HOME/fake/scripts"
+  cp "$REPO_ROOT/scripts/private-value.sh" "$HOME/fake/scripts/private-value.sh"
+  printf '# Copy to .env.\nLOOP_STATE_TOKEN=<token>\n' > "$HOME/fake/.env.example"
+  FAKE_PRIVATE_VALUE="$HOME/fake/scripts/private-value.sh"
+}
+
+@test "--sync with no declared keys exits non-zero and says so" {
+  setup_empty_example
+  run --separate-stderr bash "$FAKE_PRIVATE_VALUE" --sync
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"declares no"* ]]
+}
+
+@test "--check with no declared keys exits non-zero and says so" {
+  setup_empty_example
+  run --separate-stderr bash "$FAKE_PRIVATE_VALUE" --check --host wsl2
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"declares no"* ]]
+}
+
+@test "--check reports each declared key as set when the environment supplies it" {
+  mkdir -p "$HOME/fake/scripts"
+  cp "$REPO_ROOT/scripts/private-value.sh" "$HOME/fake/scripts/private-value.sh"
+  printf '# BWS secret ACME_TEST_DOMAIN: the test domain.\n# Needed on: none\nACME_TEST_DOMAIN=<domain>\n' > "$HOME/fake/.env.example"
+  run env ACME_TEST_DOMAIN=box.example.invalid bash "$HOME/fake/scripts/private-value.sh" --check --host wsl2
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ACME_TEST_DOMAIN: set"* ]]
+  [[ "$output" == *"1 set"* ]]
+}

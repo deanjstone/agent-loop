@@ -27,7 +27,7 @@ function linkClaudeMd(env: string): void {
   symlinkSync(join(dir, 'CLAUDE.md'), join(home, '.claude', 'CLAUDE.md'));
 }
 
-const AQUILA = { schema_version: 1, name: 'Aquila', persona: 'personas/aquila.md', environment: 'hstb' };
+const AQUILA = { schema_version: 1, name: 'Aquila', persona: 'personas/aquila.md', environment: 'wsl2' };
 
 // The shape envs/wsl2/identity.json has had since example_conf 62e8d76: the same
 // four required keys plus the profile, charter and persona paths the engine ignores.
@@ -39,7 +39,7 @@ const AQUILA_V2 = {
   session_persona: 'personas/session.md',
   charter: 'charters/orchestrator.md',
   owner_charter: 'charters/aquila.md',
-  environment: 'hstb',
+  environment: 'wsl2',
 };
 
 function get(app: Hono, path: string) {
@@ -58,30 +58,30 @@ afterEach(() => {
 
 describe('loadIdentity', () => {
   it('finds the identity beside the env whose CLAUDE.md ~/.claude/CLAUDE.md links to', () => {
-    const path = writeIdentity('hstb', AQUILA);
-    linkClaudeMd('hstb');
+    const path = writeIdentity('wsl2', AQUILA);
+    linkClaudeMd('wsl2');
 
     const state = loadIdentity({ env: {}, homeDir: home });
 
-    expect(state.identity).toEqual({ schemaVersion: 1, name: 'Aquila', environment: 'hstb' });
+    expect(state.identity).toEqual({ schemaVersion: 1, name: 'Aquila', environment: 'wsl2' });
     expect(state.source).toBe(path);
     expect(state.error).toBeNull();
   });
 
   it('loads a schema_version 2 file and ignores the keys the engine does not use', () => {
-    const path = writeIdentity('hstb', AQUILA_V2);
-    linkClaudeMd('hstb');
+    const path = writeIdentity('wsl2', AQUILA_V2);
+    linkClaudeMd('wsl2');
 
     const state = loadIdentity({ env: {}, homeDir: home });
 
     expect(state.error).toBeNull();
-    expect(state.identity).toEqual({ schemaVersion: 2, name: 'Aquila', environment: 'hstb' });
+    expect(state.identity).toEqual({ schemaVersion: 2, name: 'Aquila', environment: 'wsl2' });
     expect(state.source).toBe(path);
   });
 
-  it('reports no identity, without error, for an env that has none (exhosta)', () => {
-    writeIdentity('hstb', AQUILA);
-    linkClaudeMd('exhosta');
+  it('reports no identity, without error, for an env that has none (homelab)', () => {
+    writeIdentity('wsl2', AQUILA);
+    linkClaudeMd('homelab');
 
     const state = loadIdentity({ env: {}, homeDir: home });
 
@@ -96,8 +96,8 @@ describe('loadIdentity', () => {
   });
 
   it('ARGUS_IDENTITY_PATH names the file explicitly', () => {
-    const path = writeIdentity('hstb', { ...AQUILA, name: 'Lyra' });
-    linkClaudeMd('exhosta');
+    const path = writeIdentity('wsl2', { ...AQUILA, name: 'Lyra' });
+    linkClaudeMd('homelab');
 
     const state = loadIdentity({ env: { ARGUS_IDENTITY_PATH: path }, homeDir: home });
 
@@ -112,8 +112,8 @@ describe('loadIdentity', () => {
   });
 
   it('invalid JSON is an error naming the file', () => {
-    const path = writeIdentity('hstb', '{ not json');
-    linkClaudeMd('hstb');
+    const path = writeIdentity('wsl2', '{ not json');
+    linkClaudeMd('wsl2');
 
     const state = loadIdentity({ env: {}, homeDir: home });
 
@@ -122,12 +122,12 @@ describe('loadIdentity', () => {
   });
 
   it.each([
-    ['a missing name', { schema_version: 1, persona: 'p.md', environment: 'hstb' }],
+    ['a missing name', { schema_version: 1, persona: 'p.md', environment: 'wsl2' }],
     ['an unknown environment', { ...AQUILA, environment: 'mars' }],
     ['an unsupported schema_version', { ...AQUILA, schema_version: 3 }],
   ])('rejects %s', (_label, body) => {
-    writeIdentity('hstb', body);
-    linkClaudeMd('hstb');
+    writeIdentity('wsl2', body);
+    linkClaudeMd('wsl2');
 
     const state = loadIdentity({ env: {}, homeDir: home });
 
@@ -138,7 +138,7 @@ describe('loadIdentity', () => {
 
 describe('identity routes', () => {
   const aquila: IdentityState = {
-    identity: { schemaVersion: 1, name: 'Aquila', environment: 'hstb' },
+    identity: { schemaVersion: 1, name: 'Aquila', environment: 'wsl2' },
     source: '/x/identity.json',
     error: null,
   };
@@ -148,7 +148,7 @@ describe('identity routes', () => {
   it('GET /identity reports the name and environment', async () => {
     const res = await get(createIdentityRoutes(aquila), '/identity');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ name: 'Aquila', environment: 'hstb', schema_version: 1 });
+    expect(await res.json()).toEqual({ name: 'Aquila', environment: 'wsl2', schema_version: 1 });
   });
 
   it('GET /identity is 404 when this deployment has no identity', async () => {
@@ -165,18 +165,18 @@ describe('identity routes', () => {
 
   it('GET /identity reports the schema_version of a v2 file', async () => {
     const v2: IdentityState = {
-      identity: { schemaVersion: 2, name: 'Aquila', environment: 'hstb' },
+      identity: { schemaVersion: 2, name: 'Aquila', environment: 'wsl2' },
       source: '/x/identity.json',
       error: null,
     };
     const res = await get(createIdentityRoutes(v2), '/identity');
-    expect(await res.json()).toEqual({ name: 'Aquila', environment: 'hstb', schema_version: 2 });
+    expect(await res.json()).toEqual({ name: 'Aquila', environment: 'wsl2', schema_version: 2 });
   });
 
   it('GET /deployments/:name addresses the deployment by name', async () => {
     const res = await get(createIdentityRoutes(aquila), '/deployments/Aquila');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ name: 'Aquila', environment: 'hstb', schema_version: 1 });
+    expect(await res.json()).toEqual({ name: 'Aquila', environment: 'wsl2', schema_version: 1 });
   });
 
   it('GET /deployments/:name is 404 for any other name', async () => {
@@ -185,19 +185,19 @@ describe('identity routes', () => {
   });
 
   it('GET /deployments/:name never matches on environment', async () => {
-    const res = await get(createIdentityRoutes(aquila), '/deployments/hstb');
+    const res = await get(createIdentityRoutes(aquila), '/deployments/wsl2');
     expect(res.status).toBe(404);
   });
 
   it('GET /deployments lists deployments, filterable by environment', async () => {
     const app = createIdentityRoutes(aquila);
     expect(await (await get(app, '/deployments')).json()).toEqual({
-      deployments: [{ name: 'Aquila', environment: 'hstb', schema_version: 1 }],
+      deployments: [{ name: 'Aquila', environment: 'wsl2', schema_version: 1 }],
     });
-    expect(await (await get(app, '/deployments?environment=hstb')).json()).toEqual({
-      deployments: [{ name: 'Aquila', environment: 'hstb', schema_version: 1 }],
+    expect(await (await get(app, '/deployments?environment=wsl2')).json()).toEqual({
+      deployments: [{ name: 'Aquila', environment: 'wsl2', schema_version: 1 }],
     });
-    expect(await (await get(app, '/deployments?environment=exhosta')).json()).toEqual({ deployments: [] });
+    expect(await (await get(app, '/deployments?environment=homelab')).json()).toEqual({ deployments: [] });
   });
 
   it('GET /deployments is empty when this deployment has no identity', async () => {

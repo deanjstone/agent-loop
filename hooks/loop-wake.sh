@@ -101,7 +101,7 @@
 #      booted at 09:27 AEDT on 23 Nov 2026 and ticked at 09:30-09:36, and homelab sent its failover wake at 09:32:
 #      loop-state counts missed ticks, so it decided on the old tick time. On homelab, a `wake: true` answer with the
 #      reason `failover` is checked once per run with `tailscale ping --c 1 --timeout 5s <primary>` (the private value
-#      EXAMPLE_REPO_TAILNET_HOST_HSTB, from the environment or ~/.argus/private/). A pong turns the answer into
+#      ARGUS_CONFIG_TAILNET_HOST_WSL2, from the environment or ~/.argus/private/). A pong turns the answer into
 #      `wake: false, reason: primary_alive, vetoed_failover: true` in the role's saved file and in this run, logs
 #      `failover vetoed` (journal and events.log) and wakes nothing for it, so the standby never runs lease_failover
 #      against a live primary. The veto holds for LOOP_WAKE_FAILOVER_VETO_MAX (7200 s) from the first one
@@ -244,7 +244,7 @@
 #
 # Settings (environment; the units set LOOP_WAKE_HOST):
 #   LOOP_WAKE_HOST (wsl2|homelab; default homelab when `hostname` is homelab, else wsl2)
-#   LOOP_WAKE_URL (https://<homelab tailnet name>:3791; the name is the private value EXAMPLE_REPO_TAILNET_HOST_EXHOSTA,
+#   LOOP_WAKE_URL (https://<homelab tailnet name>:3791; the name is the private value ARGUS_CONFIG_TAILNET_HOST_HOMELAB,
 #   from the environment or ~/.argus/private/, scripts/private-value.sh --sync writes it; on homelab with neither,
 #   http://127.0.0.1:3791, or LOOP_STATE_LOCAL_URL: hooks/directives_effective.py --loop-state-url resolves it)
 #   LOOP_WAKE_REPO (~/repos/agent-loop, the deploy copy)
@@ -610,7 +610,7 @@ gh_read_fail() {
 }
 
 # ── Gather ───────────────────────────────────────────────────────────────────
-[ -n "$URL" ] || fail "no loop-state URL: set LOOP_WAKE_URL or EXAMPLE_REPO_TAILNET_HOST_EXHOSTA (scripts/private-value.sh --sync writes it)"
+[ -n "$URL" ] || fail "no loop-state URL: set LOOP_WAKE_URL or ARGUS_CONFIG_TAILNET_HOST_HOMELAB (scripts/private-value.sh --sync writes it)"
 for role in "${ROLES[@]}"; do
   [ -s "$TOKEN_DIR/$role.token" ] || fail "no role token at $TOKEN_DIR/$role.token (scripts/loop-state-client-token.sh writes it)"
 done
@@ -622,7 +622,7 @@ THREAD=$(head -n1 "$THREAD_FILE" | tr -d '[:space:]')
 # The script lives in this checkout, which is the deploy copy.
 if $DRY_RUN; then
   log "would move the deploy copy $DEPLOY to origin/deploy (scripts/sync-deploy-copy.sh, under the lock)"
-elif ! EXAMPLE_REPO_PRIMARY="$DEPLOY" \
+elif ! ARGUS_CONFIG_PRIMARY="$DEPLOY" \
     flock -w 120 "$LOCK" bash "$REPO_ROOT/scripts/sync-deploy-copy.sh" >"$WORK/git.err" 2>&1; then
   fail "deploy copy update failed: $(head -n1 "$WORK/git.err")"
 fi
@@ -1137,7 +1137,7 @@ await_run() {
 # loop-state answers `failover` from the primary's missed ticks, the old tick time. WSL2 booted at 09:27 AEDT on
 # 23 Nov 2026 and ticked at 09:30-09:36, and homelab sent its failover wake at 09:32. On homelab, before a
 # failover answer stands, the run asks the network whether the primary is gone now: `tailscale ping` on its
-# tailnet name (the private value EXAMPLE_REPO_TAILNET_HOST_HSTB, the environment or ~/.argus/private/). A pong
+# tailnet name (the private value ARGUS_CONFIG_TAILNET_HOST_WSL2, the environment or ~/.argus/private/). A pong
 # vetoes the failover. The veto lasts FAILOVER_VETO_MAX seconds from the first one (<state>/failover-veto.since),
 # so a primary that answers the network but runs no ticks is still failed over from. A name that is not set or a
 # tailscale that cannot be run does not block a failover. One ping per run.
@@ -1232,9 +1232,9 @@ veto_failover() {
   $VETO_CHECKED && return "$VETO_RESULT"
   VETO_CHECKED=true
   local name ts since now
-  name="${EXAMPLE_REPO_TAILNET_HOST_HSTB:-$(head -n1 "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_HSTB" 2>/dev/null | tr -d '[:space:]')}"
+  name="${ARGUS_CONFIG_TAILNET_HOST_WSL2:-$(head -n1 "$HOME/.argus/private/ARGUS_CONFIG_TAILNET_HOST_WSL2" 2>/dev/null | tr -d '[:space:]')}"
   if [ -z "$name" ]; then
-    log "failover not checked: the primary's tailnet name is not set (EXAMPLE_REPO_TAILNET_HOST_HSTB; scripts/private-value.sh --sync writes it)"
+    log "failover not checked: the primary's tailnet name is not set (ARGUS_CONFIG_TAILNET_HOST_WSL2; scripts/private-value.sh --sync writes it)"
     return 1
   fi
   ts="${LOOP_WAKE_TAILSCALE_BIN:-$(command -v tailscale 2>/dev/null)}"

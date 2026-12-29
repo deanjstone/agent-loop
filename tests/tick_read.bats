@@ -1143,11 +1143,11 @@ HOMELAB_OK='{"host":"homelab","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 
 @test "tick-read: start_order lists the ready slots first, then the finished awaiting-CI slots, and holds new launches until they are done (example_conf#1681)" {
   all_fresh
-  printf '%s' '{"slots":[{"issue":"acme-org/exhosta#505","thread_id":"thr-505","state":"ready","host":"homelab","note":"checks green"},{"issue":"deanjstone/argus#75","thread_id":"thr-75","state":"ready","host":"wsl2","note":"owner answered: c"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"acme-org/homelab#505","thread_id":"thr-505","state":"ready","host":"homelab","note":"checks green"},{"issue":"deanjstone/argus#75","thread_id":"thr-75","state":"ready","host":"wsl2","note":"owner answered: c"}]}' > "$STUB/slots-ready.json"
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -r '.start_order | [.read, .new_launches] | map(tostring) | join(",")' <<<"$output")" = "true,after_entries" ]
-  [ "$(jq -c '[.start_order.entries[] | [.kind, .issue]]' <<<"$output")" = '[["ready","acme-org/exhosta#505"],["ready","deanjstone/argus#75"],["ci_done","a/b#4"]]' ]
+  [ "$(jq -c '[.start_order.entries[] | [.kind, .issue]]' <<<"$output")" = '[["ready","acme-org/homelab#505"],["ready","deanjstone/argus#75"],["ci_done","a/b#4"]]' ]
   [ "$(jq -r '.start_order.entries | map(.step) | join(",")' <<<"$output")" = "1,2,3" ]
   [ "$(jq -r '.start_order.entries[0] | [.thread_id, .host, .note] | join("|")' <<<"$output")" = "thr-505|homelab|checks green" ]
   [ "$(jq -r '.start_order.entries[2].result' <<<"$output")" = green ]
@@ -1783,7 +1783,7 @@ HOMELAB_OK='{"host":"homelab","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 
 @test "tick-read: unsettled_workers carries the finished children and the held closes (example_conf#1699)" {
   all_fresh
-  echo '{"read":true,"threads":[],"children":[{"thread_id":"mcp:launch:a","state":"finished","issue":"acme-org/exhosta#437","settled":false}],"held":[{"thread_id":"thr-13","title":"example_app_4-discovery/13 fix: x","issue":"acme-org/example_app_4-discovery#13"}],"errors":[]}' > "$STUB/unsettled.json"
+  echo '{"read":true,"threads":[],"children":[{"thread_id":"mcp:launch:a","state":"finished","issue":"acme-org/homelab#437","settled":false}],"held":[{"thread_id":"thr-13","title":"example_app_4-discovery/13 fix: x","issue":"acme-org/example_app_4-discovery#13"}],"errors":[]}' > "$STUB/unsettled.json"
   read_tick
   [ "$(jq -r '.unsettled_workers.children[0].state' <<<"$output")" = finished ]
   [ "$(jq -r '.unsettled_workers.held[0].thread_id' <<<"$output")" = thr-13 ]

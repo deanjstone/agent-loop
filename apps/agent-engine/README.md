@@ -16,7 +16,7 @@ Copy `.env.example` to `.env` and fill in the placeholders for local configurati
 
 ```bash
 ./deploy.sh           # local  — rsync dist/ → ~/.argus/agent-engine, then restart the unit
-./deploy.sh server    # remote — rsync over SSH to $ARGUS_SERVER_HOST (default example@exhosta), restart there
+./deploy.sh server    # remote — rsync over SSH to $ARGUS_SERVER_HOST (default example@homelab), restart there
 ```
 
 From a Claude Code session: `deploy agent-engine`.
@@ -28,10 +28,10 @@ line, and leaves nothing running.
 
 Runtime state lives outside the repo: `~/.argus/engine.pid`, `~/.argus/engine.log`.
 
-On HSTB the engine runs as the `agent-engine` systemd user service. Install or regenerate the unit
+On WSL2 the engine runs as the `agent-engine` systemd user service. Install or regenerate the unit
 once per machine with `bash systemd/install-agent-engine.sh`. It writes a generated copy of
 [`systemd/agent-engine.service`](systemd/agent-engine.service) with this machine's fnm node path,
-so the repo file is a template, not the deployed unit. exhosta installs the same template through
+so the repo file is a template, not the deployed unit. homelab installs the same template through
 its own `services/agent-engine/install.sh`.
 
 ## Chat endpoint
@@ -81,7 +81,7 @@ header is a browser request:
 - It must send the shell's Supabase session token as `Authorization: Bearer <access_token>`.
   The engine verifies it against the project's published key set
   (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, so no secret is needed) and requires
-  `sub` to equal `EXAMPLE_REPO_OWNER_USER_ID`. A missing, expired or forged token gets `401`,
+  `sub` to equal `ARGUS_PLANS_OWNER_USER_ID`. A missing, expired or forged token gets `401`,
   another user's token `403`, and missing config `503`.
 
 A request with no `Origin` (agent-cli, scripts, `curl`) needs no token and behaves as before.
@@ -91,7 +91,7 @@ A request with no `Origin` (agent-cli, scripts, `curl`) needs no token and behav
 |---|---|
 | `ARGUS_CORS_ORIGINS` | `https://example.com,http://localhost:5173` |
 | `SUPABASE_URL` | The example_app_6 project URL, shared with the plans endpoint |
-| `EXAMPLE_REPO_OWNER_USER_ID` | The owner's `auth.users` id, shared with the plans endpoint |
+| `ARGUS_PLANS_OWNER_USER_ID` | The owner's `auth.users` id, shared with the plans endpoint |
 
 ## Plans endpoint
 
@@ -102,7 +102,7 @@ It writes `plans.plans` and `plans.plan_steps`, the tables created by example_ap
 
 ```http
 POST /plans
-Authorization: Bearer <EXAMPLE_REPO_TOKEN>
+Authorization: Bearer <ARGUS_PLANS_TOKEN>
 Content-Type: application/json
 
 { "title": "Ship Plans", "subtitle": "optional", "slug": "optional", "sessionId": "optional",
@@ -129,9 +129,9 @@ Until then every request gets `503` "plans endpoint not configured".
 |---|---|---|
 | `SUPABASE_URL` | yes | Bitwarden `example_app_6-supabase-url` |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | Bitwarden `example_app_6-supabase-service-role-key` |
-| `EXAMPLE_REPO_TOKEN` | yes | Bitwarden `agent-engine-plans-token` |
-| `EXAMPLE_REPO_OWNER_USER_ID` | yes | The owner's `auth.users` id in the example_app_6 project; becomes `plans.user_id` |
-| `EXAMPLE_REPO_BASE_URL` | no. Replaces only the origin of the plan URL (for a local or preview shell); a path on it is ignored and a value that is not an http(s) URL leaves the route unconfigured | — |
+| `ARGUS_PLANS_TOKEN` | yes | Bitwarden `agent-engine-plans-token` |
+| `ARGUS_PLANS_OWNER_USER_ID` | yes | The owner's `auth.users` id in the example_app_6 project; becomes `plans.user_id` |
+| `ARGUS_PLANS_BASE_URL` | no. Replaces only the origin of the plan URL (for a local or preview shell); a path on it is ignored and a value that is not an http(s) URL leaves the route unconfigured | — |
 
 The `plans` schema must also be in the project's exposed schemas (`db_schema`), or the Data API
 rejects every call. See `docs/supabase-config.md` in example_app_6.
@@ -193,7 +193,7 @@ systemctl --user enable --now live-notes-tick.timer
 
 ## Deployment identity
 
-The engine reports which deployment it is (HSTB's is **Aquila**, argus#706). It reads the
+The engine reports which deployment it is (WSL2's is **Aquila**, argus#706). It reads the
 identity once at startup, so restart it after editing the file.
 
 - The file is `envs/<env>/identity.json` in example_conf, the only override surface
@@ -201,7 +201,7 @@ identity once at startup, so restart it after editing the file.
   `schema_version` 2 adds; the engine reads `name` and `environment` and accepts versions 1 and
   2). The engine finds it beside the composed
   `CLAUDE.md` that `~/.claude/CLAUDE.md` links to, so each machine reads its own env's file.
-  `ARGUS_IDENTITY_PATH` names a file explicitly. An env with no `identity.json` (exhosta,
+  `ARGUS_IDENTITY_PATH` names a file explicitly. An env with no `identity.json` (homelab,
   Windows) has no identity.
 - Deployments are addressed by `name`. `environment` is a filter, never an address.
 

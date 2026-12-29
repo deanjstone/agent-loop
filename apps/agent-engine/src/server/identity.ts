@@ -15,13 +15,13 @@ const IdentityFileSchema = z.object({
   schema_version: z.union([z.literal(1), z.literal(2)]),
   name: z.string().trim().min(1),
   persona: z.string().trim().min(1),
-  environment: z.enum(['hstb', 'windows', 'exhosta']),
+  environment: z.enum(['wsl2', 'windows', 'homelab']),
 });
 
 export interface DeploymentIdentity {
   schemaVersion: 1 | 2;
   name: string;
-  environment: 'hstb' | 'windows' | 'exhosta';
+  environment: 'wsl2' | 'windows' | 'homelab';
 }
 
 export interface IdentityState {
@@ -39,7 +39,7 @@ export interface LoadIdentityOptions {
 // ARGUS_IDENTITY_PATH names the file explicitly. Otherwise the identity is the
 // identity.json beside the composed CLAUDE.md that ~/.claude/CLAUDE.md links to,
 // so each machine finds its own env's file with no extra config, and an env with
-// no identity.json (exhosta, Windows) has no identity rather than borrowing one.
+// no identity.json (homelab, Windows) has no identity rather than borrowing one.
 function identityPath(options: LoadIdentityOptions): { path: string; explicit: boolean } | null {
   const explicit = options.env['ARGUS_IDENTITY_PATH']?.trim();
   if (explicit) return { path: explicit, explicit: true };

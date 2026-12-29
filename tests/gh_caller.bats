@@ -14,10 +14,10 @@ setup() {
   setup_fake_home
   ROOT="$(repo_root)"
   SHIM="$ROOT/hooks/gh-caller.sh"
-  unset EXAMPLE_REPO_GH_LOOP_TOKEN GH_LOOP_TOKEN_FILE GH_TOKEN GH_BIN GH_LOOP_AUTH GH_CALLER GH_CALLER_ROUTE_WRITES
-  unset EXAMPLE_REPO_GH_APP_ID EXAMPLE_REPO_GH_APP_PRIVATE_KEY GH_CALLER_SHIM_ACTIVE T3CODE_THREAD_ID
-  unset EXAMPLE_REPO_GH_APP_ORG_LOOP_ID EXAMPLE_REPO_GH_APP_ORG_LOOP_PRIVATE_KEY
-  unset EXAMPLE_REPO_GH_APP_PERS_LOOP_ID EXAMPLE_REPO_GH_APP_PERS_LOOP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_LOOP_TOKEN GH_LOOP_TOKEN_FILE GH_TOKEN GH_BIN GH_LOOP_AUTH GH_CALLER GH_CALLER_ROUTE_WRITES
+  unset ARGUS_CONFIG_GH_APP_ID ARGUS_CONFIG_GH_APP_PRIVATE_KEY GH_CALLER_SHIM_ACTIVE T3CODE_THREAD_ID
+  unset ARGUS_CONFIG_GH_APP_ORG_LOOP_ID ARGUS_CONFIG_GH_APP_ORG_LOOP_PRIVATE_KEY
+  unset ARGUS_CONFIG_GH_APP_PERS_LOOP_ID ARGUS_CONFIG_GH_APP_PERS_LOOP_PRIVATE_KEY
   export CLAUDE_CODE_SESSION_ID=sess-1234abcd
   LOG="$HOME/.argus/loop-wake/gh-calls.log"
   ROLES="$HOME/.argus/loop-wake/roles"
@@ -60,7 +60,7 @@ last_field() {
 }
 
 @test "no role file and an ordinary cwd: the owner, logged, never routed" {
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok run bash "$SHIM" issue list -R acme/widgets
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok run bash "$SHIM" issue list -R acme/widgets
   [ "$status" -eq 0 ]
   [ "$(seen_token)" = owner-tok ]
   [ "$(last_field caller)" = owner ]
@@ -70,7 +70,7 @@ last_field() {
 
 @test "a worker's read runs with the loop token and is logged as worker, auth loop-token" {
   role_file worker
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok run bash "$SHIM" run list -R acme/widgets
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok run bash "$SHIM" run list -R acme/widgets
   [ "$status" -eq 0 ]
   [ "$(seen_token)" = loop-tok ]
   [ "$(last_field caller)" = worker ]
@@ -87,7 +87,7 @@ last_field() {
 
 @test "reads that route: view, list, checks, status, diff, watch, search, api GET and a graphql query" {
   role_file worker
-  export EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok
+  export ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok
   local call
   for call in "issue view 1" "issue list" "pr view 2" "pr list" "pr checks 2" "pr status" "pr diff 2" \
     "run list" "run view 3" "run watch 3" "search issues foo" "repo view acme/widgets" \
@@ -102,7 +102,7 @@ last_field() {
 
 @test "writes keep the login: merge, comment, edit, create, close, api POST and graphql mutation" {
   role_file worker
-  export EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
+  export ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
   local call
   for call in "pr merge 2 --rebase --delete-branch" "issue comment 1 --body-file f" "issue edit 1 --add-label x" \
     "pr create --draft" "issue close 1" "pr ready 2" "run rerun 3" "api -X POST repos/acme/widgets/issues/1/assignees" \
@@ -117,13 +117,13 @@ last_field() {
 
 @test "GH_CALLER_ROUTE_WRITES=1 routes a worker's write too" {
   role_file worker
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok GH_CALLER_ROUTE_WRITES=1 run bash "$SHIM" pr merge 2 --rebase
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok GH_CALLER_ROUTE_WRITES=1 run bash "$SHIM" pr merge 2 --rebase
   [ "$(seen_token)" = loop-tok ]
 }
 
 @test "the tick thread (cwd ~/aquila/opsmgr) is routed, the owner chat (cwd ~/aquila) is not" {
   mkdir -p "$HOME/aquila/opsmgr"
-  export EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
+  export ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
   (cd "$HOME/aquila/opsmgr" && bash "$SHIM" issue list)
   [ "$(seen_token)" = loop-tok ]
   [ "$(last_field caller)" = tick ]
@@ -141,7 +141,7 @@ lease_holder() {
 @test "the lease holder's thread is the tick wherever it runs (example_conf#1858)" {
   mkdir -p "$HOME/aquila"
   lease_holder thread-tick-1
-  export EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
+  export ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
   (cd "$HOME/aquila" && T3CODE_THREAD_ID=thread-tick-1 bash "$SHIM" issue list)
   [ "$(seen_token)" = loop-tok ]
   [ "$(last_field caller)" = tick ]
@@ -150,7 +150,7 @@ lease_holder() {
 @test "a thread in ~/aquila that is not the lease holder stays the owner (example_conf#1858)" {
   mkdir -p "$HOME/aquila"
   lease_holder thread-tick-1
-  export EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
+  export ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
   (cd "$HOME/aquila" && T3CODE_THREAD_ID=thread-owner-2 bash "$SHIM" issue list)
   [ "$(seen_token)" = owner-tok ]
   [ "$(last_field caller)" = owner ]
@@ -158,7 +158,7 @@ lease_holder() {
 
 @test "no lease file and no thread id in ~/aquila stays the owner (example_conf#1858)" {
   mkdir -p "$HOME/aquila"
-  export EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
+  export ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
   (cd "$HOME/aquila" && T3CODE_THREAD_ID=thread-owner-2 bash "$SHIM" issue list)
   [ "$(last_field caller)" = owner ]
   [ "$(seen_token)" = owner-tok ]
@@ -168,26 +168,26 @@ lease_holder() {
   mkdir -p "$HOME/aquila"
   lease_holder thread-tick-1
   role_file worker
-  (cd "$HOME/aquila" && T3CODE_THREAD_ID=thread-tick-1 EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok bash "$SHIM" issue list)
+  (cd "$HOME/aquila" && T3CODE_THREAD_ID=thread-tick-1 ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok bash "$SHIM" issue list)
   [ "$(last_field caller)" = worker ]
 }
 
 @test "a worker role file wins over the cwd" {
   mkdir -p "$HOME/aquila/opsmgr"
   role_file worker
-  (cd "$HOME/aquila/opsmgr" && EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok bash "$SHIM" issue list)
+  (cd "$HOME/aquila/opsmgr" && ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok bash "$SHIM" issue list)
   [ "$(last_field caller)" = worker ]
 }
 
 @test "another session's role file does not leak: this session is still the owner" {
   role_file worker some-other-session
-  GH_TOKEN=owner-tok EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok run bash "$SHIM" issue list
+  GH_TOKEN=owner-tok ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok run bash "$SHIM" issue list
   [ "$(seen_token)" = owner-tok ]
   [ "$(last_field caller)" = owner ]
 }
 
 @test "GH_CALLER overrides the role, an unknown value is ignored" {
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_CALLER=worker run bash "$SHIM" issue list
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_CALLER=worker run bash "$SHIM" issue list
   [ "$(last_field caller)" = worker ]
   [ "$(seen_token)" = loop-tok ]
   GH_CALLER='x"y' run bash "$SHIM" issue list
@@ -220,7 +220,7 @@ SH
 
 @test "auth, config, version and help are passed through unlogged and unrouted" {
   role_file worker
-  export EXAMPLE_REPO_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
+  export ARGUS_CONFIG_GH_LOOP_TOKEN=loop-tok GH_TOKEN=owner-tok
   local call
   for call in "auth status" "config get editor" "--version" "version" "help" "extension list"; do
     rm -f "$STUB_OUT.token"
@@ -233,7 +233,7 @@ SH
 
 @test "the log line names the command, never the arguments, and holds no token" {
   role_file worker
-  EXAMPLE_REPO_GH_LOOP_TOKEN=loop-secret-tok GH_TOKEN=owner-secret-tok \
+  ARGUS_CONFIG_GH_LOOP_TOKEN=loop-secret-tok GH_TOKEN=owner-secret-tok \
     run bash "$SHIM" api repos/acme/widgets/issues/1 --jq .body
   run cat "$LOG"
   [[ "$output" != *secret* ]]

@@ -1,9 +1,9 @@
 ---
-title: Server-decided orchestrator ticks with loop-wake on HSTB and exhosta
+title: Server-decided orchestrator ticks with loop-wake on WSL2 and homelab
 date: 2026-10-22
 status: approved
 approved: true
-tags: [runbook, loop-state, afk-loop, aquila, exhosta, hstb, systemd]
+tags: [runbook, loop-state, afk-loop, aquila, homelab, wsl2, systemd]
 ---
 
 # Runbook: loop-wake
@@ -20,8 +20,8 @@ trusting this paragraph.
 
 ## What it does
 
-Before this change, four T3 schedules (`Aquila tick` and `AFK tick` on HSTB, and the two
-exhosta standby ticks) started a model turn every 30 min, and most of those turns found
+Before this change, four T3 schedules (`Aquila tick` and `AFK tick` on WSL2, and the two
+homelab standby ticks) started a model turn every 30 min, and most of those turns found
 nothing to do. Now `hooks/loop-wake.sh direction` runs from a systemd timer and makes no
 decision itself. The orchestrator is one thread holding both the `direction` and `afk`
 roles (example_conf#798, #801), so the one run asks about both:
@@ -69,7 +69,7 @@ roles (example_conf#798, #801), so the one run asks about both:
    inside a tick: none ran from 22:17 to 07:35 AEDT on 8-9 Nov 2026 and context reached 455k.
    A failed `thread show` or `/compact` send does not stop the tick; it is pushed once like any
    other failure and the run exits 1.
-   No `/compact` goes out in three cases (example_conf#1279, from the exhosta standby `e28ca4eb`
+   No `/compact` goes out in three cases (example_conf#1279, from the homelab standby `e28ca4eb`
    being sent three on one unchanged 836,709 on 9 Nov 2026): the thread holds no lease (both
    answers quiet with `primary_alive` or `not_holder`; a wake answer such as `failover`,
    `standby_cadence` or `drain` is not that); the transcript's last compaction has no request
@@ -77,10 +77,10 @@ roles (example_conf#798, #801), so the one run asks about both:
    own `context_at` is not newer than the last send in `direction.compact`. A non-holder is also
    not ticked for a work order that needs the model, and the order's `wave-check.since` and seen
    records stay as they were for the holder's tick. The standby's own ticks that day were `drain`
-   wakes (a exhosta worker was running), which stay.
+   wakes (a homelab worker was running), which stay.
 4. If either answer is `wake: true`, it runs `t3 thread send <thread> "<tick prompt>"` once. The
-   thread is the one in `~/.argus/loop-wake/direction.thread`: the lease holder on HSTB, the
-   standby on exhosta. It keeps its file current in the charter's "confirm your wake" step. The
+   thread is the one in `~/.argus/loop-wake/direction.thread`: the lease holder on WSL2, the
+   standby on homelab. It keeps its file current in the charter's "confirm your wake" step. The
    merged tick runs both roles' `status_tick`, which answers both acknowledgement clocks.
    **No tick behind a tick** (example_conf#1394). The send writes its epoch second to
    `~/.argus/loop-wake/direction.tick` and logs `tick sent` in `events.log`. While that record is
@@ -105,7 +105,7 @@ roles (example_conf#798, #801), so the one run asks about both:
    **With no file, or a blank one, nothing changes**: the send and the `/compact` run exactly as in steps 3a and 4.
    `--dry-run` says which mode it would use and prints neither the URL nor any POST.
    **A webhook wake is checked by its effect** ([example_conf/1639](https://github.com/acme-org/example_conf/issues/1639)).
-   A 2xx means the relay accepted the POST, nothing more. At 09:32:21 AEDT on 23 Nov 2026 exhosta got `http=202` for a
+   A 2xx means the relay accepted the POST, nothing more. At 09:32:21 AEDT on 23 Nov 2026 homelab got `http=202` for a
    `failover` wake, and its T3 server restarted for an update at 09:32:22: the relay found the origin down
    (`connection refused` on `127.0.0.1:3773` in `~/.t3/userdata/logs/boot-service.log`), dropped the delivery, and no standby
    run followed. The thread was not the cause: it was settled and still received later webhooks. The run now reads
@@ -117,35 +117,35 @@ roles (example_conf#798, #801), so the one run asks about both:
    webhook is answered, which logs `wake_unanswered cleared`). A thread that cannot be read before the POST is not
    checked. Tests: `tests/loop_wake_answered.bats`.
    **A failover does not stand while the primary answers** ([example_conf/1640](https://github.com/acme-org/example_conf/issues/1640)).
-   HSTB booted at 09:27 AEDT on 23 Nov 2026 and ticked at 09:30-09:36; exhosta's failover wake went out at 09:32,
-   because loop-state counts missed ticks and the last one was old. On exhosta, a `failover` answer is now checked once
-   per run with `tailscale ping --c 1 --timeout 5s <primary>` (private value `EXAMPLE_REPO_TAILNET_HOST_HSTB`). A pong
+   WSL2 booted at 09:27 AEDT on 23 Nov 2026 and ticked at 09:30-09:36; homelab's failover wake went out at 09:32,
+   because loop-state counts missed ticks and the last one was old. On homelab, a `failover` answer is now checked once
+   per run with `tailscale ping --c 1 --timeout 5s <primary>` (private value `ARGUS_CONFIG_TAILNET_HOST_WSL2`). A pong
    makes the saved role files read `wake: false`, `reason: primary_alive`, `vetoed_failover: true`, logs `failover vetoed`
    and wakes nothing. The veto lasts `LOOP_WAKE_FAILOVER_VETO_MAX` (7200 s) from the first one
    (`failover-veto.since`, removed by any run with no failover answer); after that `failover veto expired` is logged and
    the failover stands. A name that is not set or no tailscale lets the failover stand as before.
-   **No-failover order and stalled-HSTB alert** ([config/2179](https://github.com/acme-org/config/issues/2179)).
-   On exhosta, `loop-wake.sh` checks the directives via `hooks/directives_effective.py` (`exhosta_failover_barred`): a
-   HSTB-only / no-failover order in `ordering` or live `standing_orders` bars exhosta failover unless a live
+   **No-failover order and stalled-WSL2 alert** ([config/2179](https://github.com/acme-org/config/issues/2179)).
+   On homelab, `loop-wake.sh` checks the directives via `hooks/directives_effective.py` (`homelab_failover_barred`): a
+   WSL2-only / no-failover order in `ordering` or live `standing_orders` bars homelab failover unless a live
    `allow_lease_failover: true` override opts in, and any failure to read or check directives fails closed. While
-   exhosta failover is barred, a `failover` answer never wakes a exhosta tick or posts the tick webhook: the saved role
+   homelab failover is barred, a `failover` answer never wakes a homelab tick or posts the tick webhook: the saved role
    files record `wake: false`, `reason: failover_barred`, `failover_barred: true` (non-holder) and `failover barred` is
-   logged. When the veto expires while the primary still answers pings and exhosta is barred, the run alerts the exhosta
-   owner chat once per incident (`[tick-report]` `CRITICAL:` via `t3 thread send` to `owner_threads.exhosta` from
+   logged. When the veto expires while the primary still answers pings and homelab is barred, the run alerts the homelab
+   owner chat once per incident (`[tick-report]` `CRITICAL:` via `t3 thread send` to `owner_threads.homelab` from
    `lease_read`, else `<state>/owner.thread`; falling back to `LOOP_WAKE_NOTIFY_CMD` or `brrr-notify` title
-   `HSTB tick stalled`, level `active`), tracked in `primary-stalled.alerted` until a run has no failover answer. Tests:
+   `WSL2 tick stalled`, level `active`), tracked in `primary-stalled.alerted` until a run has no failover answer. Tests:
    `tests/loop_wake_failover_veto.bats`, `tests/test_directives_effective.py`.
    **A failed ping is held, not trusted** ([example_conf/1856](https://github.com/acme-org/example_conf/issues/1856)).
-   On 29 Nov 2026 at 22:53 UTC (09:53 AEDT on 30 Nov) the wake went out 18 s before the HSTB tailnet node answered
+   On 29 Nov 2026 at 22:53 UTC (09:53 AEDT on 30 Nov) the wake went out 18 s before the WSL2 tailnet node answered
    after HSTC's boot, so a failed ping stood as a failover against a primary that was booting. The first failed ping
    now records `failover-unreachable.since` and holds the failover (`wake: false`, `reason: failover_unconfirmed`,
    logs `failover held`, no tick). It stands only once `LOOP_WAKE_FAILOVER_GRACE` (1200 s) have passed with no pong,
    so a primary that stays off still fails over, about 20 minutes late. A pong clears the record. Owner step: put the
-   primary's tailnet name in BWS as `EXAMPLE_REPO_TAILNET_HOST_HSTB`, then `bash scripts/private-value.sh --sync` on
-   exhosta. Tests: `tests/loop_wake_failover_veto.bats`.
+   primary's tailnet name in BWS as `ARGUS_CONFIG_TAILNET_HOST_WSL2`, then `bash scripts/private-value.sh --sync` on
+   homelab. Tests: `tests/loop_wake_failover_veto.bats`.
 5. On any failure (the fetch, `gh`, loop-state, `t3`, or a missing token or thread file), it
    pushes once, wakes nothing and exits 1. The push goes over the Telegram heartbeat on
-   exhosta and brrr on HSTB. Nothing more is pushed until a run succeeds; the failure is
+   homelab and brrr on WSL2. Nothing more is pushed until a run succeeds; the failure is
    kept in `~/.argus/loop-wake/direction.failing`. One exception: if one role's post fails and
    the other answered `wake: true`, the tick is still sent (that role's 10 min clock is already
    running), then the failure is pushed and the run exits 1.
@@ -156,9 +156,9 @@ left over from the cutover (example_conf#799, #800) is ignored and can be delete
 
 | Host | Timer | Cadence |
 |---|---|---|
-| HSTB | `loop-wake@direction.timer` | `*:05/10` (every 10 min) |
-| exhosta | `loop-wake@direction.timer` | `*:00/10` (every 10 min) |
-| HSTB | `tick-ci-watch.timer` (CI watch) | `*:0/2` (every 2 min) |
+| WSL2 | `loop-wake@direction.timer` | `*:05/10` (every 10 min) |
+| homelab | `loop-wake@direction.timer` | `*:00/10` (every 10 min) |
+| WSL2 | `tick-ci-watch.timer` (CI watch) | `*:0/2` (every 2 min) |
 
 **CI watch** (example_conf#1588; the owner decision, 21 Nov 2026). Between full
 polls, `tick-ci-watch.timer` runs `hooks/ci-watch.py direction`: it reads the `awaiting_ci` slots
@@ -166,17 +166,17 @@ with tick-prep's own step and, only when a slot's CI has newly finished, starts
 `loop-wake@direction.service`, so a green or red slot reaches the tick within about 2 minutes instead
 of up to 30. No slot awaiting CI costs one loop-state read and no GitHub call. It does nothing
 unless `loop-wake@direction.timer` is enabled, and won't start the poll twice for the same slot
-within 10 minutes (`ci-watch.last`). Both units set `TICK_PREP_SLOT_HOSTS=hstb,exhosta`, since the
-HSTB lease holder launches exhosta slots too. Logs: `journalctl --user -u tick-ci-watch.service`.
+within 10 minutes (`ci-watch.last`). Both units set `TICK_PREP_SLOT_HOSTS=wsl2,homelab`, since the
+WSL2 lease holder launches homelab slots too. Logs: `journalctl --user -u tick-ci-watch.service`.
 Set `CI_WATCH_DEBUG=1` on the service (`systemctl --user edit tick-ci-watch.service`) to log each slot
 it read, its host, `ci_ref` and verdict, or why it skipped it (example_conf#1613). A `0 slot(s) still
 waiting` line is true when none awaits CI; `(N finished, already handed to a tick)` means they did finish.
 **Dead workers** (example_conf#1655). The same run also reads each running slot's worker thread
-(`hooks/t3-thread-failed.py`, in the T3 state of the host that holds the slot: local for HSTB slots,
-ssh for exhosta). A thread whose latest turn failed (an OOM kill leaves "Killed: out of memory.") starts
+(`hooks/t3-thread-failed.py`, in the T3 state of the host that holds the slot: local for WSL2 slots,
+ssh for homelab). A thread whose latest turn failed (an OOM kill leaves "Killed: out of memory.") starts
 `loop-wake@direction.service` once, the order gets `worker_failed` and an `errors` line
 `worker <thread> failed: <error>`, and the tick settles the slot (charter step 12, Failed worker). A
-host that does not answer ssh is an `errors` line (`worker_failed: exhosta: ...`), never a failed worker.
+host that does not answer ssh is an `errors` line (`worker_failed: homelab: ...`), never a failed worker.
 A running worker idle over 10 minutes (example_conf#1910: a resume sends the worker nothing, so a worker that had
 already ended its turn sat idle for 36 minutes) starts the same wake: `worker_idle` lists it with its
 `last_turn_end` and `idle_minutes`, and `wake.seen` `worker_idle` keeps each `<issue> <thread> <last-turn-end>`
@@ -210,13 +210,13 @@ marked `recorded_by: client`. Every `wake: true` must be answered by a model tic
    mkdir -p ~/.argus/loop-wake
    printf '%s\n' '<direction thread id on this host>' > ~/.argus/loop-wake/direction.thread
    ```
-   On HSTB that is the thread holding the leases (`lease_read`). On exhosta it is the standby
+   On WSL2 that is the thread holding the leases (`lease_read`). On homelab it is the standby
    thread. After rotation (#779 step 6), the amended thread rewrites its own file.
 4. The deploy copy is current and the units are linked:
    ```bash
    git -C ~/repos/agent-loop fetch origin deploy && git -C ~/repos/agent-loop switch --detach origin/deploy
-   bash ~/repos/agent-loop/scripts/install-wsl2.sh      # on HSTB
-   bash ~/repos/agent-loop/scripts/install-homelab.sh   # on exhosta
+   bash ~/repos/agent-loop/scripts/install-wsl2.sh      # on WSL2
+   bash ~/repos/agent-loop/scripts/install-homelab.sh   # on homelab
    ```
 
 ## Dry run
@@ -230,20 +230,20 @@ It prints both bodies it would post, the context size against the compaction thr
 answer it, so the primary would read as stalled. It does not update the deploy copy,
 send, push or write state.
 
-To see a real answer without side effects, use the exhosta probe from argus#833, here with the token kept off curl's command line (`printf` is a shell builtin). A standby
+To see a real answer without side effects, use the homelab probe from argus#833, here with the token kept off curl's command line (`printf` is a shell builtin). A standby
 that gets `primary_alive` records nothing:
 
 ```bash
 curl -fsS -X POST http://127.0.0.1:3791/wake/check \
   -H @<(printf 'Authorization: Bearer %s\n' "$(cat ~/.argus/loop-state/afk.token)") -H 'Content-Type: application/json' \
-  -d '{"role":"afk","host":"exhosta","thread_id":"probe","directives_version":"x","needs_owner":[],"takeable":0}'
-# expect {"wake":false,"reason":"primary_alive","recorded":false} while the HSTB AFK thread is alive
+  -d '{"role":"afk","host":"homelab","thread_id":"probe","directives_version":"x","needs_owner":[],"takeable":0}'
+# expect {"wake":false,"reason":"primary_alive","recorded":false} while the WSL2 AFK thread is alive
 ```
 
 ## Enabling
 
 On each host, after disabling that host's T3 tick schedules (`Aquila tick` and `AFK tick` on
-HSTB, the standby ticks on exhosta):
+WSL2, the standby ticks on homelab):
 
 ```bash
 systemctl --user enable --now loop-wake@direction.timer
@@ -278,7 +278,7 @@ and the effect with `grep 'webhook posted' ` in the journal after a wake. Restar
 ## Overnight review wake (example_conf#1510)
 
 Once a day tick-prep's `overnight` step wakes the tick for the overnight outputs, through the same path as every
-other work-order reason. From 04:00 AEDT or AEST (Sydney), when the exhosta `session-tasks` run has written its
+other work-order reason. From 04:00 AEDT or AEST (Sydney), when the homelab `session-tasks` run has written its
 `=== heartbeat (` block to `~/.argus/session-tasks-daily-logs/<date>.log`, the order's `overnight` entry is due and
 `new`, the reason `overnight` sets `needs_model`, and `loop-wake` records `overnight <date>` in `wake.seen` (`overnight`)
 with the pass time (`overnight_at`) once the order has gone out. A day wakes once whatever the poll cadence.
@@ -289,18 +289,18 @@ with the pass time (`overnight_at`) once the order has gone out. A day wakes onc
   `captures` (new since `overnight_at`, else 24 hours). A part with an `error` is the tick's to do by hand.
 - **No heartbeat:** the step waits quietly until 09:00, then wakes with `heartbeat.error`; from 12:00 it leaves a day with
   none to the run's failure notifier (`session-tasks-failed.service`).
-- **Reads:** exhosta reads the run log from disk; HSTB reads it over `ssh exhosta` (`TICK_PREP_SSH_EXHOSTA`).
+- **Reads:** homelab reads the run log from disk; WSL2 reads it over `ssh homelab` (`TICK_PREP_SSH_HOMELAB`).
 - **Lease:** only the thread holding `direction` runs the step: tick-prep reads the answer `loop-wake` saved in
   `direction.json` (a `primary_alive` or `not_holder` answer is `{skipped: not_holder}`), the same answer that decides
-  whether `loop-wake` sends a tick at all. With HSTC off at 04:00 exhosta's tick holds the lease after failover and
-  does the review; HSTB's tick does not run it.
+  whether `loop-wake` sends a tick at all. With HSTC off at 04:00 homelab's tick holds the lease after failover and
+  does the review; WSL2's tick does not run it.
 - **Shared record:** `wake.seen` is per host, so the date is also kept in `~/.argus/loop-wake/overnight.seen` **on
-  exhosta**, one `overnight <date>` line per day (`hooks/overnight_seen.py`). `loop-wake` appends the key there after the
-  order goes out (HSTB over ssh); tick-prep reads it when the day is about to wake the tick, so a date exhosta's tick reviewed is
-  not reviewed again when HSTB comes back and reclaims the lease. A shared record that cannot be read (exhosta
-  unreachable from HSTB) waits quietly like a missing run log, and wakes with the heartbeat part in error from 09:00.
+  homelab**, one `overnight <date>` line per day (`hooks/overnight_seen.py`). `loop-wake` appends the key there after the
+  order goes out (WSL2 over ssh); tick-prep reads it when the day is about to wake the tick, so a date homelab's tick reviewed is
+  not reviewed again when WSL2 comes back and reclaims the lease. A shared record that cannot be read (homelab
+  unreachable from WSL2) waits quietly like a missing run log, and wakes with the heartbeat part in error from 09:00.
 - **Check by hand:** `python3 hooks/tick-prep.py --no-state --out /dev/stdout | jq .overnight`. To re-wake a day, delete
-  its `overnight <date>` entry from `~/.argus/loop-wake/wake.seen` and the line from exhosta's `~/.argus/loop-wake/overnight.seen`.
+  its `overnight <date>` entry from `~/.argus/loop-wake/wake.seen` and the line from homelab's `~/.argus/loop-wake/overnight.seen`.
 - **Not here:** the review itself (consolidation decisions, research issues, the 22:00 to 07:00 owner-chat rule) is the
   tick charter's, [example_conf/1509](https://github.com/deanjstone/example_conf/issues/1509).
 
@@ -316,13 +316,13 @@ as for any charter change.
 
 ## Failover test (#779 step 5)
 
-1. On HSTB: `systemctl --user stop loop-wake@direction.timer`.
-2. Wait about 70 min, long enough for 2 missed ticks. `status_read` shows the HSTB holder `stalled`.
-3. On exhosta: `journalctl --user -u 'loop-wake@*' --since '15 min ago' --no-pager` shows
+1. On WSL2: `systemctl --user stop loop-wake@direction.timer`.
+2. Wait about 70 min, long enough for 2 missed ticks. `status_read` shows the WSL2 holder `stalled`.
+3. On homelab: `journalctl --user -u 'loop-wake@*' --since '15 min ago' --no-pager` shows
    `woke <standby thread>: failover`. `lease_read` names the standby after it runs `lease_failover`.
-4. On HSTB: `systemctl --user start loop-wake@direction.timer`. The next poll
+4. On WSL2: `systemctl --user start loop-wake@direction.timer`. The next poll
    answers `reclaim`, the primary runs `lease_reclaim`, and `lease_read` names it again.
-5. exhosta drains: the AFK standby is woken with `drain` while its `host: exhosta` slots are
+5. homelab drains: the AFK standby is woken with `drain` while its `host: homelab` slots are
    open, and with `primary_alive` once they are gone. A `drain` wake stays unanswered by
    design (the standby never ticks without the lease); only a holder's unanswered wake
    reads as stalled.
@@ -330,7 +330,7 @@ as for any charter change.
 ## Settings
 
 The units set `LOOP_WAKE_HOST`. The rest default sensibly and are listed in the script
-header: `LOOP_WAKE_URL` (`https://<exhosta tailnet name>:3791`, the name from `EXAMPLE_REPO_TAILNET_HOST_EXHOSTA`), `LOOP_WAKE_REPO`,
+header: `LOOP_WAKE_URL` (`https://<homelab tailnet name>:3791`, the name from `ARGUS_CONFIG_TAILNET_HOST_HOMELAB`), `LOOP_WAKE_REPO`,
 `LOOP_WAKE_STATE_DIR`, `LOOP_WAKE_TOKEN_DIR`, `LOOP_WAKE_LOCK`, `LOOP_WAKE_T3_BIN`,
 `LOOP_WAKE_NOTIFY_CMD`, `LOOP_WAKE_COMPACT_AT` (250000) and `LOOP_WAKE_COMPACT_COOLDOWN` (1800).
 
@@ -338,6 +338,6 @@ header: `LOOP_WAKE_URL` (`https://<exhosta tailnet name>:3791`, the name from `E
 
 `budget-signals` reads the claude.ai usage endpoint with the OAuth token in `~/.claude/.credentials.json` (example_conf#1465). It never refreshes that token: a Claude Code session on the host does, and rotating the refresh token from a poll could log that session out.
 
-- **What happened on exhosta, 18 to 19 Nov 2026:** a 401 (the token past its `expiresAt`), then 429 on every 10-minute poll, then a good read about 1.5 hours later with no action taken. The exhosta logs were not readable from the worker thread, so the 401-to-429 link is the issue's reading of the sequence, not proven; the script's side is: it had no cache and no backoff, so every poll hit the endpoint and the loop saw `unknown`.
+- **What happened on homelab, 18 to 19 Nov 2026:** a 401 (the token past its `expiresAt`), then 429 on every 10-minute poll, then a good read about 1.5 hours later with no action taken. The homelab logs were not readable from the worker thread, so the 401-to-429 link is the issue's reading of the sequence, not proven; the script's side is: it had no cache and no backoff, so every poll hit the endpoint and the loop saw `unknown`.
 - **Now:** after a good read the reply is saved in `~/.local/state/budget-signals/usage.json` (mode 600, no token). A failed read keeps that reading when it is under 6 hours old and its own window has not reset: `usage_stale` is `true`, `usage_age_seconds` says how old, and the `window:` line in `errors` carries the cause and the age. After an HTTP error the endpoint is not asked again until the reply's `Retry-After`, else 15 minutes doubling to 1 hour. A token already past `expiresAt` is never sent.
 - **When it stays `unknown`:** no good read in the last 6 hours, or the window has reset. Owner step: open `claude` once on that host (any prompt), which refreshes the token, then re-run `budget-signals`. Delete the state file to drop a backoff early.

@@ -61,7 +61,7 @@ only through Aquila's `directives_set` and read through `directives_read`. Two c
         the AFK thread starts no new slot on the starting host (example_conf#871)
       - max_disk_percent (optional, default unset = ignored): a number above 0 and at
         most 100, the percentage of the starting host's `/` in use above which the AFK
-        thread starts no new slot (exhosta#390). Its `## Keys` row may be absent until
+        thread starts no new slot (homelab#390). Its `## Keys` row may be absent until
         the directives change that introduces the key adds it
       - host_gates (optional, absent = empty): {wsl2, homelab}, at least one, each a non-empty
         mapping of max_load, max_io_pressure, max_memory_pressure, max_disk_percent and quiet_window. The first

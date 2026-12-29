@@ -5,7 +5,7 @@
 # homelab sent its `failover` wake at 09:32 because liveness counts missed ticks and the last one
 # was old. loop-state decides on the old tick time; this run adds the check that the primary is
 # gone now: `tailscale ping` on the primary's tailnet name (the private value
-# EXAMPLE_REPO_TAILNET_HOST_HSTB). A pong turns the failover answer into a quiet primary_alive one
+# ARGUS_CONFIG_TAILNET_HOST_WSL2). A pong turns the failover answer into a quiet primary_alive one
 # (in the saved role file too, so a tick woken for another reason does not read `failover`).
 # The veto holds for LOOP_WAKE_FAILOVER_VETO_MAX (2 h) at most, so a primary that answers the
 # network but runs no ticks is still failed over from. A name that is not set or a tailscale that
@@ -18,9 +18,9 @@ eval "$(declare -f setup | sed '1s/^setup/helper_setup/')"
 setup() {
   helper_setup
   export LOOP_WAKE_HOST=homelab
-  unset EXAMPLE_REPO_TAILNET_HOST_HSTB
+  unset ARGUS_CONFIG_TAILNET_HOST_WSL2
   mkdir -p "$HOME/.argus/private"
-  printf 'primary.tailnet.test\n' > "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_HSTB"
+  printf 'primary.tailnet.test\n' > "$HOME/.argus/private/ARGUS_CONFIG_TAILNET_HOST_WSL2"
   PONG_RC=0
   ping_stub 0
   answer '{"wake": true, "reason": "failover", "recorded": false}'
@@ -132,16 +132,16 @@ PY
 }
 
 @test "veto: no primary name set fails open and says so" {
-  rm -f "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_HSTB"
+  rm -f "$HOME/.argus/private/ARGUS_CONFIG_TAILNET_HOST_WSL2"
   run_wake
   [ "$(sends)" -eq 1 ]
   [ ! -f "$STUB/tailscale.log" ]
-  grep -q 'EXAMPLE_REPO_TAILNET_HOST_HSTB' "$STUB/out"
+  grep -q 'ARGUS_CONFIG_TAILNET_HOST_WSL2' "$STUB/out"
 }
 
 @test "veto: the name may come from the environment" {
-  rm -f "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_HSTB"
-  EXAMPLE_REPO_TAILNET_HOST_HSTB=from-env.tailnet.test run_wake
+  rm -f "$HOME/.argus/private/ARGUS_CONFIG_TAILNET_HOST_WSL2"
+  ARGUS_CONFIG_TAILNET_HOST_WSL2=from-env.tailnet.test run_wake
   [ "$(sends)" -eq 0 ]
   grep -q 'from-env.tailnet.test' "$STUB/tailscale.log"
 }
@@ -229,7 +229,7 @@ PY
 
 @test "no-failover: with homelab barred, missing primary tailnet name still bars failover" {
   bar_failover_directives
-  rm -f "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_HSTB"
+  rm -f "$HOME/.argus/private/ARGUS_CONFIG_TAILNET_HOST_WSL2"
   run_wake
   [ "$(sends)" -eq 0 ]
   grep -q 'failover barred' "$STUB/out"

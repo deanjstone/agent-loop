@@ -168,27 +168,27 @@ charter ||| has ||| `slots.pending_approvals` ||| example_conf#836
 charter ||| re ||| ^\*\*Subagents:\*\* ||| example_conf#796
 charter ||| has ||| Every slot runs in its own worker thread ||| example_conf#796
 charter ||| has ||| never with `run_in_background` ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| each role ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| `lease_failover` ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| `lease_reclaim` ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| **Drain** ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| /wake/check ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| second safeguard ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| Never call `tick_gate` or `status_tick` for a role whose lease you do not hold ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| **Children follow the `direction` lease, not the host** ||| example_conf#796
-sec:exhosta standby and handback ||| lacks ||| launches no children ||| example_conf#796
-sec:exhosta standby and handback ||| has ||| `host` ||| example_conf#796
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| on its own host ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| on exhosta too ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| runs one way ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| stays readable after a handback ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| cannot be read by a exhosta holder ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| GitHub and the ledger only ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| starts no replacement ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| `child_close` ||| example_conf#1355
-sec:exhosta standby and handback|grep:**Children follow the `direction` lease ||| has ||| host and thread id ||| example_conf#1355
+sec:homelab standby and handback ||| has ||| each role ||| example_conf#796
+sec:homelab standby and handback ||| has ||| `lease_failover` ||| example_conf#796
+sec:homelab standby and handback ||| has ||| `lease_reclaim` ||| example_conf#796
+sec:homelab standby and handback ||| has ||| **Drain** ||| example_conf#796
+sec:homelab standby and handback ||| has ||| /wake/check ||| example_conf#796
+sec:homelab standby and handback ||| has ||| second safeguard ||| example_conf#796
+sec:homelab standby and handback ||| has ||| Never call `tick_gate` or `status_tick` for a role whose lease you do not hold ||| example_conf#796
+sec:homelab standby and handback ||| has ||| **Children follow the `direction` lease, not the host** ||| example_conf#796
+sec:homelab standby and handback ||| lacks ||| launches no children ||| example_conf#796
+sec:homelab standby and handback ||| has ||| `host` ||| example_conf#796
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| on its own host ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| on homelab too ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| runs one way ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| stays readable after a handback ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| cannot be read by a homelab holder ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| GitHub and the ledger only ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| starts no replacement ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| `child_close` ||| example_conf#1355
+sec:homelab standby and handback|grep:**Children follow the `direction` lease ||| has ||| host and thread id ||| example_conf#1355
 charter|grep:1. **When it is due.** ||| has ||| Only the thread that holds `direction` starts it, on its own host ||| example_conf#1355
-charter ||| lacks ||| Only the HSTB primary starts it ||| example_conf#1355
+charter ||| lacks ||| Only the WSL2 primary starts it ||| example_conf#1355
 charter|grep:1. **When it is due.** ||| has ||| `hygiene.last` lives on each host ||| example_conf#1355
 sec:Owner-directed handover ||| has ||| leave the others open for the receiver ||| example_conf#1355
 sec:Budget ||| has ||| **Compact at 250k** ||| example_conf#1228
@@ -286,18 +286,18 @@ filling|grep:Memory gate ||| has ||| memory gate: ||| example_conf#872
 filling|grep:Memory gate ||| has ||| `errors` ||| example_conf#872
 filling|grep:Memory gate ||| has ||| Running workers carry on ||| example_conf#872
 charter|grep:The directives record gives ||| has ||| `max_memory_pressure` ||| example_conf#872
-filling|grep:Disk gate ||| has ||| `max_disk_percent` ||| exhosta#390
-filling|grep:Disk gate ||| has ||| df ||| exhosta#390
-filling|grep:Disk gate ||| has ||| `/` ||| exhosta#390
-filling|grep:Disk gate ||| has ||| absent ||| exhosta#390
-filling|grep:Disk gate ||| has ||| ignore ||| exhosta#390
-filling|grep:Disk gate ||| has ||| your own host ||| exhosta#390
-filling|grep:Disk gate ||| has ||| disk gate: ||| exhosta#390
-filling|grep:Disk gate ||| has ||| `errors` ||| exhosta#390
-filling|grep:Disk gate ||| has ||| Running workers carry on ||| exhosta#390
-filling|grep:Disk gate ||| has ||| host_gates ||| exhosta#390
-charter|grep:The directives record gives ||| has ||| `max_disk_percent` ||| exhosta#390
-charter|grep:**Overrides** are ||| has ||| `max_disk_percent` ||| exhosta#390
+filling|grep:Disk gate ||| has ||| `max_disk_percent` ||| homelab#390
+filling|grep:Disk gate ||| has ||| df ||| homelab#390
+filling|grep:Disk gate ||| has ||| `/` ||| homelab#390
+filling|grep:Disk gate ||| has ||| absent ||| homelab#390
+filling|grep:Disk gate ||| has ||| ignore ||| homelab#390
+filling|grep:Disk gate ||| has ||| your own host ||| homelab#390
+filling|grep:Disk gate ||| has ||| disk gate: ||| homelab#390
+filling|grep:Disk gate ||| has ||| `errors` ||| homelab#390
+filling|grep:Disk gate ||| has ||| Running workers carry on ||| homelab#390
+filling|grep:Disk gate ||| has ||| host_gates ||| homelab#390
+charter|grep:The directives record gives ||| has ||| `max_disk_percent` ||| homelab#390
+charter|grep:**Overrides** are ||| has ||| `max_disk_percent` ||| homelab#390
 sec:Notifications ||| has ||| example_conf#1570 ||| example_conf#1570
 sec:Notifications ||| has ||| example_conf#1572 ||| example_conf#1572
 sec:Notifications ||| has ||| example_conf#1734 ||| example_conf#1734
@@ -361,9 +361,9 @@ charter|grep:18a. **Report to the owner chat** ||| has ||| `owner_quiet` ||| exa
 charter|grep:18a. **Report to the owner chat** ||| has ||| `CRITICAL:` ||| example_conf#1622
 charter|grep:18a. **Report to the owner chat** ||| has ||| --digest-sent ||| example_conf#1622
 charter|grep:18a. **Report to the owner chat** ||| lacks ||| single-thread mode ||| example_conf#1622
-charter|grep:**Notifications on the exhosta:** ||| has ||| `[tick-report]` ||| example_conf#1572
-charter|grep:**Notifications on the exhosta:** ||| has ||| sends one push instead ||| example_conf#1572
-charter|grep:**Notifications on the exhosta:** ||| has ||| `away_note` ||| example_conf#1572
+charter|grep:**Notifications on the homelab:** ||| has ||| `[tick-report]` ||| example_conf#1572
+charter|grep:**Notifications on the homelab:** ||| has ||| sends one push instead ||| example_conf#1572
+charter|grep:**Notifications on the homelab:** ||| has ||| `away_note` ||| example_conf#1572
 file:envs/wsl2/charters/status-card.html ||| exists ||| - ||| example_conf#1239
 file:envs/wsl2/charters/status-card.html ||| has ||| width:{{week_used_percent}}% ||| example_conf#1239
 file:envs/wsl2/charters/status-card.html ||| relacksi ||| #[0-9a-f]{3,6}\b|rgb\( ||| example_conf#1239
@@ -403,9 +403,9 @@ sec:Tick checklist|grep:**Pending approvals.** ||| has ||| `caller_thread_id` ||
 sec:Tick checklist|grep:**Reconcile** ||| has ||| `caller_thread_id` ||| example_conf#906
 sec:Tick checklist|block:\*\*Settle reports\*\*@@^15\. ||| countge:3 ||| `caller_thread_id` ||| example_conf#906
 sec:Filling a slot|grep:`slot_start` with the issue ||| has ||| `caller_thread_id` ||| example_conf#906
-sec:exhosta standby and handback|grep:**Drain** ||| has ||| `caller_thread_id` ||| example_conf#906
-sec:exhosta standby and handback|grep:**Drain** ||| has ||| `host` ||| example_conf#906
-sec:exhosta standby and handback ||| has ||| refus ||| example_conf#906
+sec:homelab standby and handback|grep:**Drain** ||| has ||| `caller_thread_id` ||| example_conf#906
+sec:homelab standby and handback|grep:**Drain** ||| has ||| `host` ||| example_conf#906
+sec:homelab standby and handback ||| has ||| refus ||| example_conf#906
 charter ||| has ||| run `lease_read` and route the role first ||| example_conf#906
 filling|grep:Load gate ||| has ||| `max_io_pressure` ||| example_conf#886
 filling|grep:Load gate ||| has ||| /proc/pressure/io ||| example_conf#886
@@ -480,7 +480,7 @@ sec:Owner-directed handover ||| has ||| `[aquila-wsl]` ||| example_conf#1094
 sec:Owner-directed handover ||| has ||| `lease_read` ||| example_conf#1094
 sec:Owner-directed handover ||| has ||| `/aquila-handover` ||| example_conf#1094
 sec:Owner-directed handover ||| has ||| "rotate" ||| example_conf#1094
-charter ||| re ||| ^## exhosta standby and handback$ ||| example_conf#1094
+charter ||| re ||| ^## homelab standby and handback$ ||| example_conf#1094
 charter ||| re ||| ^## Owner-directed handover$ ||| example_conf#1094
 charter ||| re ||| ^## Cross-env control$ ||| example_conf#1094
 charter|grep:The directives record gives ||| has ||| `overrides` ||| example_conf#1096
@@ -544,9 +544,9 @@ charter|grep:Keep launched threads out of `~/aquila` ||| has ||| T3 refuses `tar
 charter ||| has ||| **Map auto-close** (example_conf#1217) ||| example_conf#1217
 charter ||| has ||| needs no owner approval ||| example_conf#1217
 charter|block:^\*\*Map auto-close\*\*@@^\*\*Backlog hygiene\*\* ||| has ||| verify-claim.sh closed ||| example_conf#1217
-charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `efficiency:exhosta` or `efficiency:orchestrator` first ||| example_conf#1270
-charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `order_groups` is `[bug, map_child, exhosta, rest]` ||| example_conf#1270
-charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| then bugs; then map children; then `deanjstone/exhosta` issues; then the rest ||| example_conf#1270
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `efficiency:homelab` or `efficiency:orchestrator` first ||| example_conf#1270
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| `order_groups` is `[bug, map_child, homelab, rest]` ||| example_conf#1270
+charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| then bugs; then map children; then `deanjstone/homelab` issues; then the rest ||| example_conf#1270
 charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| has ||| The script ranks both labels itself ||| example_conf#1270
 charter|block:^\*\*Order:\*\*@@^\*\*Skip:\*\* ||| lacks ||| The script does not know ||| example_conf#1270
 charter|grepE:^2\. `slot_start` with the issue ||| has ||| `budget_exempt: true` ||| example_conf#1270
@@ -728,12 +728,12 @@ file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example
 file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| `failed` ||| example_conf#1758
 file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| other host ||| example_conf#1758
 file:docs/reference/tick-charter/step-details.md|grep:**Failed worker** (example_conf#1655 ||| has ||| status block ||| example_conf#1758
-brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| example_conf#1758 ||| example_conf#1758
-brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| scripts/heavy-lock.sh ||| example_conf#1758
-brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| `pnpm install` ||| example_conf#1758
-brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| `pnpm build` ||| example_conf#1758
-brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| never bare ||| example_conf#1758
-brief|grep:**On exhosta, wrap every install, build and test run** ||| has ||| 137 ||| example_conf#1758
+brief|grep:**On homelab, wrap every install, build and test run** ||| has ||| example_conf#1758 ||| example_conf#1758
+brief|grep:**On homelab, wrap every install, build and test run** ||| has ||| scripts/heavy-lock.sh ||| example_conf#1758
+brief|grep:**On homelab, wrap every install, build and test run** ||| has ||| `pnpm install` ||| example_conf#1758
+brief|grep:**On homelab, wrap every install, build and test run** ||| has ||| `pnpm build` ||| example_conf#1758
+brief|grep:**On homelab, wrap every install, build and test run** ||| has ||| never bare ||| example_conf#1758
+brief|grep:**On homelab, wrap every install, build and test run** ||| has ||| 137 ||| example_conf#1758
 charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| example_conf#1529 ||| example_conf#1529
 charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| `state: ready` ||| example_conf#1529
 charter|grep:**Approval cleared** (example_conf#1516 ||| has ||| `t3_thread_send` ||| example_conf#1529
@@ -834,36 +834,36 @@ sec:Degradation and errors ||| has ||| fromEnd ||| example_conf#1560
 sec:Degradation and errors ||| has ||| gh search issues ||| example_conf#1560
 sec:Degradation and errors ||| has ||| open|closed ||| example_conf#1560
 sec:Degradation and errors ||| has ||| gh run rerun <run id> --failed ||| example_conf#1560
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `afk` lease ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| both hosts ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| HSTB ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `host: exhosta` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| linked exhosta environment ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| --host exhosta ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| --environment-id ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_environment_links` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_thread_launch` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `environmentId` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `slot_start` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| one tick thread ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| standby ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| starts nothing ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| primary is alive ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| example_conf#1568 ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| exhosta's gates ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| ssh exhosta 'bash ~/repos/agent-loop/scripts/tick-read.sh --gates' ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `exhosta.start_ok` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `gates` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| never estimate ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| no exhosta slot ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `errors` ||| example_conf#1568
-file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting exhosta slots** ||| has ||| `t3_link` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `afk` lease ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| both hosts ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| WSL2 ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `host: homelab` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| linked homelab environment ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| --host homelab ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| --environment-id ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `t3_environment_links` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `t3_thread_launch` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `environmentId` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `slot_start` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| one tick thread ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| standby ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| starts nothing ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| primary is alive ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| example_conf#1568 ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| homelab's gates ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| ssh homelab 'bash ~/repos/agent-loop/scripts/tick-read.sh --gates' ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `homelab.start_ok` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `gates` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| never estimate ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| no homelab slot ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `errors` ||| example_conf#1568
+file:docs/reference/tick-charter/homelab-slots.md|grep:**Starting homelab slots** ||| has ||| `t3_link` ||| example_conf#1568
 charter ||| relacks ||| a slot starts only on the host you run on ||| example_conf#1568
 charter ||| relacks ||| Start a slot only on the host you are running on ||| example_conf#1568
 charter ||| relacks ||| Reconcile, nudge and settle only your own host's slots. The other host ||| example_conf#1568
-sec:exhosta standby and handback ||| has ||| Pass the slot's `host` ||| example_conf#1568
-sec:exhosta standby and handback ||| has ||| A standby reconciles, nudges and settles only its own host ||| example_conf#1568
-sec:exhosta standby and handback ||| has ||| Start nothing, on either host, without the `afk` lease ||| example_conf#1568
+sec:homelab standby and handback ||| has ||| Pass the slot's `host` ||| example_conf#1568
+sec:homelab standby and handback ||| has ||| A standby reconciles, nudges and settles only its own host ||| example_conf#1568
+sec:homelab standby and handback ||| has ||| Start nothing, on either host, without the `afk` lease ||| example_conf#1568
 sec:Filling a slot|grep:**Host caps:** ||| has ||| Starting slots under Cross-env control ||| example_conf#1568
 sec:Filling a slot|grep:**Host caps:** ||| has ||| on the starting host ||| example_conf#1568
 charter|grep:**Thread title** ||| has ||| `t3_thread_update` ||| example_conf#1556

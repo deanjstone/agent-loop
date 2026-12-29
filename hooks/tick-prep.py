@@ -382,13 +382,13 @@ Settings (environment; the test seams):
                      GH_ETAG_CALLER are hooks/gh_etag.py's (its header).
   TICK_PREP_RATE_FLOOR  the core quota below which the skippable gh reads are left out (default 500; 0 never skips)
   TICK_PREP_GHOST_PACE  seconds between two ghost_assignments unassigns (default 1)
-  EXAMPLE_REPO_GH_APP_ORG_LOOP_ID/_PRIVATE_KEY (acme-org), EXAMPLE_REPO_GH_APP_PERS_LOOP_ID/_PRIVATE_KEY
-                     (deanjstone), and the old single EXAMPLE_REPO_GH_APP_ID/_PRIVATE_KEY pair as the fallback: the loop's
+  ARGUS_CONFIG_GH_APP_ORG_LOOP_ID/_PRIVATE_KEY (acme-org), ARGUS_CONFIG_GH_APP_PERS_LOOP_ID/_PRIVATE_KEY
+                     (deanjstone), and the old single ARGUS_CONFIG_GH_APP_ID/_PRIVATE_KEY pair as the fallback: the loop's
                      GitHub Apps (example_conf#1704, #1806). When a pair is available (the env, else ~/.argus/private/<KEY>),
                      each gh call of this pass, and of ci-watch.py, gets the App's installation token for the owner it names
                      (hooks/gh-app-token.sh picks the owner's pair, mints and caches it), so the loop spends the App's own quota. A call with no token to use keeps the token below, then the host's login.
-  EXAMPLE_REPO_GH_LOOP_TOKEN  the loop's second gh token (a machine user's: GitHub's limit is per user), else the
-                     first line of GH_LOOP_TOKEN_FILE (default ~/.argus/private/EXAMPLE_REPO_GH_LOOP_TOKEN). When set, every gh call
+  ARGUS_CONFIG_GH_LOOP_TOKEN  the loop's second gh token (a machine user's: GitHub's limit is per user), else the
+                     first line of GH_LOOP_TOKEN_FILE (default ~/.argus/private/ARGUS_CONFIG_GH_LOOP_TOKEN). When set, every gh call
                      of this pass, and of ci-watch.py, uses it as GH_TOKEN (example_conf#1698); hooks/gh-loop-env.sh does
                      the same for the shell scripts. Unset: the caller's own token, as before.
   TICK_PREP_LEDGER_LINES  the most lines <state>/gh-quota.log keeps (default 5000)
@@ -499,7 +499,7 @@ SETTINGS_OWNER_HOST = {"wsl2": "WSL2", "windows": "WSL2", "homelab": "homelab"}
 # The deploy copy's directory name under ~/repos on the other hosts, as their shell expands it
 # (example_conf#1403): the old name until the repo is renamed, then `config`. The same name
 # scripts/config-root.sh resolves; the remote hosts are not probed, so the override is the switch.
-CONFIG_REMOTE_DIRNAME = os.environ.get("EXAMPLE_REPO_DIRNAME") or "example_conf"
+CONFIG_REMOTE_DIRNAME = os.environ.get("ARGUS_CONFIG_DIRNAME") or "example_conf"
 SETTINGS_REMOTE_SCRIPT = "~/repos/{}/scripts/sync-settings.sh".format(CONFIG_REMOTE_DIRNAME)
 THREAD_FAILED_REMOTE_SCRIPT = "~/repos/{}/hooks/t3-thread-failed.py".format(CONFIG_REMOTE_DIRNAME)
 THREAD_FAILED_TIMEOUT_SECONDS = 30
@@ -566,10 +566,10 @@ OTHER_CALLS = {}
 
 
 def loop_token():
-    """The loop's second gh token, or "" (see EXAMPLE_REPO_GH_LOOP_TOKEN above): the env var, else the first line of its file."""
-    token = os.environ.get("EXAMPLE_REPO_GH_LOOP_TOKEN", "").strip()
+    """The loop's second gh token, or "" (see ARGUS_CONFIG_GH_LOOP_TOKEN above): the env var, else the first line of its file."""
+    token = os.environ.get("ARGUS_CONFIG_GH_LOOP_TOKEN", "").strip()
     if not token:
-        path = os.environ.get("GH_LOOP_TOKEN_FILE") or str(Path.home() / ".argus" / "private" / "EXAMPLE_REPO_GH_LOOP_TOKEN")
+        path = os.environ.get("GH_LOOP_TOKEN_FILE") or str(Path.home() / ".argus" / "private" / "ARGUS_CONFIG_GH_LOOP_TOKEN")
         try:
             with open(path) as handle:
                 token = handle.readline().strip()
@@ -1165,7 +1165,7 @@ def board_base(host):
         base = os.environ.get("TICK_PREP_LOCAL_BOARD_URL") or LOCAL_BOARD_URL
     base = base.rstrip("/")
     if not base:
-        raise StepError("no sample_board URL (NOTICE_BOARD_URL or EXAMPLE_REPO_TAILNET_HOST_EXHOSTA)")
+        raise StepError("no sample_board URL (NOTICE_BOARD_URL or ARGUS_CONFIG_TAILNET_HOST_HOMELAB)")
     return base
 
 

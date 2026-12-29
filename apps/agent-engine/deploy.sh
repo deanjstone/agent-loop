@@ -6,7 +6,7 @@ bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/require-deploy
 
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEST_DIR="${HOME}/.argus/agent-engine"
-SERVER_HOST="${ARGUS_SERVER_HOST:-example@exhosta}"
+SERVER_HOST="${ARGUS_SERVER_HOST:-example@homelab}"
 TARGET="${1:-local}"
 SERVICE="agent-engine"
 HEALTH_URL="http://localhost:${ARGUS_PORT:-3747}/health"
@@ -130,7 +130,7 @@ WORKSPACE
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "  Server deploy complete — agent-engine on ${SERVER_HOST}"
     echo "  Port 3747 (Tailscale-only)"
-    echo "  Set ARGUS_SERVER_HOST to override target (default: example@exhosta)"
+    echo "  Set ARGUS_SERVER_HOST to override target (default: example@homelab)"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     ;;
 

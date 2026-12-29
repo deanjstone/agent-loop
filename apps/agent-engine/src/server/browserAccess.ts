@@ -43,7 +43,7 @@ export function browserAccessConfigFromEnv(env: Record<string, string | undefine
     .filter(origin => origin !== '' && origin !== '*');
 
   const supabaseUrl = env['SUPABASE_URL']?.trim();
-  const ownerUserId = env['EXAMPLE_REPO_OWNER_USER_ID']?.trim();
+  const ownerUserId = env['ARGUS_PLANS_OWNER_USER_ID']?.trim();
   const owner = supabaseUrl && ownerUserId && UUID_PATTERN.test(ownerUserId)
     ? { userId: ownerUserId, verify: supabaseVerifier(supabaseUrl) }
     : null;
@@ -81,7 +81,7 @@ export function createBrowserAccess(resolveConfig: () => BrowserAccessConfig): {
     const { owner } = resolveConfig();
     if (!owner) {
       return c.json(
-        { error: 'browser access not configured: set SUPABASE_URL and EXAMPLE_REPO_OWNER_USER_ID (a UUID)' },
+        { error: 'browser access not configured: set SUPABASE_URL and ARGUS_PLANS_OWNER_USER_ID (a UUID)' },
         503
       );
     }

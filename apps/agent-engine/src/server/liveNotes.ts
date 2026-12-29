@@ -30,7 +30,7 @@ const NOT_CONFIGURED =
 
 // `resolveDeps` runs per request, so the routes stay inert (503) until the
 // config is present. Access is gated by the caller in http.ts, with the same
-// browser gate as /task/run-plan: the exhosta timer sends no Origin and passes
+// browser gate as /task/run-plan: the homelab timer sends no Origin and passes
 // through, a browser must be the owner.
 export function createLiveNotesRoutes(resolveDeps: () => LiveNotesDeps | null): Hono {
   const routes = new Hono();

@@ -136,7 +136,7 @@ echo "{\"sub_issue_id\":$CHILD_ID}" | gh api -X POST repos/<o>/<r>/issues/<map>/
 ```
 
 gh 2.101.0 can also link at creation with `--parent <number|url>` on create, and
-afterwards with `--parent` on edit [GH-CLI]. A exhosta charting run confirmed the
+afterwards with `--parent` on edit [GH-CLI]. A homelab charting run confirmed the
 create-time flag [MEM:fact_github_gotchas, the `--parent` entry]. The REST form
 above is still the one to use for linking an issue that already exists across repos.
 

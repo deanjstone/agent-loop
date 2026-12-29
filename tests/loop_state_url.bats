@@ -13,7 +13,7 @@ bats_require_minimum_version 1.5.0
 setup() {
   REPO_ROOT="$(repo_root)"
   setup_fake_home
-  unset EXAMPLE_REPO_TAILNET_HOST_EXHOSTA LOOP_WAKE_URL LOOP_WAKE_HOST BACKLOG_DIRECTIVES LOOP_STATE_LOCAL_URL
+  unset ARGUS_CONFIG_TAILNET_HOST_HOMELAB LOOP_WAKE_URL LOOP_WAKE_HOST BACKLOG_DIRECTIVES LOOP_STATE_LOCAL_URL
   STUB="$(mktemp -d)"
   export PATH="$STUB:$PATH"
   export LOOP_WAKE_TOKEN_DIR="$HOME/.argus/loop-state"
@@ -29,7 +29,7 @@ echo "curl: (7) Failed to connect" >&2
 exit 7
 STUBCURL
   chmod +x "$STUB/curl"
-  [ ! -e "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_EXHOSTA" ]
+  [ ! -e "$HOME/.argus/private/ARGUS_CONFIG_TAILNET_HOST_HOMELAB" ]
 }
 
 teardown() {
@@ -50,7 +50,7 @@ teardown() {
 }
 
 @test "--loop-state-url: the URL variable, then the private value, win over the local server" {
-  export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
+  export ARGUS_CONFIG_TAILNET_HOST_HOMELAB=box.example.invalid
   run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host homelab
   [ "$output" = "https://box.example.invalid:3791" ]
   LOOP_WAKE_URL=https://set.example.invalid:3791/ run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host homelab
@@ -67,7 +67,7 @@ teardown() {
 }
 
 @test "directives_effective.py: on homelab the private value still wins over the local loop-state" {
-  export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
+  export ARGUS_CONFIG_TAILNET_HOST_HOMELAB=box.example.invalid
   LOOP_WAKE_HOST=homelab run python3 "$REPO_ROOT/hooks/directives_effective.py" --field max_slots
   [ "$status" -eq 1 ]
   [ "$(sort -u "$STUB/urls")" = "https://box.example.invalid:3791/mcp" ]
@@ -90,7 +90,7 @@ teardown() {
 }
 
 @test "backlog-labels.py queue --ranked: on homelab the private value still wins over the local loop-state" {
-  export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
+  export ARGUS_CONFIG_TAILNET_HOST_HOMELAB=box.example.invalid
   LOOP_WAKE_HOST=homelab run python3 "$REPO_ROOT/hooks/backlog-labels.py" queue --takeable --ranked
   [ "$status" -ne 0 ]
   [ "$(sort -u "$STUB/urls")" = "https://box.example.invalid:3791/mcp" ]
@@ -118,7 +118,7 @@ loop_wake() {  # loop_wake HOST: the dry run against this checkout as the deploy
 }
 
 @test "loop-wake.sh: on homelab the private value still wins over the local loop-state" {
-  export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
+  export ARGUS_CONFIG_TAILNET_HOST_HOMELAB=box.example.invalid
   loop_wake homelab
   [ "$status" -eq 1 ]
   [ "$(sort -u "$STUB/urls")" = "https://box.example.invalid:3791/mcp" ]

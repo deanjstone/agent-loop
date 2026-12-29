@@ -116,7 +116,7 @@
       "target": "issues",
       "per_repo": false,
       "labels": [
-        "efficiency:exhosta",
+        "efficiency:homelab",
         "efficiency:orchestrator",
         "efficiency:dx"
       ]
@@ -416,17 +416,17 @@
       "target": "issues",
       "previously": []
     },
-    "efficiency:exhosta": {
+    "efficiency:homelab": {
       "family": "efficiency",
       "color": "f9d0c4",
-      "description": "Cuts exhosta load, memory or CI time: owner priority",
+      "description": "Cuts homelab load, memory or CI time: owner priority",
       "target": "issues",
       "previously": []
     },
     "efficiency:orchestrator": {
       "family": "efficiency",
       "color": "f9d0c4",
-      "description": "Cuts Aquila/orchestrator token or tick cost: budget-exempt, exhosta-level priority",
+      "description": "Cuts Aquila/orchestrator token or tick cost: budget-exempt, homelab-level priority",
       "target": "issues",
       "previously": []
     },

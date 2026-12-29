@@ -13,25 +13,25 @@
 # This helper is for the deploy copy: the checkout that rests at origin/deploy and that systemd,
 # the loop and the other hosts read, which is not always the checkout the script runs from.
 #
-# Overrides, in order: EXAMPLE_REPO_PRIMARY (a full path), EXAMPLE_REPO_DIRNAME (a name under
+# Overrides, in order: ARGUS_CONFIG_PRIMARY (a full path), ARGUS_CONFIG_DIRNAME (a name under
 # ~/repos, or under REPOS_ROOT when that is set). Otherwise `config`.
 
 # config_dirname: the name under ~/repos.
 config_dirname() {
-  if [[ -n "${EXAMPLE_REPO_PRIMARY:-}" ]]; then
-    basename "${EXAMPLE_REPO_PRIMARY%/}"
+  if [[ -n "${ARGUS_CONFIG_PRIMARY:-}" ]]; then
+    basename "${ARGUS_CONFIG_PRIMARY%/}"
     return 0
   fi
-  if [[ -n "${EXAMPLE_REPO_DIRNAME:-}" ]]; then
-    printf '%s\n' "$EXAMPLE_REPO_DIRNAME"
+  if [[ -n "${ARGUS_CONFIG_DIRNAME:-}" ]]; then
+    printf '%s\n' "$ARGUS_CONFIG_DIRNAME"
     return 0
   fi
   printf '%s\n' "config"
 }
 
 config_deploy_copy() {
-  if [[ -n "${EXAMPLE_REPO_PRIMARY:-}" ]]; then
-    printf '%s\n' "${EXAMPLE_REPO_PRIMARY%/}"
+  if [[ -n "${ARGUS_CONFIG_PRIMARY:-}" ]]; then
+    printf '%s\n' "${ARGUS_CONFIG_PRIMARY%/}"
     return 0
   fi
   printf '%s/%s\n' "${REPOS_ROOT:-$HOME/repos}" "$(config_dirname)"

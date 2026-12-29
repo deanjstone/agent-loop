@@ -46,7 +46,7 @@ do most of the work but one named step needs the owner, file **two** issues:
 
 1. An **AFK** issue for the agent work, up to the checkpoint.
 2. A **HITL** issue for the checkpoint itself, natively blocked by the AFK issue (see
-   Step 3). Its title names the concrete step ("Deploy X to exhosta", "Pick the schema for
+   Step 3). Its title names the concrete step ("Deploy X to homelab", "Pick the schema for
    Y"), never "review".
 
 Each gets its own labels. Never file a new `mode:both` issue.
@@ -70,7 +70,7 @@ Determine which repo this TODO belongs to.
 | ios-scripts, scriptable | `deanjstone/example_app_12` |
 | app two | `other-org/example_app_2` |
 | mcp-memory, memory mcp | `acme-org/argus` |
-| exhosta, dell | `deanjstone/exhosta` |
+| homelab, dell | `deanjstone/homelab` |
 | example_conf, claude config, skills, hooks, settings | `deanjstone/example_conf` |
 | example_ops, dev stack, sysadmin | `acme-org/example_ops` |
 | argus, agent-cli, agent-engine, orchestration | `acme-org/argus` |

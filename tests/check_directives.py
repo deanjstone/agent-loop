@@ -28,7 +28,7 @@ only through Aquila's `directives_set` and read through `directives_read`. Two c
       - take_next: a list of owner/repo#N strings
       - ordering: a list of strings (empty = the backlog queue order)
       - order_groups (optional, absent = queue order): a list of unique group names from
-        bug, security, exhosta, map_child, rest. `backlog-labels.py queue --takeable --ranked` takes
+        bug, security, homelab, map_child, rest. `backlog-labels.py queue --takeable --ranked` takes
         the groups in this order (example_conf#1057, config#1947)
       - map_order (optional, absent = empty): a list of unique owner/repo#N, the maps whose
         children rank first within map_child, in this order; any other map ranks after
@@ -52,7 +52,7 @@ only through Aquila's `directives_set` and read through `directives_read`. Two c
         positive number, total_cap a positive whole number at least max_slots: while the
         week's pace is below below_pace, loop-state counts slots against total_cap
         (argus#64, example_conf#1649)
-      - host_caps (optional): {hstb, exhosta}, at least one, each a non-negative
+      - host_caps (optional): {wsl2, homelab}, at least one, each a non-negative
         integer <= max_slots. Per-host slot caps the AFK thread passes to
         loop-state, which refuses a slot_start past the starting host's cap as
         well as the total
@@ -61,9 +61,9 @@ only through Aquila's `directives_set` and read through `directives_read`. Two c
         the AFK thread starts no new slot on the starting host (example_conf#871)
       - max_disk_percent (optional, default unset = ignored): a number above 0 and at
         most 100, the percentage of the starting host's `/` in use above which the AFK
-        thread starts no new slot (exhosta#390). Its `## Keys` row may be absent until
+        thread starts no new slot (homelab#390). Its `## Keys` row may be absent until
         the directives change that introduces the key adds it
-      - host_gates (optional, absent = empty): {hstb, exhosta}, at least one, each a non-empty
+      - host_gates (optional, absent = empty): {wsl2, homelab}, at least one, each a non-empty
         mapping of max_load, max_io_pressure, max_memory_pressure, max_disk_percent and quiet_window. The first
         four take the values they take at the top level; quiet_window is `HH:MM-HH:MM` Sydney time (start
         and end differ, start after end spans midnight, default 00:30-05:00) and exists only here. A host's value beats the top-level one on that host; a
@@ -139,8 +139,8 @@ KNOWN_LOOP_STATE_ONLY = frozenset({
 KNOWN_CONFIG_ONLY = frozenset({
     # Landed in config#2192; loop-state schema still lacks it (open: acme-org/argus#242).
 })
-ORDER_GROUPS = ("bug", "security", "exhosta", "map_child", "rest")
-HOSTS = ("hstb", "exhosta")
+ORDER_GROUPS = ("bug", "security", "homelab", "map_child", "rest")
+HOSTS = ("wsl2", "homelab")
 PACE_CAP_RETIRED_IN = 10
 REPO_NAME = re.compile(r"^[\w.-]+/[\w.-]+$")
 ISSUE_REF = re.compile(r"^[\w.-]+/[\w.-]+#[1-9]\d*$")
@@ -197,7 +197,7 @@ def host_caps_problems(data):
         return []
     caps = data["host_caps"]
     if not isinstance(caps, dict) or not caps or not set(caps) <= set(HOSTS):
-        return ["host_caps must be a mapping of hstb and/or exhosta"]
+        return ["host_caps must be a mapping of wsl2 and/or homelab"]
     ceiling = data.get("max_slots")
     found = []
     for host, cap in caps.items():

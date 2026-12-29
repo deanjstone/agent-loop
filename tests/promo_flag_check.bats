@@ -311,7 +311,7 @@ red_runs() {
 
 @test "a waived SHA's red run clears the hold, and the output and the note name the waiver" {
   red_runs
-  waivers "deanjstone/example_conf $SHORT owner waived 5 Dec 2026 11:54 AEDT (exhosta/539): README guard read only the commit message"
+  waivers "deanjstone/example_conf $SHORT owner waived 5 Dec 2026 11:54 AEDT (homelab/539): README guard read only the commit message"
   run --separate-stderr bash "$SCRIPT" "deanjstone/example_conf@$SHORT" --thread thread-fixture
   [ "$status" -eq 0 ]
   [[ "$stderr" == *"ci-green"* ]]
@@ -344,10 +344,10 @@ red_runs() {
 
 @test "a waiver written under the repo's other owner name applies, and a short SHA is a prefix" {
   red_runs
-  waivers "acme-org/example_conf ${SHORT:0:7} owner waived the exhosta reds"
+  waivers "acme-org/example_conf ${SHORT:0:7} owner waived the homelab reds"
   run --separate-stderr bash "$SCRIPT" "deanjstone/example_conf@$SHORT"
   [ "$status" -eq 0 ]
-  [[ "$stderr" == *"owner waived the exhosta reds"* ]]
+  [[ "$stderr" == *"owner waived the homelab reds"* ]]
 }
 
 @test "a queued or running run on a waived SHA still holds: wait for it, then the waiver covers it" {

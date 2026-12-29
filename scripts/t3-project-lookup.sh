@@ -9,7 +9,7 @@
 # `repositoryIdentity.canonicalKey` exactly and skips archived and deleted projects. The unfiltered
 # `t3_project_list` call is still there for full detail, and for a project on the other host
 # (this script reads only the server on this host: pass `environmentId` to `t3_project_list` for
-# exhosta from HSTB).
+# homelab from WSL2).
 #
 # Output and exit status (t3-project-for.sh's, plus 1 and 64):
 #   0   stdout the project id

@@ -4,7 +4,7 @@
 example_conf#1263 (review #1258 R2, map #1260). `loop-wake.sh` runs this before it decides to
 wake the orchestrator; the woken tick reads the work order in place of repeating the steps.
 
-  tick-prep.py [--state-dir DIR] [--now ISO] [--out FILE] [--directives FILE] [--host hstb|exhosta] [--no-state]
+  tick-prep.py [--state-dir DIR] [--now ISO] [--out FILE] [--directives FILE] [--host wsl2|homelab] [--no-state]
 
 Steps (each independent: one that fails reports its own error and the others still run):
 
@@ -82,10 +82,10 @@ Steps (each independent: one that fails reports its own error and the others sti
                does not hold yet sets needs_model, so a flag wakes once and a promotion with no owner step
                waiting wakes nothing. loop-wake's record is written once the order has gone out, as for
                the link and hygiene wakes.
-  t3_link      the HSTB to exhosta T3 link (`t3 environment list --json`, read-only):
+  t3_link      the WSL2 to homelab T3 link (`t3 environment list --json`, read-only):
                {ok, expires_at, reachable[, problem]}. `ok` is false for an expired or missing
                link. `problem` (expired, missing) sets needs_model once: DIR/wake.seen holds the problem the last woken order carried. Skipped
-               on the exhosta standby ({skipped}); a t3 that fails is {error}, never an expired link.
+               on the homelab standby ({skipped}); a t3 that fails is {error}, never an expired link.
                Within TICK_PREP_BOOT_WINDOW_S (default 1200) of this host's boot a failing read or an
                unreachable link is re-read for up to TICK_PREP_LINK_RETRY_S (default 120), every
                TICK_PREP_LINK_RETRY_EVERY_S (default 10), because the tailnet and T3 start late
@@ -185,8 +185,8 @@ Steps (each independent: one that fails reports its own error and the others sti
                changes only when the open set changes, so the backlog is one line and one wake. A new one sets
                needs_model once, reason `security_alert`; loop-wake records the keys once the order has gone out.
                No open alerts is {alerts: []}. A missing or unreadable file is {error} and an `errors` line, never an
-               empty set: on hstb the file is read from exhosta over ssh (TICK_PREP_SSH_EXHOSTA), since exhosta is the
-               host that writes it (config#2009). A failed read on hstb names the ssh target and its message.
+               empty set: on wsl2 the file is read from homelab over ssh (TICK_PREP_SSH_HOMELAB), since homelab is the
+               host that writes it (config#2009). A failed read on wsl2 names the ssh target and its message.
   approval_cleared  the slots parked for a tool-approval prompt whose prompt has cleared (example_conf#1516).
                The orchestrator parks a worker on a pending approval with the note `approval waiting in T3
                thread <id>` (charter step 12) and nothing watched for the prompt to clear: the worker carried
@@ -203,12 +203,12 @@ Steps (each independent: one that fails reports its own error and the others sti
                The T3 state is opened only when a slot is approval-parked.
   worker_failed  the running slots whose worker thread has failed (example_conf#1655). A worker killed by an
                OOM kill sends no wake: its T3 thread goes `failed` ("Killed: out of memory.") and its slot stays
-               `running` until a model tick looks, up to a full cadence (two exhosta workers on 23 Nov 2026).
+               `running` until a model tick looks, up to a full cadence (two homelab workers on 23 Nov 2026).
                The running slots are read with `directives_effective.py --slots running` (the afk token), kept
                to the hosts of TICK_PREP_SLOT_HOSTS (default --host), and each worker thread is looked up
                with hooks/t3-thread-failed.py in the state of the host that holds it: this host's T3 state for
                its own slots (`--db`, see TICK_PREP_T3_DB), ssh to the other host for the rest (`BatchMode`,
-               5 s connect timeout, TICK_PREP_SSH_EXHOSTA / TICK_PREP_SSH_HSTB; the helper runs from that
+               5 s connect timeout, TICK_PREP_SSH_HOMELAB / TICK_PREP_SSH_WSL2; the helper runs from that
                host's deploy copy, ~/repos/agent-loop/hooks). A thread is failed when its latest provider
                turn failed, or when a `running` free OpenCode turn was refused on the free usage limit in
                OpenCode's log or database with no later progress in T3 (config#2163). The entry is {checked,
@@ -272,10 +272,10 @@ Steps (each independent: one that fails reports its own error and the others sti
                (example_conf#1345; the SessionStart `Settings drift:` line of example_conf#1206 only fires on a host
                that starts a session). Read-only: it runs `scripts/sync-settings.sh <env> --check`, never a sync, at
                most 3 at once, each with a 20 s limit (TICK_PREP_SETTINGS_DRIFT_TIMEOUT). Each host checks what it can
-               reach: on hstb, hstb and windows (over /mnt/c) locally and exhosta over ssh; on exhosta, exhosta locally and
-               hstb and windows over ssh to the HSTB host (windows is only readable from HSTB). ssh runs with
+               reach: on wsl2, wsl2 and windows (over /mnt/c) locally and homelab over ssh; on homelab, homelab locally and
+               wsl2 and windows over ssh to the WSL2 host (windows is only readable from WSL2). ssh runs with
                BatchMode and a 5 s ConnectTimeout. A host ssh cannot reach (exit 255) is probed once: its first
-               environment's answer stands for the others behind it, so a down HSTB host costs one timeout, not two.
+               environment's answer stands for the others behind it, so a down WSL2 host costs one timeout, not two.
                The entries are {env, verdict ok|drift|skipped|error, keys, line}, in the order above. `drift` carries the differing `keys` ([] for a
                missing live file or a formatting-only difference) and a `line` that names the owner step
                (`Settings drift: <env> (<keys>). Owner step, run on <host>: bash ~/repos/agent-loop/scripts/sync-settings.sh
@@ -326,16 +326,16 @@ Steps (each independent: one that fails reports its own error and the others sti
                gated tick does not wake every poll. Only the thread that holds the direction lease starts the
                child, on either host (example_conf#1355): false when the last answer loop-wake saved in
                DIR/direction.json was a quiet primary_alive or not_holder; a missing record counts as holding.
-  overnight    the overnight review's daily wake (example_conf#1510). From 04:00 Sydney, once the exhosta
+  overnight    the overnight review's daily wake (example_conf#1510). From 04:00 Sydney, once the homelab
                session-tasks run has written its `=== heartbeat (` block to ~/.argus/session-tasks-daily-logs/<date>.log
-               (read locally on exhosta, over ssh to it from HSTB), the entry is due and `new` unless wake.seen
+               (read locally on homelab, over ssh to it from WSL2), the entry is due and `new` unless wake.seen
                `overnight` already holds `overnight <date>`; a new one sets needs_model once, reason `overnight`,
                and loop-wake records the key and the pass time (`overnight_at`) once the order has gone out. With no
-               heartbeat it waits quietly (a run still going, an unreachable exhosta) until 09:00, then wakes anyway
+               heartbeat it waits quietly (a run still going, an unreachable homelab) until 09:00, then wakes anyway
                with the heartbeat part in error; from 12:00 a day with none is left to the run's failure notifier.
                Only the thread holding direction runs it ({skipped: not_holder} otherwise). A date is also not new when
-               exhosta's shared record (~/.argus/loop-wake/overnight.seen, hooks/overnight_seen.py: read over ssh from
-               HSTB) holds it, so a failover and reclaim never reviews one date twice; a record that cannot be read waits
+               homelab's shared record (~/.argus/loop-wake/overnight.seen, hooks/overnight_seen.py: read over ssh from
+               WSL2) holds it, so a failover and reclaim never reviews one date twice; a record that cannot be read waits
                like an unreachable run log. The entry is {date, key,
                due, new[, since, heartbeat, consolidation, briefing_flags, stars, captures]}, the parts read only
                when due, each one `{error}` on its own failure (also one `errors` line) so the woken tick does that
@@ -376,7 +376,7 @@ Settings (environment; the test seams):
   TICK_PREP_SLOTS    command run as `<cmd> --slots awaiting_ci` (and `all`, `running`, `parked`), printing loop-state's slot_list result (default:
                      python3 directives_effective.py beside this file)
   TICK_PREP_SLOT_HOSTS  the hosts whose awaiting_ci slots wake this host, comma-separated (default: --host). The
-                     HSTB lease holder sets hstb,exhosta, since it launches the exhosta slots too.
+                     WSL2 lease holder sets wsl2,homelab, since it launches the homelab slots too.
   TICK_PREP_NO_ETAG  non-empty: every `gh api` read goes straight to gh, with no conditional request (example_conf#1726);
                      the cache is also off for any TICK_PREP_GH other than the default `gh`. GH_ETAG_DIR and
                      GH_ETAG_CALLER are hooks/gh_etag.py's (its header).
@@ -406,21 +406,21 @@ Settings (environment; the test seams):
                      t3-stale.py beside this file; its own seams are in its header)
   TICK_PREP_SYNC_SETTINGS  command run as `<cmd> <env> --check` for a locally readable environment (default:
                      bash ../scripts/sync-settings.sh); TICK_PREP_SSH the ssh command (default ssh) and
-                     TICK_PREP_SSH_EXHOSTA / TICK_PREP_SSH_HSTB its host aliases (default exhosta / wsl)
-  TICK_PREP_SESSION_LOGS  the session-tasks run-log directory read on exhosta (default ~/.argus/session-tasks-daily-logs)
+                     TICK_PREP_SSH_HOMELAB / TICK_PREP_SSH_WSL2 its host aliases (default homelab / wsl)
+  TICK_PREP_SESSION_LOGS  the session-tasks run-log directory read on homelab (default ~/.argus/session-tasks-daily-logs)
   TICK_PREP_BRIEFING command run as `<cmd> <YYYY-MM-DD>` printing that day's briefing JSON (default: GET /briefings/<date>
                      on the notice board URL below, with its token)
   TICK_PREP_CAPTURE_DIR  the capture inbox (default ~/example_memory/00.INBOX)
   TICK_PREP_OVERNIGHT_FROM_HOUR  the Sydney hour the overnight step starts (default 4); tests set 24 to leave it off
-  TICK_PREP_OVERNIGHT_SEEN  the file exhosta keeps the shared `overnight <date>` keys in (see hooks/overnight_seen.py)
+  TICK_PREP_OVERNIGHT_SEEN  the file homelab keeps the shared `overnight <date>` keys in (see hooks/overnight_seen.py)
   TICK_PREP_T3       the t3 binary (default: t3 on PATH, else the active version under ~/.t3/runtime)
   TICK_PREP_CARD_PUSH  command run as `<cmd> --state-dir DIR --now ISO [--directives FILE]` with the open flags as
                      JSON on stdin, for the promotion-card push (default: python3 tick-card-push.py beside this file)
-  NOTICE_BOARD_URL   the board (default: https://<exhosta tailnet name>, as hooks/sample_board-client.mjs; on
-                     --host exhosta with neither set, the local board at http://127.0.0.1:3790, or
+  NOTICE_BOARD_URL   the board (default: https://<homelab tailnet name>, as hooks/sample_board-client.mjs; on
+                     --host homelab with neither set, the local board at http://127.0.0.1:3790, or
                      TICK_PREP_LOCAL_BOARD_URL);
                      NOTICE_BOARD_TOKEN or NOTICE_BOARD_TOKEN_FILE (default ~/.argus/sample_board/token)
-  LOOP_WAKE_HOST     the default for --host (default hstb)
+  LOOP_WAKE_HOST     the default for --host (default wsl2)
 """
 import argparse
 import base64
@@ -474,7 +474,7 @@ PROMOTED_SHOWN = 15
 QUEUED_STUCK = timedelta(minutes=30)
 NOTE_CAP = 80
 QUEUE_REF_CAP = 8
-LINK_LABEL = "exhosta"
+LINK_LABEL = "homelab"
 GHOST_CAP = 10
 RATE_FLOOR = 500
 LEDGER_LINES = 5000
@@ -494,8 +494,8 @@ BRIEFING_FLAGGED_SECTION = "flagged"
 HEARTBEAT_HEAD = "=== heartbeat ("
 CAPTURE_NAME = re.compile(r"_capture-\d+|-capture_\d+")
 SETTINGS_DRIFT_TIMEOUT_SECONDS = 20
-SETTINGS_DRIFT_ENVS = {"hstb": ("hstb", "windows", "exhosta"), "exhosta": ("exhosta", "hstb", "windows")}
-SETTINGS_OWNER_HOST = {"hstb": "HSTB", "windows": "HSTB", "exhosta": "exhosta"}
+SETTINGS_DRIFT_ENVS = {"wsl2": ("wsl2", "windows", "homelab"), "homelab": ("homelab", "wsl2", "windows")}
+SETTINGS_OWNER_HOST = {"wsl2": "WSL2", "windows": "WSL2", "homelab": "homelab"}
 # The deploy copy's directory name under ~/repos on the other hosts, as their shell expands it
 # (example_conf#1403): the old name until the repo is renamed, then `config`. The same name
 # scripts/config-root.sh resolves; the remote hosts are not probed, so the override is the switch.
@@ -1158,10 +1158,10 @@ def board_token():
 
 
 def board_base(host):
-    """The notice board's (and ops hub's) base URL: NOTICE_BOARD_URL, else the private exhosta tailnet name; on
-    exhosta, where the board listens locally, a host with neither reads the local board (example_conf#1462)."""
-    base = os.environ.get("NOTICE_BOARD_URL") or directives_effective.exhosta_url()
-    if not base and host == "exhosta":
+    """The notice board's (and ops hub's) base URL: NOTICE_BOARD_URL, else the private homelab tailnet name; on
+    homelab, where the board listens locally, a host with neither reads the local board (example_conf#1462)."""
+    base = os.environ.get("NOTICE_BOARD_URL") or directives_effective.homelab_url()
+    if not base and host == "homelab":
         base = os.environ.get("TICK_PREP_LOCAL_BOARD_URL") or LOCAL_BOARD_URL
     base = base.rstrip("/")
     if not base:
@@ -1419,12 +1419,12 @@ def flag_watch(state_dir, now, gh, write_state, errors, host):
 
 def settings_ssh_target(host, env):
     """The ssh target that reads `env`'s live file from this host, or None for an environment it reads itself
-    (its own, and windows from HSTB over /mnt/c)."""
-    if env == host or (env == "windows" and host == "hstb"):
+    (its own, and windows from WSL2 over /mnt/c)."""
+    if env == host or (env == "windows" and host == "wsl2"):
         return None
-    if env == "exhosta":
-        return os.environ.get("TICK_PREP_SSH_EXHOSTA") or "exhosta"
-    return os.environ.get("TICK_PREP_SSH_HSTB") or "wsl"
+    if env == "homelab":
+        return os.environ.get("TICK_PREP_SSH_HOMELAB") or "homelab"
+    return os.environ.get("TICK_PREP_SSH_WSL2") or "wsl"
 
 
 def settings_check_command(host, env):
@@ -1621,7 +1621,7 @@ def uptime_seconds():
 
 
 def read_link(command):
-    """The exhosta entry of `t3 environment list --json`, or None when it is not listed. StepError or ValueError on a bad read."""
+    """The homelab entry of `t3 environment list --json`, or None when it is not listed. StepError or ValueError on a bad read."""
     listing = json.loads(run(command, ["environment", "list", "--json"]))
     if not isinstance(listing, list):
         raise ValueError("not a list")
@@ -1635,7 +1635,7 @@ def link_expired(entry, now):
 
 
 def t3_link(command, now, errors):
-    """The exhosta link: listed, and not expired. A t3 that fails is an error, never an expired link.
+    """The homelab link: listed, and not expired. A t3 that fails is an error, never an expired link.
 
     Right after a boot the tailnet and the T3 server come up late (example_conf#1641), so a read that fails or
     finds the link unreachable inside LINK_BOOT_WINDOW_SECONDS of boot is repeated for up to
@@ -1644,7 +1644,7 @@ def t3_link(command, now, errors):
     uptime = uptime_seconds()
     booting = uptime is not None and uptime < LINK_BOOT_WINDOW_SECONDS
     deadline = time.monotonic() + (LINK_RETRY_SECONDS if booting else 0)
-    after_boot = " (transient after boot: HSTB up {} min, clears when the link answers)".format(int((uptime or 0) // 60))
+    after_boot = " (transient after boot: WSL2 up {} min, clears when the link answers)".format(int((uptime or 0) // 60))
     while True:
         try:
             entry = read_link(command)
@@ -1888,7 +1888,7 @@ def batch_pr_reads(pr_slots, gh):
 
 def slot_hosts(host):
     """The hosts whose awaiting_ci slots this host watches: TICK_PREP_SLOT_HOSTS (comma-separated), else its own.
-    The HSTB lease holder launches exhosta slots too (argus/58), so its service sets hstb,exhosta."""
+    The WSL2 lease holder launches homelab slots too (argus/58), so its service sets wsl2,homelab."""
     listed = [h.strip() for h in (os.environ.get("TICK_PREP_SLOT_HOSTS") or "").split(",") if h.strip()]
     return listed or [host]
 
@@ -2422,15 +2422,15 @@ def approval_cleared(command, host, seen, errors):
 
 
 SECURITY_ALERTS_FILE = Path(".argus") / "dependabot-alerts.json"
-SECURITY_ALERTS_WRITER = "exhosta"
+SECURITY_ALERTS_WRITER = "homelab"
 SECURITY_ALERTS_TIMEOUT_SECONDS = 30
 
 
 def security_alerts_text(host):
-    """The text of the alerts file scripts/dependabot-alerts.py writes on exhosta (example_conf#1894, config#2009).
+    """The text of the alerts file scripts/dependabot-alerts.py writes on homelab (example_conf#1894, config#2009).
 
-    The file is read here when this host has it. A HSTB host that holds `direction` does not run the writer, so
-    it reads exhosta's copy over ssh, as the gate reads do. StepError when the file cannot be read: a missing
+    The file is read here when this host has it. A WSL2 host that holds `direction` does not run the writer, so
+    it reads homelab's copy over ssh, as the gate reads do. StepError when the file cannot be read: a missing
     file is a fault, not an empty set. An explicit TICK_PREP_SECURITY_ALERTS path is read only where it is.
     """
     explicit = os.environ.get("TICK_PREP_SECURITY_ALERTS")
@@ -2909,10 +2909,10 @@ def session_log_path(date):
 
 
 def session_log_text(host, date):
-    """The tail of the exhosta session-tasks run log for `date`, or None when there is no such log (yet).
-    Read locally on exhosta (TICK_PREP_SESSION_LOGS), else over ssh to it. Raises StepError when exhosta
+    """The tail of the homelab session-tasks run log for `date`, or None when there is no such log (yet).
+    Read locally on homelab (TICK_PREP_SESSION_LOGS), else over ssh to it. Raises StepError when homelab
     cannot be reached or the read fails for another reason than a missing file."""
-    if host == "exhosta":
+    if host == "homelab":
         directory = Path(os.environ.get("TICK_PREP_SESSION_LOGS") or Path.home() / ".argus" / "session-tasks-daily-logs")
         try:
             with open(directory / "{}.log".format(date), "rb") as handle:
@@ -2924,7 +2924,7 @@ def session_log_text(host, date):
         except OSError as exc:
             raise StepError("the run log could not be read: {}".format(exc.strerror or exc))
     ssh = os.environ.get("TICK_PREP_SSH") or "ssh"
-    target = os.environ.get("TICK_PREP_SSH_EXHOSTA") or "exhosta"
+    target = os.environ.get("TICK_PREP_SSH_HOMELAB") or "homelab"
     remote = 'tail -c {} "$HOME/.argus/session-tasks-daily-logs/{}.log"'.format(OVERNIGHT_LOG_TAIL, date)
     try:
         done = subprocess.run(shlex.split(ssh) + ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", target, remote],
@@ -2933,7 +2933,7 @@ def session_log_text(host, date):
         raise StepError("the run log could not be read over ssh: {}".format(exc))
     if done.returncode == SSH_FAILED:
         lines = done.stderr.strip().splitlines()
-        raise StepError("exhosta is unreachable over ssh: {}".format(lines[-1] if lines else "no message"))
+        raise StepError("homelab is unreachable over ssh: {}".format(lines[-1] if lines else "no message"))
     return done.stdout if done.returncode == 0 else None
 
 
@@ -3206,7 +3206,7 @@ def hygiene_slot(now):
 def holds_direction(state_dir):
     """False when the last answer loop-wake saved for the direction role told this thread it holds no lease.
 
-    loop-state answers a non-holder with a quiet primary_alive (a exhosta standby while the primary lives)
+    loop-state answers a non-holder with a quiet primary_alive (a homelab standby while the primary lives)
     or not_holder. A missing, unreadable or other record counts as holding: loop-wake still sends a
     non-holder no tick (example_conf#1279), so a wrong yes costs a held-back order, never a second child.
     """
@@ -3232,7 +3232,7 @@ def read_since(state_dir, now):
         return now - DEFAULT_LOOKBACK
 
 
-def build(state_dir, now, directives_file=None, write_state=True, host="hstb"):
+def build(state_dir, now, directives_file=None, write_state=True, host="wsl2"):
     backlog = os.environ.get("TICK_PREP_BACKLOG") or "python3 {}".format(shlex.quote(str(HERE / "backlog-labels.py")))
     gh = os.environ.get("TICK_PREP_GH") or "gh"
     slots_command = os.environ.get("TICK_PREP_SLOTS") or "python3 {}".format(shlex.quote(str(HERE / "directives_effective.py")))
@@ -3345,8 +3345,8 @@ def build(state_dir, now, directives_file=None, write_state=True, host="hstb"):
     order["overnight"] = overnight(state_dir, now, host, gh, seen, low, errors)
     if order["overnight"]["due"] and order["overnight"]["new"]:
         reasons.append("overnight")
-    if host == "exhosta":
-        order["t3_link"] = {"skipped": "exhosta"}
+    if host == "homelab":
+        order["t3_link"] = {"skipped": "homelab"}
     else:
         order["t3_link"] = t3_link(os.environ.get("TICK_PREP_T3"), now, errors)
         problem = order["t3_link"].get("problem")
@@ -3379,8 +3379,8 @@ def main(argv):
     parser.add_argument("--now", help="ISO date-time; default the current time")
     parser.add_argument("--out", help="write the work order here (mode 600) instead of stdout")
     parser.add_argument("--directives", help="a saved directives_read result: it gates the trunk_health step, which checks every active repo")
-    parser.add_argument("--host", choices=("hstb", "exhosta"), default=os.environ.get("LOOP_WAKE_HOST") or "hstb",
-                        help="the T3 link step belongs to the HSTB primary; hygiene follows the direction lease")
+    parser.add_argument("--host", choices=("wsl2", "homelab"), default=os.environ.get("LOOP_WAKE_HOST") or "wsl2",
+                        help="the T3 link step belongs to the WSL2 primary; hygiene follows the direction lease")
     parser.add_argument("--no-state", action="store_true", help="do not write the join-time cache or flags.last (a dry run)")
     args = parser.parse_args(argv)
     try:

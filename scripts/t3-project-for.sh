@@ -6,7 +6,7 @@
 # Matches `repositoryIdentity.canonicalKey` == `github.com/<owner>/<repo>` exactly (case-insensitive,
 # as GitHub names are) and skips archived and deleted projects. It never matches on a title or a
 # name prefix: the tick once took the archived `bapp_7` for `atto` that way and reported no project.
-# Several files (pages of the list, or the hstb and exhosta lists) are merged. Pass the list of the
+# Several files (pages of the list, or the wsl2 and homelab lists) are merged. Pass the list of the
 # host the slot runs on: a project id is only valid in its own T3 environment.
 #
 # Prints the project id on stdout. Exit 0 found; 2 usage error or unusable input (empty, not JSON,

@@ -18,7 +18,7 @@ directives() {  # directives <record as YAML, with a version: line>: a saved dir
   directives_result "$1" > "$FIX/directives.json"
 }
 
-BASE=$'version: 3\ncadence_minutes: 30\nmax_slots: 2\nhost_caps:\n  hstb: 2\n  exhosta: 1\nrepo_holds: []\ntake_next: []\nordering: []'
+BASE=$'version: 3\ncadence_minutes: 30\nmax_slots: 2\nhost_caps:\n  wsl2: 2\n  homelab: 1\nrepo_holds: []\ntake_next: []\nordering: []'
 OV=$'overrides:\n  - key: max_slots\n    value: 1\n    until: 2026-11-04T18:00:00+11:00\n    reason: "Owner, 4 Nov 2026 11:00 AEDT: limit to one slot"'
 
 @test "directives_effective: the unit tests pass" {
@@ -46,7 +46,7 @@ OV=$'overrides:\n  - key: max_slots\n    value: 1\n    until: 2026-11-04T18:00:0
 @test "directives_effective: --field host_caps prints host=N pairs and an absent key prints nothing" {
   directives "$BASE"
   run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --field host_caps
-  [ "$output" = "hstb=2,exhosta=1" ]
+  [ "$output" = "wsl2=2,homelab=1" ]
   run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --field max_load
   [ "$status" -eq 0 ]
   [ -z "$output" ]
@@ -87,10 +87,10 @@ STUB
 @test "directives_effective: --lease calls loop-state's lease_read and prints its owner_threads (config#2631)" {
   directives "$BASE"
   loop_state
-  echo '{"owner_threads":{"hstb":"thread-hstb-chat","exhosta":null}}' > "$FIX/directives.json"
+  echo '{"owner_threads":{"wsl2":"thread-wsl2-chat","homelab":null}}' > "$FIX/directives.json"
   run python3 "$REPO_ROOT/hooks/directives_effective.py" --lease
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.owner_threads.hstb, (.owner_threads.exhosta // "none")' <<<"$output" | paste -sd, -)" = "thread-hstb-chat,none" ]
+  [ "$(jq -r '.owner_threads.wsl2, (.owner_threads.homelab // "none")' <<<"$output" | paste -sd, -)" = "thread-wsl2-chat,none" ]
   grep -q '"name": "lease_read"' "$FIX/curl.args"
   run python3 "$REPO_ROOT/hooks/directives_effective.py" --lease --field max_slots
   [ "$status" -eq 64 ]
@@ -137,44 +137,44 @@ STUB
 }
 
 @test "directives_effective: --host resolves the gates for that host and drops host_gates (#1097)" {
-  directives "$BASE"$'\nmax_load: 6\nmax_memory_pressure: 20\nhost_gates:\n  exhosta:\n    max_load: 10\n    max_io_pressure: 60'
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host exhosta
+  directives "$BASE"$'\nmax_load: 6\nmax_memory_pressure: 20\nhost_gates:\n  homelab:\n    max_load: 10\n    max_io_pressure: 60'
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host homelab
   [ "$status" -eq 0 ]
-  jq -e '.max_load == 10 and .max_io_pressure == 60 and .max_memory_pressure == 20 and .host == "exhosta" and (has("host_gates") | not)' <<<"$output"
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host hstb
+  jq -e '.max_load == 10 and .max_io_pressure == 60 and .max_memory_pressure == 20 and .host == "homelab" and (has("host_gates") | not)' <<<"$output"
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host wsl2
   jq -e '.max_load == 6 and (has("max_io_pressure") | not)' <<<"$output"
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host exhosta --field max_load
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host homelab --field max_load
   [ "$output" = 10 ]
 }
 
 @test "directives_effective: without --host the host_gates stay in the output (#1097)" {
-  directives "$BASE"$'\nmax_load: 6\nhost_gates:\n  exhosta:\n    max_load: 10'
+  directives "$BASE"$'\nmax_load: 6\nhost_gates:\n  homelab:\n    max_load: 10'
   run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json"
-  jq -e '.max_load == 6 and .host_gates.exhosta.max_load == 10' <<<"$output"
+  jq -e '.max_load == 6 and .host_gates.homelab.max_load == 10' <<<"$output"
 }
 
-@test "directives_effective: --host takes only hstb or exhosta (#1097)" {
+@test "directives_effective: --host takes only wsl2 or homelab (#1097)" {
   directives "$BASE"
   run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host mac
   [ "$status" -ne 0 ]
 }
 
 @test "directives_effective: max_disk_percent resolves per host and a live override beats it (#390)" {
-  directives "$BASE"$'\nmax_disk_percent: 90\nhost_gates:\n  exhosta:\n    max_disk_percent: 85'
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host exhosta --field max_disk_percent
+  directives "$BASE"$'\nmax_disk_percent: 90\nhost_gates:\n  homelab:\n    max_disk_percent: 85'
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host homelab --field max_disk_percent
   [ "$output" = 85 ]
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host hstb --field max_disk_percent
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host wsl2 --field max_disk_percent
   [ "$output" = 90 ]
-  directives "$BASE"$'\nmax_disk_percent: 90\nhost_gates:\n  exhosta:\n    max_disk_percent: 85\noverrides:\n  - key: max_disk_percent\n    value: 70\n    until: 2026-11-30T18:00:00+11:00\n    reason: "Owner: tighter while the disk is cleaned"'
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --now 2026-11-07T12:00:00+11:00 --host exhosta --field max_disk_percent
+  directives "$BASE"$'\nmax_disk_percent: 90\nhost_gates:\n  homelab:\n    max_disk_percent: 85\noverrides:\n  - key: max_disk_percent\n    value: 70\n    until: 2026-11-30T18:00:00+11:00\n    reason: "Owner: tighter while the disk is cleaned"'
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --now 2026-11-07T12:00:00+11:00 --host homelab --field max_disk_percent
   [ "$output" = 70 ]
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --now 2026-12-01T12:00:00+11:00 --host exhosta --field max_disk_percent
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --now 2026-12-01T12:00:00+11:00 --host homelab --field max_disk_percent
   [ "$output" = 85 ]
 }
 
 @test "directives_effective: a file without max_disk_percent prints it as empty (#390)" {
   directives "$BASE"
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host exhosta --field max_disk_percent
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --file "$FIX/directives.json" --host homelab --field max_disk_percent
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }

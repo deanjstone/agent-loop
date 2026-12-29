@@ -60,11 +60,11 @@ ANTIGRAVITY_GEMINI_MODELS = ("gemini-4-neon", "gemini-4-hydrogen", "gemini-4-car
 ANTIGRAVITY_DEFAULT_MODEL = ANTIGRAVITY_GEMINI_MODELS[0]
 ANTIGRAVITY_GEMINI_RE = re.compile(r"^gemini-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
 PROBE_MAX_AGE_SECONDS = 30 * 60
-EXHOSTA_HAIKU_BAR_RE = re.compile(
+HOMELAB_HAIKU_BAR_RE = re.compile(
     r"(?:"
-    r"\bexhosta\b[^.;\n]*\bstays?\s+on\s+(?:claude|haiku|claude\s+haiku)\b"
-    r"|\b(?:no|not|never|do\s+not|don'?t)\b[^.;\n]*\b(?:antigravity|gemini)\b[^.;\n]*\bexhosta\b"
-    r"|\bexhosta\b[^.;\n]*\b(?:no|not|never|bar(?:red)?|exclude[ds]?)\b[^.;\n]*\b(?:antigravity|gemini)\b"
+    r"\bhomelab\b[^.;\n]*\bstays?\s+on\s+(?:claude|haiku|claude\s+haiku)\b"
+    r"|\b(?:no|not|never|do\s+not|don'?t)\b[^.;\n]*\b(?:antigravity|gemini)\b[^.;\n]*\bhomelab\b"
+    r"|\bhomelab\b[^.;\n]*\b(?:no|not|never|bar(?:red)?|exclude[ds]?)\b[^.;\n]*\b(?:antigravity|gemini)\b"
     r")",
     re.IGNORECASE,
 )
@@ -448,7 +448,7 @@ def remote_save_cmd(argv):
 
 def file_launch_step(fields, launch, selection):
     """Section 1 on the file route (config#2238, config#2787): one bash call that hands the saved brief
-    to the opener (locally, or over ssh to exhosta), so the brief is never copied through the model.
+    to the opener (locally, or over ssh to homelab), so the brief is never copied through the model.
     The opener starts the thread on a worktree off origin/main, as the inline JSON does; it sends no
     clientRequestId, so a lost reply is checked on t3_thread_list before any retry."""
     args = [
@@ -751,11 +751,11 @@ def _antigravity_bar_reason(data, now, repo, number, host, project_dir):
         texts += [entry["order"] for entry in live_standing_orders(data, now)]
         texts += [entry for entry in (data.get("ordering") or []) if isinstance(entry, str)]
 
-    if host == "exhosta":
+    if host == "homelab":
         for text in texts:
             for sentence in re.split(r"[.;\n]+", text):
-                if EXHOSTA_HAIKU_BAR_RE.search(sentence):
-                    return "barred for host exhosta by standing order (stays on Claude Haiku)"
+                if HOMELAB_HAIKU_BAR_RE.search(sentence):
+                    return "barred for host homelab by standing order (stays on Claude Haiku)"
 
     repo_name = repo.split("/", 1)[1] if "/" in repo else repo
     ticket_key = None if (number and number.isdigit()) else (number or None)
@@ -778,7 +778,7 @@ def resolve_antigravity(argv):
     ag_model = fields.get("antigravity_model", "")
     repo = fields.get("repo", "")
     number = fields.get("number", "")
-    host = fields.get("host", "hstb")
+    host = fields.get("host", "wsl2")
     project_dir = fields.get("project_dir", "")
     providers_file = fields.get("providers_file", "")
     providers_is_blockers = fields.get("providers_is_blockers") == "1"

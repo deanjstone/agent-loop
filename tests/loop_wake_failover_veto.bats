@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 #
-# hooks/loop-wake.sh on exhosta does not start a failover while the primary answers
-# (example_conf#1640). HSTB booted at 09:27 AEDT on 23 Nov 2026 and its tick ran at 09:30-09:36;
-# exhosta sent its `failover` wake at 09:32 because liveness counts missed ticks and the last one
+# hooks/loop-wake.sh on homelab does not start a failover while the primary answers
+# (example_conf#1640). WSL2 booted at 09:27 AEDT on 23 Nov 2026 and its tick ran at 09:30-09:36;
+# homelab sent its `failover` wake at 09:32 because liveness counts missed ticks and the last one
 # was old. loop-state decides on the old tick time; this run adds the check that the primary is
 # gone now: `tailscale ping` on the primary's tailnet name (the private value
 # EXAMPLE_REPO_TAILNET_HOST_HSTB). A pong turns the failover answer into a quiet primary_alive one
@@ -17,7 +17,7 @@ eval "$(declare -f setup | sed '1s/^setup/helper_setup/')"
 
 setup() {
   helper_setup
-  export LOOP_WAKE_HOST=exhosta
+  export LOOP_WAKE_HOST=homelab
   unset EXAMPLE_REPO_TAILNET_HOST_HSTB
   mkdir -p "$HOME/.argus/private"
   printf 'primary.tailnet.test\n' > "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_HSTB"
@@ -187,8 +187,8 @@ PY
   [ ! -f "$STUB/tailscale.log" ]
 }
 
-@test "veto: on HSTB nothing is pinged" {
-  export LOOP_WAKE_HOST=hstb
+@test "veto: on WSL2 nothing is pinged" {
+  export LOOP_WAKE_HOST=wsl2
   run_wake
   [ ! -f "$STUB/tailscale.log" ]
   [ "$(sends)" -eq 1 ]
@@ -200,16 +200,16 @@ PY
   [ ! -f "$HOME/.argus/loop-wake/failover-veto.since" ]
 }
 
-# ── No-failover order and HSTB tick stalled alert (config#2179) ──────────────
+# ── No-failover order and WSL2 tick stalled alert (config#2179) ──────────────
 
 bar_failover_directives() {
-  directives $'version: 208\nmax_slots: 2\nhost_caps:\n  hstb: 2\n  exhosta: 0\nordering:\n  - "HSTB is the only orchestration env. Only the HSTB tick holds the direction and afk leases. The exhosta standby never calls lease_failover."'
+  directives $'version: 208\nmax_slots: 2\nhost_caps:\n  wsl2: 2\n  homelab: 0\nordering:\n  - "WSL2 is the only orchestration env. Only the WSL2 tick holds the direction and afk leases. The homelab standby never calls lease_failover."'
 }
 
-@test "no-failover: with exhosta barred, unreachable primary past grace wakes no exhosta tick and sends no stall alert" {
+@test "no-failover: with homelab barred, unreachable primary past grace wakes no homelab tick and sends no stall alert" {
   bar_failover_directives
   ping_stub 1
-  printf 'exhosta-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
+  printf 'homelab-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
   LOOP_WAKE_FAILOVER_GRACE=0 run_wake
   [ "$(sends)" -eq 0 ]
   [ ! -f "$STUB/open-thread.log" ]
@@ -227,7 +227,7 @@ PY
   done
 }
 
-@test "no-failover: with exhosta barred, missing primary tailnet name still bars failover" {
+@test "no-failover: with homelab barred, missing primary tailnet name still bars failover" {
   bar_failover_directives
   rm -f "$HOME/.argus/private/EXAMPLE_REPO_TAILNET_HOST_HSTB"
   run_wake
@@ -235,7 +235,7 @@ PY
   grep -q 'failover barred' "$STUB/out"
 }
 
-@test "no-failover: when directives cannot be read from loop-state, exhosta fails closed and wakes nothing" {
+@test "no-failover: when directives cannot be read from loop-state, homelab fails closed and wakes nothing" {
   touch "$STUB/curl_fails_mcp"
   printf 'https://hook.test/secret\n' > "$HOME/.argus/loop-wake/tick-webhook.url"
   run run_wake
@@ -244,14 +244,14 @@ PY
   [ ! -f "$STUB/hook.calls" ]
 }
 
-@test "no-failover: when the directives bar check errors, exhosta fails closed and wakes nothing" {
+@test "no-failover: when the directives bar check errors, homelab fails closed and wakes nothing" {
   ping_stub 1
-  # Push a deploy copy whose directives_effective.py lacks exhosta_failover_barred so sync-deploy-copy succeeds
+  # Push a deploy copy whose directives_effective.py lacks homelab_failover_barred so sync-deploy-copy succeeds
   # and the bar check raises while version/fields still read.
   python3 - "$HOME/deploy/hooks/directives_effective.py" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
-p.write_text(p.read_text().replace("def exhosta_failover_barred(", "def _broken_exhosta_failover_barred("))
+p.write_text(p.read_text().replace("def homelab_failover_barred(", "def _broken_homelab_failover_barred("))
 PY
   git -C "$HOME/deploy" -c user.email=t@t -c user.name=t commit -q -am "break failover bar helper"
   git -C "$HOME/deploy" push -q origin HEAD:refs/heads/deploy
@@ -260,9 +260,9 @@ PY
   grep -q 'failover barred (fail closed)' "$STUB/out"
 }
 
-@test "no-failover: when veto expires with exhosta barred, alerts owner chat that HSTB tick is stalled and wakes no exhosta tick" {
+@test "no-failover: when veto expires with homelab barred, alerts owner chat that WSL2 tick is stalled and wakes no homelab tick" {
   bar_failover_directives
-  printf 'exhosta-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
+  printf 'homelab-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
   printf 'https://hook.test/secret\n' > "$HOME/.argus/loop-wake/tick-webhook.url"
   run_wake
   [ ! -f "$STUB/hook.calls" ]
@@ -273,24 +273,24 @@ PY
   run_wake
   [ ! -f "$STUB/hook.calls" ]
   [ ! -f "$STUB/open-thread.log" ]
-  [ "$(grep -c '^thread send exhosta-owner-chat-123 ' "$STUB/t3.log")" -eq 1 ]
-  ! grep -q '^thread send thread-direction-hstb ' "$STUB/t3.log"
+  [ "$(grep -c '^thread send homelab-owner-chat-123 ' "$STUB/t3.log")" -eq 1 ]
+  ! grep -q '^thread send thread-direction-wsl2 ' "$STUB/t3.log"
   grep -q '\[tick-report\]' "$STUB/t3.log"
   grep -q 'CRITICAL:' "$STUB/t3.log"
-  grep -qi 'HSTB tick.*stalled' "$STUB/t3.log"
+  grep -qi 'WSL2 tick.*stalled' "$STUB/t3.log"
   [ -f "$HOME/.argus/loop-wake/primary-stalled.alerted" ]
   grep -q 'primary stalled alert sent' "$HOME/.argus/loop-wake/events.log"
   [ ! -f "$STUB/notify.log" ]
 }
 
-@test "no-failover: stalled alert reads owner_threads.exhosta from lease_read ahead of stale owner.thread" {
+@test "no-failover: stalled alert reads owner_threads.homelab from lease_read ahead of stale owner.thread" {
   bar_failover_directives
   printf 'stale-owner-chat\n' > "$HOME/.argus/loop-wake/owner.thread"
   cat > "$STUB/curl" <<EOF
 #!/usr/bin/env bash
 case "\$*" in */mcp\ *|*/mcp)
   if [[ "\$*" == *lease_read* ]]; then
-    python3 -c 'import json; print(json.dumps({"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":json.dumps({"leases":{},"owner_threads":{"hstb":"hstb-chat","exhosta":"lease-exhosta-chat"}})}]}}))'
+    python3 -c 'import json; print(json.dumps({"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":json.dumps({"leases":{},"owner_threads":{"wsl2":"wsl2-chat","homelab":"lease-homelab-chat"}})}]}}))'
   else
     python3 -c 'import json,sys; print(json.dumps({"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":open(sys.argv[1]).read()}]}}))' "$STUB/directives.json"
   fi
@@ -309,21 +309,21 @@ EOF
   run_wake
   echo $(( $(date +%s) - 7300 )) > "$HOME/.argus/loop-wake/failover-veto.since"
   run_wake
-  [ "$(grep -c '^thread send lease-exhosta-chat ' "$STUB/t3.log")" -eq 1 ]
+  [ "$(grep -c '^thread send lease-homelab-chat ' "$STUB/t3.log")" -eq 1 ]
   ! grep -q 'stale-owner-chat' "$STUB/t3.log"
 }
 
-@test "no-failover: stalled alert fires once per incident and clears when HSTB ticks again" {
+@test "no-failover: stalled alert fires once per incident and clears when WSL2 ticks again" {
   bar_failover_directives
-  printf 'exhosta-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
+  printf 'homelab-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
   run_wake
   echo $(( $(date +%s) - 7300 )) > "$HOME/.argus/loop-wake/failover-veto.since"
   run_wake
-  [ "$(grep -c '^thread send exhosta-owner-chat-123 ' "$STUB/t3.log")" -eq 1 ]
+  [ "$(grep -c '^thread send homelab-owner-chat-123 ' "$STUB/t3.log")" -eq 1 ]
   # Second poll in the same stall does not re-send.
   run_wake
-  [ "$(grep -c '^thread send exhosta-owner-chat-123 ' "$STUB/t3.log")" -eq 1 ]
-  # HSTB ticks again: marker clears and events.log records it.
+  [ "$(grep -c '^thread send homelab-owner-chat-123 ' "$STUB/t3.log")" -eq 1 ]
+  # WSL2 ticks again: marker clears and events.log records it.
   answer '{"wake": false, "reason": "primary_alive", "recorded": true}'
   run_wake
   [ ! -f "$HOME/.argus/loop-wake/primary-stalled.alerted" ]
@@ -343,24 +343,24 @@ BR
   echo $(( $(date +%s) - 7300 )) > "$HOME/.argus/loop-wake/failover-veto.since"
   run_wake
   [ "$(sends)" -eq 0 ]
-  [ "$(grep -c 'HSTB tick stalled' "$STUB/brrr.log")" -eq 1 ]
+  [ "$(grep -c 'WSL2 tick stalled' "$STUB/brrr.log")" -eq 1 ]
   grep -q -- '--level active' "$STUB/brrr.log"
   [ -f "$HOME/.argus/loop-wake/primary-stalled.alerted" ]
 }
 
 @test "no-failover: stalled alert falls back to notify cmd when sending to owner chat fails" {
   bar_failover_directives
-  printf 'exhosta-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
+  printf 'homelab-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
   touch "$STUB/t3_fails"
   run_wake
   echo $(( $(date +%s) - 7300 )) > "$HOME/.argus/loop-wake/failover-veto.since"
   run_wake
-  [ "$(grep -c 'HSTB tick appears stalled' "$STUB/notify.log")" -eq 1 ]
+  [ "$(grep -c 'WSL2 tick appears stalled' "$STUB/notify.log")" -eq 1 ]
   [ -f "$HOME/.argus/loop-wake/primary-stalled.alerted" ]
 }
 
 @test "no-failover: a live allow_lease_failover override lifts the bar and lets failover stand" {
-  directives $'version: 209\nmax_slots: 2\nhost_caps:\n  hstb: 2\n  exhosta: 0\nordering:\n  - "HSTB is the only orchestration env. The exhosta standby never calls lease_failover."\noverrides:\n  - {key: allow_lease_failover, value: true, until: "2099-01-01T00:00:00+11:00", reason: "Owner temp failover"}'
+  directives $'version: 209\nmax_slots: 2\nhost_caps:\n  wsl2: 2\n  homelab: 0\nordering:\n  - "WSL2 is the only orchestration env. The homelab standby never calls lease_failover."\noverrides:\n  - {key: allow_lease_failover, value: true, until: "2099-01-01T00:00:00+11:00", reason: "Owner temp failover"}'
   run_wake
   echo $(( $(date +%s) - 7300 )) > "$HOME/.argus/loop-wake/failover-veto.since"
   rm -f "$HOME/.argus/loop-wake/direction.tick"
@@ -372,7 +372,7 @@ BR
 
 @test "no-failover: primary going offline after an earlier veto does not fire a stalled-while-pinging alert" {
   bar_failover_directives
-  printf 'exhosta-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
+  printf 'homelab-owner-chat-123\n' > "$HOME/.argus/loop-wake/owner.thread"
   run_wake
   echo $(( $(date +%s) - 7300 )) > "$HOME/.argus/loop-wake/failover-veto.since"
   ping_stub 1

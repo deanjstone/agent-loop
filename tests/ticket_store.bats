@@ -145,10 +145,10 @@ SH
   export TICKET_STORE_CMD="$fake_cli"
 
   cat >"$BATS_TEST_TMPDIR/directives.json" <<'JSON'
-{"version":1,"record":{"repo_holds":[],"take_next":[],"order_groups":["bug","security","exhosta","map_child","rest"],"map_order":[]}}
+{"version":1,"record":{"repo_holds":[],"take_next":[],"order_groups":["bug","security","homelab","map_child","rest"],"map_order":[]}}
 JSON
   cat >"$BATS_TEST_TMPDIR/slots.json" <<'JSON'
-{"slots":[{"issue":"ticket:store-slotted-d4e5f6","state":"running","host":"hstb"}]}
+{"slots":[{"issue":"ticket:store-slotted-d4e5f6","state":"running","host":"wsl2"}]}
 JSON
   export BACKLOG_DIRECTIVES="$BATS_TEST_TMPDIR/directives.json"
   export BACKLOG_SLOTS="$BATS_TEST_TMPDIR/slots.json"

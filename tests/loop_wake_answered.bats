@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 #
 # hooks/loop-wake.sh checks that a webhook wake took effect (example_conf#1639). On 23 Nov 2026 at 09:32
-# AEDT the exhosta standby was woken for a failover: loop-wake POSTed the tick webhook and got HTTP 202, but
-# the T3 server on exhosta restarted for an update one second later (09:32:22), so the relay found the origin
-# down and the delivery was lost. No run started, the leases stayed on HSTB, and nothing noticed. A 2xx is the
+# AEDT the homelab standby was woken for a failover: loop-wake POSTed the tick webhook and got HTTP 202, but
+# the T3 server on homelab restarted for an update one second later (09:32:22), so the relay found the origin
+# down and the delivery was lost. No run started, the leases stayed on WSL2, and nothing noticed. A 2xx is the
 # relay accepting the POST, not a run starting. The run now reads the thread's run count before the POST and
 # looks for a higher one afterwards: with none inside LOOP_WAKE_ANSWER_WAIT it posts once more, and with none
 # after that it logs `wake_unanswered`, pushes once and leaves the tick unrecorded so the next poll wakes again.
@@ -22,13 +22,13 @@ setup_answered() {
 
 # show_runs <n>: the thread has run <n> times before the first POST (the default answer).
 show_runs() {
-  printf '{"thread": {"threadId": "thread-direction-hstb", "status": "completed", "activeRunId": null, "runCount": %s}, "messages": []}\n' "$1" \
+  printf '{"thread": {"threadId": "thread-direction-wsl2", "status": "completed", "activeRunId": null, "runCount": %s}, "messages": []}\n' "$1" \
     > "$STUB/thread_show.json"
 }
 
 # after_posts <posts> <runs>: once the webhook has been POSTed <posts> times the thread shows <runs> runs.
 after_posts() {
-  printf '{"thread": {"threadId": "thread-direction-hstb", "status": "running", "activeRunId": "run:x", "runCount": %s}, "messages": []}\n' "$2" \
+  printf '{"thread": {"threadId": "thread-direction-wsl2", "status": "running", "activeRunId": "run:x", "runCount": %s}, "messages": []}\n' "$2" \
     > "$STUB/thread_show.after.$1.json"
 }
 
@@ -128,7 +128,7 @@ pushes() { grep -c 'Aquila wake unanswered\|wake_unanswered' "$STUB/notify.log" 
 
 @test "unanswered: a thread show with no run count skips the check (a T3 that predates it)" {
   setup_answered
-  echo '{"thread": {"threadId": "thread-direction-hstb", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
+  echo '{"thread": {"threadId": "thread-direction-wsl2", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
   run_wake
   [ "$(posts)" -eq 1 ]
   ! grep -q wake_unanswered <(events)
@@ -160,8 +160,8 @@ pushes() { grep -c 'Aquila wake unanswered\|wake_unanswered' "$STUB/notify.log" 
 printf '%s\n' "\$*" >> "$STUB/brrr.log"
 BR
   chmod +x "$STUB/brrr-notify"
-  LOOP_WAKE_HOST=exhosta run_wake
+  LOOP_WAKE_HOST=homelab run_wake
   [ "$(grep -c 'wake unanswered' "$STUB/brrr.log")" -eq 1 ]
   grep -q -- '--level active' "$STUB/brrr.log"
-  grep -q 'direction: failover' "$STUB/brrr.log" || grep -q 'exhosta' "$STUB/brrr.log"
+  grep -q 'direction: failover' "$STUB/brrr.log" || grep -q 'homelab' "$STUB/brrr.log"
 }

@@ -2,7 +2,7 @@
 #
 # hooks/t3-thread-failed.py (example_conf#1655): reads this host's T3 state, read-only, and says which
 # worker threads ended on a failed turn, with the error text. tick-prep runs it locally, or over ssh for a
-# exhosta slot, to find a worker that died (an OOM kill) and sent no wake.
+# homelab slot, to find a worker that died (an OOM kill) and sent no wake.
 
 load test_helper.bash
 

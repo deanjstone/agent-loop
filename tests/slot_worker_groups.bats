@@ -22,21 +22,21 @@ plan() {
 }
 
 @test "running and merged slots map to the Workers group" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"running","host":"hstb"},{"thread_id":"t2","issue":"o/r#2","state":"merged","host":"hstb"}]' '{"t1":"workers","t2":"workers"}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"running","host":"wsl2"},{"thread_id":"t2","issue":"o/r#2","state":"merged","host":"wsl2"}]' '{"t1":"workers","t2":"workers"}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.moves | length' <<<"$output")" -eq 0 ]
   [ "$(jq -r '.targets.t1' <<<"$output")" = "workers" ]
 }
 
 @test "awaiting_ci and ready slots map to Waiting" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"awaiting_ci","host":"hstb"},{"thread_id":"t2","issue":"o/r#2","state":"ready","host":"hstb"}]' '{}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"awaiting_ci","host":"wsl2"},{"thread_id":"t2","issue":"o/r#2","state":"ready","host":"wsl2"}]' '{}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.targets.t1' <<<"$output")" = "waiting" ]
   [ "$(jq -r '.targets.t2' <<<"$output")" = "waiting" ]
 }
 
 @test "parked on other work maps to Waiting, parked on an owner answer to Needs you" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"hstb","wait":"blocked"},{"thread_id":"t2","issue":"o/r#2","state":"parked","host":"hstb","wait":"needs_owner"},{"thread_id":"t3","issue":"o/r#3","state":"parked","host":"hstb","wait":"none"}]' '{}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"wsl2","wait":"blocked"},{"thread_id":"t2","issue":"o/r#2","state":"parked","host":"wsl2","wait":"needs_owner"},{"thread_id":"t3","issue":"o/r#3","state":"parked","host":"wsl2","wait":"none"}]' '{}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.targets.t1' <<<"$output")" = "waiting" ]
   [ "$(jq -r '.targets.t2' <<<"$output")" = "needs_you" ]
@@ -44,7 +44,7 @@ plan() {
 }
 
 @test "a slot_list row with no wait: parked on other work goes to Waiting, parked on the owner to Needs you" {
-  run plan '{"slots":[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"hstb","note":"blocked on o/r#9"},{"thread_id":"t2","issue":"o/r#2","state":"parked","host":"hstb","note":"needs_owner: pick a design"},{"thread_id":"t3","issue":"o/r#3","state":"parked","host":"hstb","note":"approval waiting: a Bash prompt"}]}' '{}'
+  run plan '{"slots":[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"wsl2","note":"blocked on o/r#9"},{"thread_id":"t2","issue":"o/r#2","state":"parked","host":"wsl2","note":"needs_owner: pick a design"},{"thread_id":"t3","issue":"o/r#3","state":"parked","host":"wsl2","note":"approval waiting: a Bash prompt"}]}' '{}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.targets.t1' <<<"$output")" = "waiting" ]
   [ "$(jq -r '.targets.t2' <<<"$output")" = "needs_you" ]
@@ -52,13 +52,13 @@ plan() {
 }
 
 @test "a thread already in its target group causes no move" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"awaiting_ci","host":"hstb","wait":"awaiting_ci"}]' '{"t1":"waiting"}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"awaiting_ci","host":"wsl2","wait":"awaiting_ci"}]' '{"t1":"waiting"}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.moves | length' <<<"$output")" -eq 0 ]
 }
 
 @test "a thread in the wrong group gets an ungroup then a group move" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"hstb","wait":"needs_owner"}]' '{"t1":"workers"}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"wsl2","wait":"needs_owner"}]' '{"t1":"workers"}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.moves[0].action' <<<"$output")" = "ungroup" ]
   [ "$(jq -r '.moves[1].action' <<<"$output")" = "group" ]
@@ -66,7 +66,7 @@ plan() {
 }
 
 @test "a thread with no group gets only a group move" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"running","host":"hstb"}]' '{"t1":null}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"running","host":"wsl2"}]' '{"t1":null}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.moves | length' <<<"$output")" -eq 1 ]
   [ "$(jq -r '.moves[0].action' <<<"$output")" = "group" ]
@@ -74,7 +74,7 @@ plan() {
 }
 
 @test "a thread left with no group after a half-finished move is corrected on the next plan" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"awaiting_ci","host":"hstb","wait":"awaiting_ci"}]' '{"t1":null}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"awaiting_ci","host":"wsl2","wait":"awaiting_ci"}]' '{"t1":null}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.moves[0].group' <<<"$output")" = "waiting" ]
 }
@@ -87,7 +87,7 @@ plan() {
 }
 
 @test "an unknown slot state fails loudly, never a guessed group" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"bogus","host":"hstb","wait":"none"}]' '{}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"bogus","host":"wsl2","wait":"none"}]' '{}'
   [ "$status" -ne 0 ]
 }
 
@@ -96,27 +96,27 @@ plan() {
   [ "$status" -ne 0 ]
 }
 
-@test "a exhosta thread's moves carry its environmentId, a local thread's carry null" {
-  run plan '[{"thread_id":"h1","environmentId":"env-exhosta","issue":"o/r#1","state":"parked","host":"exhosta","wait":"needs_owner"},{"thread_id":"t2","issue":"o/r#2","state":"running","host":"hstb"}]' '{"h1":"workers","t2":null}'
+@test "a homelab thread's moves carry its environmentId, a local thread's carry null" {
+  run plan '[{"thread_id":"h1","environmentId":"env-homelab","issue":"o/r#1","state":"parked","host":"homelab","wait":"needs_owner"},{"thread_id":"t2","issue":"o/r#2","state":"running","host":"wsl2"}]' '{"h1":"workers","t2":null}'
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.moves[] | select(.thread_id=="h1") | .environmentId' <<<"$output" | sort -u)" = "env-exhosta" ]
+  [ "$(jq -r '.moves[] | select(.thread_id=="h1") | .environmentId' <<<"$output" | sort -u)" = "env-homelab" ]
   [ "$(jq -r '.moves[] | select(.thread_id=="t2") | .environmentId' <<<"$output")" = "null" ]
 }
 
-@test "a slot_list exhosta row with no environmentId takes --exhosta-environment, not null" {
-  run plan '{"slots":[{"thread_id":"h1","issue":"o/r#1","state":"running","host":"exhosta"}]}' '{"h1":null}' --exhosta-environment env-exhosta
+@test "a slot_list homelab row with no environmentId takes --homelab-environment, not null" {
+  run plan '{"slots":[{"thread_id":"h1","issue":"o/r#1","state":"running","host":"homelab"}]}' '{"h1":null}' --homelab-environment env-homelab
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.moves[0].environmentId' <<<"$output")" = "env-exhosta" ]
+  [ "$(jq -r '.moves[0].environmentId' <<<"$output")" = "env-homelab" ]
 }
 
-@test "a exhosta row with no environment id and no --exhosta-environment fails, never a null environment" {
-  run plan '{"slots":[{"thread_id":"h1","issue":"o/r#1","state":"running","host":"exhosta"}]}' '{"h1":null}'
+@test "a homelab row with no environment id and no --homelab-environment fails, never a null environment" {
+  run plan '{"slots":[{"thread_id":"h1","issue":"o/r#1","state":"running","host":"homelab"}]}' '{"h1":null}'
   [ "$status" -ne 0 ]
 }
 
 @test "a missing group id is listed in create once, and a saved id stops the second tick creating it" {
   local ids="$BATS_TEST_TMPDIR/ids.json"
-  local slots='{"slots":[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"hstb","note":"blocked on o/r#9"}]}'
+  local slots='{"slots":[{"thread_id":"t1","issue":"o/r#1","state":"parked","host":"wsl2","note":"blocked on o/r#9"}]}'
   printf '%s' "$slots" | python3 "$SCRIPT" plan --current <(printf '%s' '{"t1":"workers"}') --ids "$ids" >"$BATS_TEST_TMPDIR/first.json"
   [ "$(jq -r '.create | join(",")' "$BATS_TEST_TMPDIR/first.json")" = "waiting" ]
   printf '%s' '{"waiting":"11111111-2222-3333-4444-555555555555"}' >"$ids"
@@ -126,7 +126,7 @@ plan() {
 }
 
 @test "a group whose id is set in the repo file is never listed in create" {
-  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"running","host":"hstb"}]' '{}'
+  run plan '[{"thread_id":"t1","issue":"o/r#1","state":"running","host":"wsl2"}]' '{}'
   [ "$status" -eq 0 ]
   [ "$(jq -r '.create | length' <<<"$output")" -eq 0 ]
 }

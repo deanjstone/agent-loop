@@ -405,5 +405,5 @@ if [ "$settle_rc" -eq 0 ]; then
   echo "✅ settle: ${settle_out//$'\t'/ }" >&2
   exit 0
 fi
-fail_check settle "thread ${SETTLE_THREAD} was not settled (exit ${settle_rc}: $(tail -n 1 <<<"$settle_out")); the issue is closed and the Verified line is printed, so settle the thread by hand (the T3 organize tool, action settle, with environmentId for a exhosta thread)"
+fail_check settle "thread ${SETTLE_THREAD} was not settled (exit ${settle_rc}: $(tail -n 1 <<<"$settle_out")); the issue is closed and the Verified line is printed, so settle the thread by hand (the T3 organize tool, action settle, with environmentId for a homelab thread)"
 exit 3

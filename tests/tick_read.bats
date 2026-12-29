@@ -104,7 +104,7 @@ EOF
   echo '{"window_used_percent": 31.5, "weekly_used_percent": 22, "weekly_resets_at": "2026-11-25T21:00:00+00:00", "weekly_pace": 0.8, "errors": ["window: stale"]}' > "$STUB/budget.json"
   echo '[{"repository": {"nameWithOwner": "deanjstone/argus"}, "number": 12, "title": "t", "url": "u"}]' > "$STUB/needs.json"
 
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []'
 
   # A quiet, healthy host.
   printf '0.50 0.60 0.70 1/200 123\n' > "$STUB/proc/loadavg"
@@ -115,7 +115,7 @@ EOF
   export TICK_READ_LOCK="$STUB/deploy.lock" TICK_READ_BUDGET_BIN="$STUB/budget-signals"
   export TICK_READ_DIRECTIVES_FILE="$STUB/directives.json" TICK_READ_PROC_DIR="$STUB/proc"
   export TICK_READ_NOW="$NOW_ISO" TICK_READ_SYDNEY_TIME="14:00" TICK_READ_SYDNEY_ZONE="AEDT"
-  export TICK_READ_HOST="exhosta" TICK_READ_DISK_USE="40"
+  export TICK_READ_HOST="homelab" TICK_READ_DISK_USE="40"
   export TICK_READ_UNSETTLED="$STUB/unsettled" TICK_READ_SETTLE="$STUB/settle"
   export TICK_READ_SLOTS="$STUB/slots" TICK_READ_STATUS="$STUB/status" TICK_READ_CLAUDE_BIN="$STUB/claude" BUDGET_SIGNALS_STATE_DIR="$STUB/budget-state"
   export TICK_READ_PRIORITY="$STUB/priority"
@@ -143,11 +143,11 @@ directives() {  # directives <record YAML with a version: line>
 }
 
 priority_directives() {  # directives with the priority class configured (config#2462)
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  maps:\n    - acme-org/tracker#1\n  labels:\n    - efficiency:orchestrator\n  paused: false'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  maps:\n    - acme-org/tracker#1\n  labels:\n    - efficiency:orchestrator\n  paused: false'
 }
 
 paused_priority_directives() {  # same, with off-priority work paused (config#2462)
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  maps:\n    - acme-org/tracker#1\n  labels:\n    - efficiency:orchestrator\n  paused: true'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  maps:\n    - acme-org/tracker#1\n  labels:\n    - efficiency:orchestrator\n  paused: true'
 }
 
 # proc_pressure <io|memory> <some avg60> <full avg60>
@@ -158,13 +158,13 @@ proc_pressure() {
 # write_direction <gathered_at>, write_afk <gathered_at>: the loop-wake files as loop-wake writes them.
 write_direction() {
   cat > "$DIR/direction.json" <<EOF
-{"role":"direction","host":"exhosta","thread_id":"t-1","directives_version":"7","needs_owner":["deanjstone/argus#12"],"window_used_percent":34,"weekly_used_percent":27,"weekly_resets_at":"2026-11-25T21:00:00+00:00","reserve_percent":5,"errors":[],"gathered_at":"$1","weekly_pace":0.93,"context_tokens":1000,"answer":{"wake":false,"reason":"primary_alive","recorded":false}}
+{"role":"direction","host":"homelab","thread_id":"t-1","directives_version":"7","needs_owner":["deanjstone/argus#12"],"window_used_percent":34,"weekly_used_percent":27,"weekly_resets_at":"2026-11-25T21:00:00+00:00","reserve_percent":5,"errors":[],"gathered_at":"$1","weekly_pace":0.93,"context_tokens":1000,"answer":{"wake":false,"reason":"primary_alive","recorded":false}}
 EOF
 }
 
 write_afk() {
   cat > "$DIR/afk.json" <<EOF
-{"role":"afk","host":"exhosta","thread_id":"t-1","directives_version":"7","needs_owner":["deanjstone/argus#12"],"window_used_percent":34,"weekly_used_percent":27,"weekly_resets_at":"2026-11-25T21:00:00+00:00","reserve_percent":5,"takeable":146,"takeable_exempt":3,"host_gates_ok":true,"errors":["window: stale"],"gathered_at":"$1","weekly_pace":0.93,"slot_cap":3,"host_caps":{"exhosta":1,"hstb":2},"answer":{"wake":false,"reason":"primary_alive","recorded":false}}
+{"role":"afk","host":"homelab","thread_id":"t-1","directives_version":"7","needs_owner":["deanjstone/argus#12"],"window_used_percent":34,"weekly_used_percent":27,"weekly_resets_at":"2026-11-25T21:00:00+00:00","reserve_percent":5,"takeable":146,"takeable_exempt":3,"host_gates_ok":true,"errors":["window: stale"],"gathered_at":"$1","weekly_pace":0.93,"slot_cap":3,"host_caps":{"homelab":1,"wsl2":2},"answer":{"wake":false,"reason":"primary_alive","recorded":false}}
 EOF
 }
 
@@ -174,13 +174,13 @@ write_order() {  # write_order <gathered_at>
  "wave_check":{"issues":[{"ref":"a/b#2"},{"ref":"a/b#3"}]},
  "trunk_health":[{"repo":"a/x","verdict":"ok"},{"repo":"a/y","verdict":"fail","new":true},{"repo":"a/z","verdict":"soft","new":true}],
  "flags":{"open":[{"repo":"a/b"}],"queued":[{"repo":"a/d"}],"promoted":[{"repo":"a/b"},{"repo":"a/c"}],"decision_queue_lines":["l1"],"decision_queue_keys":["k1"]},
- "t3_link":{"skipped":"exhosta"},
+ "t3_link":{"skipped":"homelab"},
  "awaiting_ci":{"waiting":1,"done":[{"issue":"a/b#4","result":"green","new":true}]},
  "approval_cleared":{"waiting":0,"cleared":[]},
  "worker_failed":{"checked":2,"failed":[{"issue":"a/b#5","thread_id":"t","error":"Killed: out of memory.","new":true}]},
  "unflagged":{"repos":[{"repo":"a/z","new":false}],"ahead_no_flag":[{"repo":"a/z","sha":"20c97eb00000000000000000000000000000000","short_sha":"20c97eb","ahead_by":2}]},
  "stale_flag":{"repos":[{"repo":"a/b"}]},
- "settings_drift":[{"env":"hstb","verdict":"drift","keys":["x"],"line":"drift"},{"env":"windows","verdict":"ok"}],
+ "settings_drift":[{"env":"wsl2","verdict":"drift","keys":["x"],"line":"drift"},{"env":"windows","verdict":"ok"}],
  "ghost_assignments":{"unassigned":["a/b#9"],"found":1,"remaining":0},
  "hygiene_due":true,"errors":["tick-prep: one"],"needs_model":true,"reasons":["wave_check","awaiting_ci_done"]}
 EOF
@@ -209,7 +209,7 @@ read_tick() { run bash "$SCRIPT"; }
   read_tick
   [ "$status" -eq 0 ]
   [ "$(wc -l <<<"$output")" -eq 1 ]
-  [ "$(jq -r 'keys_unsorted | join(",")' <<<"$output")" = "host,read_at,refreshed,files,tick_gate,tick_gate_json,weekly_resets_local,slot_cap,host_caps,limits,gates,owner_thread_id,owner_quiet_hours,owner_quiet,morning_digest_due,claude_api_credit,usage_refreshed,work_order,order_regenerated,slot_cap_bonus,exhosta,start_order,launch_blockers,owner_relays,standing_orders,priority_exempt,budget_rung,budget_item,budget_lift_scope,budget_rung_without_override,lift_scope_in_ordering,unsettled_workers,provider_probe,capped_slots,hygiene" ]
+  [ "$(jq -r 'keys_unsorted | join(",")' <<<"$output")" = "host,read_at,refreshed,files,tick_gate,tick_gate_json,weekly_resets_local,slot_cap,host_caps,limits,gates,owner_thread_id,owner_quiet_hours,owner_quiet,morning_digest_due,claude_api_credit,usage_refreshed,work_order,order_regenerated,slot_cap_bonus,homelab,start_order,launch_blockers,owner_relays,standing_orders,priority_exempt,budget_rung,budget_item,budget_lift_scope,budget_rung_without_override,lift_scope_in_ordering,unsettled_workers,provider_probe,capped_slots,hygiene" ]
   [ "$(jq -r '.tick_gate | keys_unsorted | join(",")' <<<"$output")" = "direction,afk" ]
 }
 
@@ -284,7 +284,7 @@ read_tick() { run bash "$SCRIPT"; }
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -c '.tick_gate.direction' <<<"$output")" = '{"directives_version":"7","needs_owner":["deanjstone/argus#12"],"window_used_percent":34,"weekly_used_percent":27,"weekly_resets_at":"2026-11-25T21:00:00+00:00","reserve_percent":5,"errors":[]}' ]
-  [ "$(jq -r '.tick_gate.afk | [.directives_version, .slot_cap, (.host_caps | tojson), .reserve_percent, .window_used_percent, (.errors | join("|"))] | join(";")' <<<"$output")" = '7;3;{"hstb":2,"exhosta":1};5;34;window: stale' ]
+  [ "$(jq -r '.tick_gate.afk | [.directives_version, .slot_cap, (.host_caps | tojson), .reserve_percent, .window_used_percent, (.errors | join("|"))] | join(";")' <<<"$output")" = '7;3;{"wsl2":2,"homelab":1};5;34;window: stale' ]
 }
 
 @test "tick-read: a stale direction.json re-runs step 1 once and builds the inputs from it" {
@@ -396,11 +396,11 @@ EOF
 
 @test "tick-read: a live override sets the effective slot_cap and adds an override line to the afk errors" {
   all_fresh
-  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\noverrides:\n  - key: max_slots\n    value: 1\n    until: \"2099-01-01T00:00:00+11:00\"\n    reason: "Owner, 21 Nov 2026 07:23 AEDT: one slot"\nrepo_holds: []\ntake_next: []\nordering: []'
+  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\noverrides:\n  - key: max_slots\n    value: 1\n    until: \"2099-01-01T00:00:00+11:00\"\n    reason: "Owner, 21 Nov 2026 07:23 AEDT: one slot"\nrepo_holds: []\ntake_next: []\nordering: []'
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -r '.slot_cap' <<<"$output")" = 1 ]
-  [ "$(jq -c '.host_caps' <<<"$output")" = '{"hstb":2,"exhosta":1}' ]
+  [ "$(jq -c '.host_caps' <<<"$output")" = '{"wsl2":2,"homelab":1}' ]
   [ "$(jq -r '.tick_gate.afk.slot_cap, .tick_gate.afk.directives_version' <<<"$output" | paste -sd, -)" = "1,8" ]
   [ "$(jq -r '.tick_gate.afk.errors[]' <<<"$output" | grep -c '^override: max_slots 1 until 2099-01-01T00:00:00+11:00')" = 1 ]
 }
@@ -493,18 +493,18 @@ EOF
   [ "$(jq -r '.gates.ok, .gates.memory.verdict, .gates.errors[0]' <<<"$output" | paste -sd, -)" = "true,missing,memory gate: /proc/pressure/memory missing, not gating" ]
 }
 
-@test "tick-read: disk use above max_disk_percent blocks on exhosta, naming /" {
+@test "tick-read: disk use above max_disk_percent blocks on homelab, naming /" {
   all_fresh
   directives $'version: 7\nmax_slots: 3\nmax_disk_percent: 90\nrepo_holds: []\ntake_next: []\nordering: []'
   TICK_READ_DISK_USE=92 read_tick
   [ "$(jq -r '.gates.ok, .gates.disk.verdict, .gates.disk.use_percent, .gates.errors[0]' <<<"$output" | paste -sd, -)" = "false,blocked,92,disk gate: / 92% > max_disk_percent 90" ]
 }
 
-@test "tick-read: on hstb the disk gate reads C: and names it" {
+@test "tick-read: on wsl2 the disk gate reads C: and names it" {
   all_fresh
   directives $'version: 7\nmax_slots: 3\nmax_disk_percent: 90\nrepo_holds: []\ntake_next: []\nordering: []'
-  TICK_READ_HOST=hstb TICK_READ_DISK_USE=92 read_tick
-  [ "$(jq -r '.host, .gates.disk.path, .gates.errors[0]' <<<"$output" | paste -sd, -)" = "hstb,/mnt/c,disk gate: C: 92% > max_disk_percent 90" ]
+  TICK_READ_HOST=wsl2 TICK_READ_DISK_USE=92 read_tick
+  [ "$(jq -r '.host, .gates.disk.path, .gates.errors[0]' <<<"$output" | paste -sd, -)" = "wsl2,/mnt/c,disk gate: C: 92% > max_disk_percent 90" ]
 }
 
 @test "tick-read: an unreadable disk reading says so and does not block" {
@@ -530,12 +530,12 @@ EOF
 
 @test "tick-read: the quiet window is the host's host_gates quiet_window, default 00:30-05:00" {
   all_fresh
-  directives $'version: 7\nmax_slots: 3\nhost_gates:\n  hstb:\n    quiet_window: "04:00-05:00"\nrepo_holds: []\ntake_next: []\nordering: []'
-  TICK_READ_HOST=hstb TICK_READ_SYDNEY_TIME="02:00" read_tick
+  directives $'version: 7\nmax_slots: 3\nhost_gates:\n  wsl2:\n    quiet_window: "04:00-05:00"\nrepo_holds: []\ntake_next: []\nordering: []'
+  TICK_READ_HOST=wsl2 TICK_READ_SYDNEY_TIME="02:00" read_tick
   [ "$(jq -r '.gates.quiet_window.verdict, .gates.quiet_window.window' <<<"$output" | paste -sd, -)" = "ok,04:00-05:00" ]
-  TICK_READ_HOST=hstb TICK_READ_SYDNEY_TIME="04:00" read_tick
+  TICK_READ_HOST=wsl2 TICK_READ_SYDNEY_TIME="04:00" read_tick
   [ "$(jq -r '.gates.quiet_window.verdict, .gates.errors[0]' <<<"$output" | paste -sd, -)" = "blocked,load gate: 04:00 AEDT, quiet window 04:00–05:00 (load5 0.60)" ]
-  TICK_READ_HOST=exhosta TICK_READ_SYDNEY_TIME="02:00" read_tick
+  TICK_READ_HOST=homelab TICK_READ_SYDNEY_TIME="02:00" read_tick
   [ "$(jq -r '.gates.quiet_window.verdict, .gates.quiet_window.window' <<<"$output" | paste -sd, -)" = "blocked,00:30-05:00" ]
 }
 
@@ -639,7 +639,7 @@ EOF
   [ "$(jq -r '.work_order.counts | [.wave_check, .awaiting_ci_waiting, .awaiting_ci_done, .flags_open] | map(tostring) | join(",")' <<<"$output")" = "null,null,null,1" ]
 }
 
-@test "tick-read: the host defaults to exhosta when the machine is called exhosta, else hstb" {
+@test "tick-read: the host defaults to homelab when the machine is called homelab, else wsl2" {
   all_fresh
   cat > "$STUB/hostname" <<'EOF'
 #!/usr/bin/env bash
@@ -648,10 +648,10 @@ EOF
   chmod +x "$STUB/hostname"
   unset TICK_READ_HOST
   PATH="$STUB:$PATH" read_tick
-  [ "$(jq -r '.host' <<<"$output")" = hstb ]
-  printf '#!/usr/bin/env bash\necho exhosta\n' > "$STUB/hostname"
+  [ "$(jq -r '.host' <<<"$output")" = wsl2 ]
+  printf '#!/usr/bin/env bash\necho homelab\n' > "$STUB/hostname"
   PATH="$STUB:$PATH" read_tick
-  [ "$(jq -r '.host' <<<"$output")" = exhosta ]
+  [ "$(jq -r '.host' <<<"$output")" = homelab ]
 }
 
 # ── example_conf#1569: one tick at a time, and never on a stale work order ──────────────────────────
@@ -684,7 +684,7 @@ EOF
   [ "$(jq -r '.order_regenerated, .files.work_order.fresh, .work_order.reasons[0]' <<<"$output" | paste -sd, -)" = "true,true,regenerated" ]
   [ "$(jq -r .gathered_at "$DIR/work-order.json")" = "2026-11-20T21:59:00Z" ]
   grep -q -- "--state-dir $DIR" "$STUB/prep.log"
-  grep -q -- "--host exhosta" "$STUB/prep.log"
+  grep -q -- "--host homelab" "$STUB/prep.log"
   grep -q -- "--directives $STUB/directives.json" "$STUB/prep.log"
 }
 
@@ -792,26 +792,26 @@ at_sydney() { export TICK_READ_NOW="$1"; all_fresh; read_tick; }
 
 @test "tick-read: owner_thread_id is this host's owner_threads entry, and owner.thread is rewritten to it when it differs (example_conf#2631)" {
   printf 'thread-old-chat\n' > "$DIR/owner.thread"
-  echo '{"owner_threads": {"hstb": "thread-hstb-chat", "exhosta": "thread-exhosta-chat"}}' > "$STUB/lease.json"
+  echo '{"owner_threads": {"wsl2": "thread-wsl2-chat", "homelab": "thread-homelab-chat"}}' > "$STUB/lease.json"
   all_fresh
   read_tick
   [ "$status" -eq 0 ]
-  [ "$(jq -c '.owner_thread_id' <<<"$output")" = '"thread-exhosta-chat"' ]
-  [ "$(cat "$DIR/owner.thread")" = thread-exhosta-chat ]
+  [ "$(jq -c '.owner_thread_id' <<<"$output")" = '"thread-homelab-chat"' ]
+  [ "$(cat "$DIR/owner.thread")" = thread-homelab-chat ]
   grep -qx -- '--lease' "$STUB/lease.calls"
 }
 
 @test "tick-read: owner.thread is created from owner_threads when it is missing (example_conf#2631)" {
-  echo '{"owner_threads": {"exhosta": "thread-exhosta-chat"}}' > "$STUB/lease.json"
+  echo '{"owner_threads": {"homelab": "thread-homelab-chat"}}' > "$STUB/lease.json"
   all_fresh
   read_tick
-  [ "$(jq -c '.owner_thread_id' <<<"$output")" = '"thread-exhosta-chat"' ]
-  [ "$(cat "$DIR/owner.thread")" = thread-exhosta-chat ]
+  [ "$(jq -c '.owner_thread_id' <<<"$output")" = '"thread-homelab-chat"' ]
+  [ "$(cat "$DIR/owner.thread")" = thread-homelab-chat ]
 }
 
 @test "tick-read: a host with no owner_threads entry has no owner chat, so owner.thread is emptied and owner_thread_id is null (example_conf#2631)" {
   printf 'thread-old-chat\n' > "$DIR/owner.thread"
-  echo '{"owner_threads": {"hstb": "thread-hstb-chat", "exhosta": null}}' > "$STUB/lease.json"
+  echo '{"owner_threads": {"wsl2": "thread-wsl2-chat", "homelab": null}}' > "$STUB/lease.json"
   all_fresh
   read_tick
   [ "$(jq -c '.owner_thread_id' <<<"$output")" = null ]
@@ -1058,7 +1058,7 @@ BONUS=$'pace_slot_bonus:\n  below_pace: 1\n  total_cap: 3'
   [ "$(jq -r '.slot_cap_bonus.applied' <<<"$output")" = false ]
 }
 
-# ---- exhosta's gates read by the HSTB tick itself (example_conf#1679) ----
+# ---- homelab's gates read by the WSL2 tick itself (example_conf#1679) ----
 
 stub_ssh() {  # stub_ssh <exit code> <stdout>
   cat > "$STUB/ssh" <<EOF
@@ -1071,51 +1071,51 @@ EOF
   export TICK_READ_SSH="$STUB/ssh"
 }
 
-EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"errors":[]}}'
+HOMELAB_OK='{"host":"homelab","slot_cap":3,"host_caps":null,"gates":{"ok":true,"errors":[]}}'
 
-@test "tick-read: on HSTB it reads exhosta's gates over ssh with --gates, so the tick need not (example_conf#1679)" {
-  export TICK_READ_HOST=hstb
+@test "tick-read: on WSL2 it reads homelab's gates over ssh with --gates, so the tick need not (example_conf#1679)" {
+  export TICK_READ_HOST=wsl2
   all_fresh
-  stub_ssh 0 "$EXHOSTA_OK"
+  stub_ssh 0 "$HOMELAB_OK"
   read_tick
   [ "$status" -eq 0 ]
-  [ "$(jq -c '.exhosta | [.read, .start_ok, .errors]' <<<"$output")" = '[true,true,[]]' ]
-  grep -q 'ssh .* exhosta bash ~/repos/config/scripts/tick-read.sh --gates' "$STUB/calls.log"
+  [ "$(jq -c '.homelab | [.read, .start_ok, .errors]' <<<"$output")" = '[true,true,[]]' ]
+  grep -q 'ssh .* homelab bash ~/repos/config/scripts/tick-read.sh --gates' "$STUB/calls.log"
 }
 
-@test "tick-read: a blocked exhosta gate gives start_ok false and its lines, prefixed (example_conf#1679)" {
-  export TICK_READ_HOST=hstb
+@test "tick-read: a blocked homelab gate gives start_ok false and its lines, prefixed (example_conf#1679)" {
+  export TICK_READ_HOST=wsl2
   all_fresh
-  stub_ssh 0 '{"host":"exhosta","gates":{"ok":false,"errors":["memory gate: some avg60 31 > max_memory_pressure 20"]}}'
+  stub_ssh 0 '{"host":"homelab","gates":{"ok":false,"errors":["memory gate: some avg60 31 > max_memory_pressure 20"]}}'
   read_tick
-  [ "$(jq -c '.exhosta | [.read, .start_ok, .errors]' <<<"$output")" = '[true,false,["exhosta gates: memory gate: some avg60 31 > max_memory_pressure 20"]]' ]
+  [ "$(jq -c '.homelab | [.read, .start_ok, .errors]' <<<"$output")" = '[true,false,["homelab gates: memory gate: some avg60 31 > max_memory_pressure 20"]]' ]
 }
 
-@test "tick-read: a failed ssh read blocks only the exhosta start and says so (example_conf#1679)" {
-  export TICK_READ_HOST=hstb
+@test "tick-read: a failed ssh read blocks only the homelab start and says so (example_conf#1679)" {
+  export TICK_READ_HOST=wsl2
   all_fresh
   stub_ssh 255 ''
   read_tick
   [ "$status" -eq 0 ]
-  [ "$(jq -c '.exhosta | [.read, .start_ok, .gates]' <<<"$output")" = '[false,false,null]' ]
-  [[ "$(jq -r '.exhosta.errors[0]' <<<"$output")" == "exhosta gates: ssh read failed"*"no exhosta start" ]]
+  [ "$(jq -c '.homelab | [.read, .start_ok, .gates]' <<<"$output")" = '[false,false,null]' ]
+  [[ "$(jq -r '.homelab.errors[0]' <<<"$output")" == "homelab gates: ssh read failed"*"no homelab start" ]]
   [ "$(jq -r '.gates.ok' <<<"$output")" = true ]
 }
 
-@test "tick-read: a exhosta deploy copy that predates --gates (exit 64) is named, not a silent skip (example_conf#1679)" {
-  export TICK_READ_HOST=hstb
+@test "tick-read: a homelab deploy copy that predates --gates (exit 64) is named, not a silent skip (example_conf#1679)" {
+  export TICK_READ_HOST=wsl2
   all_fresh
   stub_ssh 64 ''
   read_tick
-  [[ "$(jq -r '.exhosta.errors[0]' <<<"$output")" == *"predates --gates"* ]]
-  [ "$(jq -r '.exhosta.start_ok' <<<"$output")" = false ]
+  [[ "$(jq -r '.homelab.errors[0]' <<<"$output")" == *"predates --gates"* ]]
+  [ "$(jq -r '.homelab.start_ok' <<<"$output")" = false ]
 }
 
-@test "tick-read: on exhosta the exhosta key is null and no ssh runs (example_conf#1679)" {
+@test "tick-read: on homelab the homelab key is null and no ssh runs (example_conf#1679)" {
   all_fresh
-  stub_ssh 0 "$EXHOSTA_OK"
+  stub_ssh 0 "$HOMELAB_OK"
   read_tick
-  [ "$(jq -c '.exhosta' <<<"$output")" = null ]
+  [ "$(jq -c '.homelab' <<<"$output")" = null ]
   ! grep -q '^ssh' "$STUB/calls.log"
 }
 
@@ -1143,19 +1143,19 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 
 @test "tick-read: start_order lists the ready slots first, then the finished awaiting-CI slots, and holds new launches until they are done (example_conf#1681)" {
   all_fresh
-  printf '%s' '{"slots":[{"issue":"acme-org/exhosta#505","thread_id":"thr-505","state":"ready","host":"exhosta","note":"checks green"},{"issue":"deanjstone/argus#75","thread_id":"thr-75","state":"ready","host":"hstb","note":"owner answered: c"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"acme-org/exhosta#505","thread_id":"thr-505","state":"ready","host":"homelab","note":"checks green"},{"issue":"deanjstone/argus#75","thread_id":"thr-75","state":"ready","host":"wsl2","note":"owner answered: c"}]}' > "$STUB/slots-ready.json"
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -r '.start_order | [.read, .new_launches] | map(tostring) | join(",")' <<<"$output")" = "true,after_entries" ]
   [ "$(jq -c '[.start_order.entries[] | [.kind, .issue]]' <<<"$output")" = '[["ready","acme-org/exhosta#505"],["ready","deanjstone/argus#75"],["ci_done","a/b#4"]]' ]
   [ "$(jq -r '.start_order.entries | map(.step) | join(",")' <<<"$output")" = "1,2,3" ]
-  [ "$(jq -r '.start_order.entries[0] | [.thread_id, .host, .note] | join("|")' <<<"$output")" = "thr-505|exhosta|checks green" ]
+  [ "$(jq -r '.start_order.entries[0] | [.thread_id, .host, .note] | join("|")' <<<"$output")" = "thr-505|homelab|checks green" ]
   [ "$(jq -r '.start_order.entries[2].result' <<<"$output")" = green ]
 }
 
 @test "tick-read: a ready slot that came from CI, an approval or a dead worker keeps its thread; the others get a new worker (example_conf#1681)" {
   all_fresh
-  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"ready","host":"hstb","note":"checks red: Lint"},{"issue":"a/b#2","thread_id":"t2","state":"ready","host":"hstb","note":"approval cleared"},{"issue":"a/b#3","thread_id":"t3","state":"ready","host":"hstb","note":"worker died: thread t3 on hstb, oom"},{"issue":"a/b#6","thread_id":"t6","state":"ready","host":"hstb","note":"owner answered: c"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"ready","host":"wsl2","note":"checks red: Lint"},{"issue":"a/b#2","thread_id":"t2","state":"ready","host":"wsl2","note":"approval cleared"},{"issue":"a/b#3","thread_id":"t3","state":"ready","host":"wsl2","note":"worker died: thread t3 on wsl2, oom"},{"issue":"a/b#6","thread_id":"t6","state":"ready","host":"wsl2","note":"owner answered: c"}]}' > "$STUB/slots-ready.json"
   read_tick
   [ "$(jq -r '.start_order.entries[0:4] | map(.same_thread) | map(tostring) | join(",")' <<<"$output")" = "true,true,true,false" ]
 }
@@ -1178,7 +1178,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
   write_direction "$FRESH_ISO"
   write_afk "$FRESH_ISO"
   write_order "$STALE_ISO"
-  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"ready","host":"hstb","note":"checks green"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"ready","host":"wsl2","note":"checks green"}]}' > "$STUB/slots-ready.json"
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -r '.start_order.entries | map(.kind) | join(",")' <<<"$output")" = ready ]
@@ -1207,11 +1207,11 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 
 @test "tick-read: priority_exempt prints the live issues applied from priority.issues, ignoring an expired until (config#2616)" {
   all_fresh
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  labels:\n    - efficiency:orchestrator\n  issues:\n    - deanjstone/ex_mem_svc#198\n    - {issue: acme-org/config#2611, until: "2026-11-21T12:00:00+11:00"}\n    - {issue: deanjstone/agent-guardrails#8, until: "2026-11-20T01:00:00+11:00"}\n  paused: true'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  labels:\n    - efficiency:orchestrator\n  issues:\n    - deanjstone/ex_mem_svc#198\n    - {issue: acme-org/config#2611, until: "2026-11-21T12:00:00+11:00"}\n    - {issue: deanjstone/agent-guardrails#8, until: "2026-11-20T01:00:00+11:00"}\n  paused: true'
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -c '.priority_exempt' <<<"$output")" = '["deanjstone/ex_mem_svc#198","acme-org/config#2611"]' ]
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []'
   all_fresh
   read_tick
   [ "$(jq -c '.priority_exempt' <<<"$output")" = '[]' ]
@@ -1220,7 +1220,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 @test "tick-read: start_order orders priority entries first, marks every entry priority, and holds new launches to priority (config#2462)" {
   all_fresh
   priority_directives
-  printf '%s' '{"slots":[{"issue":"deanjstone/argus#259","thread_id":"t-259","state":"ready","host":"hstb","note":"checks green"},{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"hstb","note":"checks green"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"deanjstone/argus#259","thread_id":"t-259","state":"ready","host":"wsl2","note":"checks green"},{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"wsl2","note":"checks green"}]}' > "$STUB/slots-ready.json"
   printf '%s' '{"paused":false,"waiting":false,"priority":{"acme-org/tracker#67":true,"deanjstone/argus#259":false}}' > "$STUB/priority.json"
   read_tick
   [ "$status" -eq 0 ]
@@ -1233,7 +1233,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 @test "tick-read: 10:39 AEDT replay: non-priority ready chores moved to a paid provider are marked priority false and new launches are priority only (config#2462)" {
   all_fresh
   priority_directives
-  printf '%s' '{"slots":[{"issue":"deanjstone/argus#259","thread_id":"t-259","state":"ready","host":"hstb","note":"checks red: Lint"},{"issue":"acme-org/argus#291","thread_id":"t-291","state":"ready","host":"hstb","note":"checks red: Lint"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"deanjstone/argus#259","thread_id":"t-259","state":"ready","host":"wsl2","note":"checks red: Lint"},{"issue":"acme-org/argus#291","thread_id":"t-291","state":"ready","host":"wsl2","note":"checks red: Lint"}]}' > "$STUB/slots-ready.json"
   printf '%s' '{"paused":false,"waiting":true,"priority":{"deanjstone/argus#259":false,"acme-org/argus#291":false}}' > "$STUB/priority.json"
   read_tick
   [ "$status" -eq 0 ]
@@ -1245,7 +1245,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 @test "tick-read: 10:55 AEDT replay: a ready chore is non-priority while priority work waits, so priority work is started first (config#2462)" {
   all_fresh
   priority_directives
-  printf '%s' '{"slots":[{"issue":"acme-org/config#1406","thread_id":"t-1406","state":"ready","host":"hstb","note":"checks green"},{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"hstb","note":"checks green"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"acme-org/config#1406","thread_id":"t-1406","state":"ready","host":"wsl2","note":"checks green"},{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"wsl2","note":"checks green"}]}' > "$STUB/slots-ready.json"
   printf '%s' '{"paused":false,"waiting":true,"priority":{"acme-org/config#1406":false,"acme-org/tracker#67":true}}' > "$STUB/priority.json"
   read_tick
   [ "$status" -eq 0 ]
@@ -1279,7 +1279,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
   all_fresh
   paused_priority_directives
   jq '.awaiting_ci = {"waiting":1,"done":[]}' "$DIR/work-order.json" > "$STUB/wo.tmp" && mv "$STUB/wo.tmp" "$DIR/work-order.json"
-  printf '%s' '{"slots":[{"issue":"acme-org/config#1406","thread_id":"t-1406","state":"ready","host":"hstb","note":"checks green"},{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"hstb","note":"checks green"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"acme-org/config#1406","thread_id":"t-1406","state":"ready","host":"wsl2","note":"checks green"},{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"wsl2","note":"checks green"}]}' > "$STUB/slots-ready.json"
   printf '%s' '{"paused":true,"waiting":false,"priority":{"acme-org/config#1406":false,"acme-org/tracker#67":true}}' > "$STUB/priority.json"
   read_tick
   [ "$status" -eq 0 ]
@@ -1291,7 +1291,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
   all_fresh
   priority_directives
   jq '.awaiting_ci = {"waiting":1,"done":[]}' "$DIR/work-order.json" > "$STUB/wo.tmp" && mv "$STUB/wo.tmp" "$DIR/work-order.json"
-  printf '%s' '{"slots":[{"issue":"deanjstone/argus#259","thread_id":"t-259","state":"ready","host":"hstb","note":"checks green"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"deanjstone/argus#259","thread_id":"t-259","state":"ready","host":"wsl2","note":"checks green"}]}' > "$STUB/slots-ready.json"
   touch "$STUB/priority_fail"
   read_tick
   [ "$status" -eq 0 ]
@@ -1303,7 +1303,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 @test "tick-read: with no priority directive, start_order keeps today's order and calls no priority reader (config#2462)" {
   all_fresh
   jq '.awaiting_ci = {"waiting":1,"done":[]}' "$DIR/work-order.json" > "$STUB/wo.tmp" && mv "$STUB/wo.tmp" "$DIR/work-order.json"
-  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"ready","host":"hstb","note":"checks green"},{"issue":"a/b#2","thread_id":"t2","state":"ready","host":"hstb","note":"checks green"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"ready","host":"wsl2","note":"checks green"},{"issue":"a/b#2","thread_id":"t2","state":"ready","host":"wsl2","note":"checks green"}]}' > "$STUB/slots-ready.json"
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -c '[.start_order.entries[] | [.issue, .priority, .paused]]' <<<"$output")" = '[["a/b#1",false,false],["a/b#2",false,false]]' ]
@@ -1395,7 +1395,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
   all_fresh
   paused_priority_directives
   jq '.awaiting_ci = {"waiting":1,"done":[]}' "$DIR/work-order.json" > "$STUB/wo.tmp" && mv "$STUB/wo.tmp" "$DIR/work-order.json"
-  printf '%s' '{"slots":[{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"hstb","note":"checks green"}]}' > "$STUB/slots-ready.json"
+  printf '%s' '{"slots":[{"issue":"acme-org/tracker#67","thread_id":"t-67","state":"ready","host":"wsl2","note":"checks green"}]}' > "$STUB/slots-ready.json"
   printf '%s' '{"paused":true,"waiting":false,"waiting_count":0,"priority":{"acme-org/tracker#67":true}}' > "$STUB/priority.json"
   read_tick
   [ "$status" -eq 0 ]
@@ -1430,13 +1430,13 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
   all_fresh
   paused_priority_directives
   printf '%s' '{"paused":true,"waiting":true,"waiting_count":2,"priority":{}}' > "$STUB/priority.json"
-  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"running","host":"hstb","budget_exempt":false,"holds_place":false},{"issue":"a/b#2","thread_id":"t2","state":"running","host":"hstb","budget_exempt":false,"holds_place":false},{"issue":"a/b#3","thread_id":"t3","state":"running","host":"hstb","budget_exempt":false,"holds_place":false}]}' > "$STUB/slots-all.json"
+  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"running","host":"wsl2","budget_exempt":false,"holds_place":false},{"issue":"a/b#2","thread_id":"t2","state":"running","host":"wsl2","budget_exempt":false,"holds_place":false},{"issue":"a/b#3","thread_id":"t3","state":"running","host":"wsl2","budget_exempt":false,"holds_place":false}]}' > "$STUB/slots-all.json"
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -r '.launch_blockers.providers | to_entries[] | .value.reason_code' <<<"$output" | sort -u)" = slot_cap ]
   [ "$(jq -c '.launch_blockers.blocking_reasons' <<<"$output")" = '["slot_cap"]' ]
   [ "$(jq -r '.launch_blockers.can_start_any' <<<"$output")" = false ]
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nmax_load: 0.1\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  maps:\n    - acme-org/tracker#1\n  labels:\n    - efficiency:orchestrator\n  paused: true'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nmax_load: 0.1\nrepo_holds: []\ntake_next: []\nordering: []\npriority:\n  maps:\n    - acme-org/tracker#1\n  labels:\n    - efficiency:orchestrator\n  paused: true'
   rm -f "$STUB/slots-all.json"
   read_tick
   [ "$status" -eq 0 ]
@@ -1466,7 +1466,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 
 @test "tick-read: a full slot cap blocks every provider with its own slot_cap reason code (config#2614)" {
   all_fresh
-  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"running","host":"hstb","budget_exempt":false,"holds_place":false},{"issue":"a/b#2","thread_id":"t2","state":"running","host":"hstb","budget_exempt":false,"holds_place":false},{"issue":"a/b#3","thread_id":"t3","state":"running","host":"hstb","budget_exempt":false,"holds_place":false}]}' > "$STUB/slots-all.json"
+  printf '%s' '{"slots":[{"issue":"a/b#1","thread_id":"t1","state":"running","host":"wsl2","budget_exempt":false,"holds_place":false},{"issue":"a/b#2","thread_id":"t2","state":"running","host":"wsl2","budget_exempt":false,"holds_place":false},{"issue":"a/b#3","thread_id":"t3","state":"running","host":"wsl2","budget_exempt":false,"holds_place":false}]}' > "$STUB/slots-all.json"
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -r '.launch_blockers.providers | to_entries[] | .value.status' <<<"$output" | sort -u)" = blocked ]
@@ -1479,7 +1479,7 @@ EXHOSTA_OK='{"host":"exhosta","slot_cap":3,"host_caps":null,"gates":{"ok":true,"
 
 @test "tick-read: a host gate hold blocks every provider with its own hold reason code (config#2614)" {
   all_fresh
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nmax_load: 0.1\nrepo_holds: []\ntake_next: []\nordering: []'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nmax_load: 0.1\nrepo_holds: []\ntake_next: []\nordering: []'
   read_tick
   [ "$status" -eq 0 ]
   [ "$(jq -r '.gates.load.verdict' <<<"$output")" = blocked ]
@@ -2155,7 +2155,7 @@ credit_grant() {  # credit_grant <used_usd> [grant_expires]
 }
 
 @test "tick-read: a slow step is cut at the wall-clock budget, so the read still returns (Refs #2715)" {
-  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []'
+  directives $'version: 7\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\nreserve_percent: 5\nmax_memory_pressure: 20\nrepo_holds: []\ntake_next: []\nordering: []'
   printf '#!/usr/bin/env bash\nsleep 60\n' > "$STUB/settle"
   chmod +x "$STUB/settle"
   export TICK_READ_BUDGET_SECONDS=4

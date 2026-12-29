@@ -8,9 +8,9 @@ Wants=network-online.target
 Type=oneshot
 # Same environment as loop-wake@.service: no login profile, gh and python3 in /usr/bin.
 Environment=PATH=/usr/local/bin:/usr/bin:/bin:%h/.local/bin
-Environment=LOOP_WAKE_HOST=hstb
-# The HSTB lease holder launches exhosta slots too (argus/58).
-Environment=TICK_PREP_SLOT_HOSTS=hstb,exhosta
+Environment=LOOP_WAKE_HOST=wsl2
+# The WSL2 lease holder launches homelab slots too (argus/58).
+Environment=TICK_PREP_SLOT_HOSTS=wsl2,homelab
 ExecStart=/usr/bin/python3 %h/repos/agent-loop/hooks/ci-watch.py direction
 TimeoutStartSec=2min
 StandardOutput=journal

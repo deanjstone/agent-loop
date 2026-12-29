@@ -33,7 +33,7 @@
 #                        file does not block)
 #   HEAVY_LOCK_IO_MAX    wait while IO `full avg60` is at or above this (default 30; 0 or off
 #                        turns the IO gate off). On 27 Nov 2026 a worker's pnpm install and
-#                        vitest run held exhosta's spinning root disk at 98% IO pressure for
+#                        vitest run held homelab's spinning root disk at 98% IO pressure for
 #                        minutes and the ops hub stopped answering (issue 1761); the
 #                        same `full avg60` the AFK host gates read (max_io_pressure)
 #   HEAVY_LOCK_IO_FILE   the IO pressure file (default /proc/pressure/io; a missing file
@@ -247,7 +247,7 @@ fi
 export HEAVY_LOCK_HELD=1
 
 # Run the command in a transient user scope with a memory cap (issue 1654). The lock
-# only stops two heavy commands overlapping; one check alone took ~3 GB of an 8 GB exhosta
+# only stops two heavy commands overlapping; one check alone took ~3 GB of an 8 GB homelab
 # and the kernel OOM killer took the worker's whole scope and two services with it. With
 # MemoryMax the kill stays inside this scope. A probe first tells "no user scope here" (a
 # hosted CI runner, no user bus) from the command itself failing.

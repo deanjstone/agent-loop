@@ -320,32 +320,32 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
   done
 }
 
-# host_caps (optional): per-host slot caps, {hstb, exhosta}, each a non-negative
+# host_caps (optional): per-host slot caps, {wsl2, homelab}, each a non-negative
 # integer at most max_slots. loop-state refuses a slot_start past the starting
-# host's cap as well as the total (owner, 31 Oct 2026: exhosta 1, HSTB 2).
+# host's cap as well as the total (owner, 31 Oct 2026: homelab 1, WSL2 2).
 
-@test "directives: host_caps with hstb and exhosta passes" {
-  directives "$VALID"$'\nhost_caps:\n  hstb: 2\n  exhosta: 1'
+@test "directives: host_caps with wsl2 and homelab passes" {
+  directives "$VALID"$'\nhost_caps:\n  wsl2: 2\n  homelab: 1'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
-  directives "$VALID"$'\nhost_caps:\n  exhosta: 0'
+  directives "$VALID"$'\nhost_caps:\n  homelab: 0'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
 }
 
 @test "directives: host_caps rejects a bad mapping, an unknown host and a bad cap" {
   local bad
-  for bad in '1' '[1]' 'null' '{}' $'\n  laptop: 1' $'\n  hstb: 2\n  minis: 1'; do
+  for bad in '1' '[1]' 'null' '{}' $'\n  laptop: 1' $'\n  wsl2: 2\n  minis: 1'; do
     directives "$VALID"$'\nhost_caps: '"$bad"
     run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
     [ "$status" -eq 1 ] || { echo "case: accepted host_caps: $bad" >&2; return 1; }
-    [[ "$output" == *"host_caps must be a mapping of hstb and/or exhosta"* ]] || { echo "case: no message for: $bad" >&2; return 1; }
+    [[ "$output" == *"host_caps must be a mapping of wsl2 and/or homelab"* ]] || { echo "case: no message for: $bad" >&2; return 1; }
   done
   for bad in '-1' '1.5' 'true' 'one' '4' '"2"' 'null' '[2]'; do
-    directives "$VALID"$'\nhost_caps:\n  exhosta: '"$bad"
+    directives "$VALID"$'\nhost_caps:\n  homelab: '"$bad"
     run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
-    [ "$status" -eq 1 ] || { echo "case: accepted exhosta: $bad" >&2; return 1; }
-    [[ "$output" == *"host_caps.exhosta must be a non-negative integer, at most max_slots"* ]] || { echo "case: no message for exhosta: $bad" >&2; return 1; }
+    [ "$status" -eq 1 ] || { echo "case: accepted homelab: $bad" >&2; return 1; }
+    [[ "$output" == *"host_caps.homelab must be a non-negative integer, at most max_slots"* ]] || { echo "case: no message for homelab: $bad" >&2; return 1; }
   done
 }
 
@@ -387,7 +387,7 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
   done
 }
 
-# max_disk_percent (exhosta#390): the disk gate's threshold, the percentage of the starting
+# max_disk_percent (homelab#390): the disk gate's threshold, the percentage of the starting
 # host's `/` in use above which the AFK thread starts no new slot. Absent = ignored, so the
 # key can land in the directives file in its own change.
 
@@ -411,13 +411,13 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
 }
 
 @test "directives: max_disk_percent inside host_gates and overrides is validated like the other gates (#390)" {
-  directives "$VALID"$'\nhost_gates:\n  exhosta:\n    max_disk_percent: 90'
+  directives "$VALID"$'\nhost_gates:\n  homelab:\n    max_disk_percent: 90'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
-  directives "$VALID"$'\nhost_gates:\n  exhosta:\n    max_disk_percent: 150'
+  directives "$VALID"$'\nhost_gates:\n  homelab:\n    max_disk_percent: 150'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"host_gates.exhosta.max_disk_percent must be a percentage"* ]]
+  [[ "$output" == *"host_gates.homelab.max_disk_percent must be a percentage"* ]]
   directives "$VALID"$'\noverrides:\n  - {key: max_disk_percent, value: 80, until: "2099-01-01T00:00:00+11:00", reason: r}'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
@@ -471,7 +471,7 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
 }
 
 @test "directives: max_slots below the sum of host_caps passes (host_caps are per-host limits under the total)" {
-  directives "${VALID/max_slots: 3/max_slots: 2}"$'\nhost_caps:\n  hstb: 2\n  exhosta: 1'
+  directives "${VALID/max_slots: 3/max_slots: 2}"$'\nhost_caps:\n  wsl2: 2\n  homelab: 1'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
 }
@@ -569,7 +569,7 @@ VALID=$'version: 1\ncadence_minutes: 30\nmax_slots: 3\nrepo_holds: []\ntake_next
 # queue --takeable --ranked` applies, so a typo must fail here, not rank wrongly.
 
 @test "directives: order_groups and map_order accept the known groups and owner/repo#N maps" {
-  directives "$VALID"$'\norder_groups: [bug, security, exhosta, map_child, rest]\nmap_order:\n  - deanjstone/argus#931\n  - deanjstone/context#295'
+  directives "$VALID"$'\norder_groups: [bug, security, homelab, map_child, rest]\nmap_order:\n  - deanjstone/argus#931\n  - deanjstone/context#295'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
   directives "$VALID"$'\norder_groups: []\nmap_order: []'
@@ -615,7 +615,7 @@ OVERRIDE_OK=$'overrides:\n  - key: max_slots\n    value: 1\n    until: 2026-11-0
 }
 
 @test "directives: a live override of each allowed key passes" {
-  directives "$VALID"$'\nhost_caps:\n  hstb: 2\noverrides:\n  - {key: max_slots, value: 1, until: "2099-01-01T00:00:00+11:00", reason: r1}\n  - {key: host_caps, value: {hstb: 0}, until: "2099-01-01T00:00:00+11:00", reason: r2}\n  - {key: max_load, value: 3, until: "2099-01-01T00:00:00+11:00", reason: r3}\n  - {key: max_memory_pressure, value: 10, until: "2099-01-01T00:00:00+11:00", reason: r4}\n  - {key: max_io_pressure, value: 30, until: "2099-01-01T00:00:00+11:00", reason: r5}\n  - {key: repo_holds, value: [deanjstone/example_app_1], until: "2099-01-01T00:00:00+11:00", reason: r6}'
+  directives "$VALID"$'\nhost_caps:\n  wsl2: 2\noverrides:\n  - {key: max_slots, value: 1, until: "2099-01-01T00:00:00+11:00", reason: r1}\n  - {key: host_caps, value: {wsl2: 0}, until: "2099-01-01T00:00:00+11:00", reason: r2}\n  - {key: max_load, value: 3, until: "2099-01-01T00:00:00+11:00", reason: r3}\n  - {key: max_memory_pressure, value: 10, until: "2099-01-01T00:00:00+11:00", reason: r4}\n  - {key: max_io_pressure, value: 30, until: "2099-01-01T00:00:00+11:00", reason: r5}\n  - {key: repo_holds, value: [deanjstone/example_app_1], until: "2099-01-01T00:00:00+11:00", reason: r6}'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
 }
@@ -672,7 +672,7 @@ OVERRIDE_OK=$'overrides:\n  - key: max_slots\n    value: 1\n    until: 2026-11-0
 }
 
 @test "directives: host_gates with a host override and a partial entry passes (#1097)" {
-  directives "$VALID"$'\nmax_load: 6\nmax_memory_pressure: 20\nhost_gates:\n  exhosta:\n    max_load: 10\n    max_io_pressure: 60\n  hstb:\n    max_memory_pressure: 25'
+  directives "$VALID"$'\nmax_load: 6\nmax_memory_pressure: 20\nhost_gates:\n  homelab:\n    max_load: 10\n    max_io_pressure: 60\n  wsl2:\n    max_memory_pressure: 25'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
 }
@@ -687,30 +687,30 @@ OVERRIDE_OK=$'overrides:\n  - key: max_slots\n    value: 1\n    until: 2026-11-0
   directives "$VALID"$'\nhost_gates:\n  mac:\n    max_load: 3'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"host_gates must be a mapping of hstb and/or exhosta"* ]]
-  directives "$VALID"$'\nhost_gates:\n  exhosta: {}'
+  [[ "$output" == *"host_gates must be a mapping of wsl2 and/or homelab"* ]]
+  directives "$VALID"$'\nhost_gates:\n  homelab: {}'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"host_gates.exhosta must be a mapping of max_load"* ]]
-  directives "$VALID"$'\nhost_gates:\n  exhosta:\n    max_io_pressure: 150'
+  [[ "$output" == *"host_gates.homelab must be a mapping of max_load"* ]]
+  directives "$VALID"$'\nhost_gates:\n  homelab:\n    max_io_pressure: 150'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"host_gates.exhosta.max_io_pressure must be a percentage"* ]]
+  [[ "$output" == *"host_gates.homelab.max_io_pressure must be a percentage"* ]]
 }
 
 @test "directives: host_gates quiet_window takes HH:MM-HH:MM, midnight-spanning included, and rejects a malformed one" {
-  directives "$VALID"$'\nhost_gates:\n  hstb:\n    quiet_window: "04:00-05:00"'
+  directives "$VALID"$'\nhost_gates:\n  wsl2:\n    quiet_window: "04:00-05:00"'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
-  directives "$VALID"$'\nhost_gates:\n  exhosta:\n    quiet_window: "23:00-05:00"\n    max_load: 4'
+  directives "$VALID"$'\nhost_gates:\n  homelab:\n    quiet_window: "23:00-05:00"\n    max_load: 4'
   run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
   [ "$status" -eq 0 ]
   local bad
   for bad in '"04:00"' '"25:00-05:00"' '"04:00-04:00"' '"4:00-5:00"' '400'; do
-    directives "$VALID"$'\nhost_gates:\n  hstb:\n    quiet_window: '"$bad"
+    directives "$VALID"$'\nhost_gates:\n  wsl2:\n    quiet_window: '"$bad"
     run python3 "$FIX/tests/check_directives.py" --record "$FIX/record.json"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"host_gates.hstb.quiet_window must be HH:MM-HH:MM"* ]]
+    [[ "$output" == *"host_gates.wsl2.quiet_window must be HH:MM-HH:MM"* ]]
   done
 }
 

@@ -80,7 +80,7 @@ setup() {
   mkdir -p "$HOME/.argus/loop-state" "$HOME/.argus/loop-wake"
   printf '%s\n' "$TOKEN" > "$HOME/.argus/loop-state/afk.token"
   printf '%s\n' "$DIRECTION_TOKEN" > "$HOME/.argus/loop-state/direction.token"
-  echo 'thread-direction-hstb' > "$HOME/.argus/loop-wake/direction.thread"
+  echo 'thread-direction-wsl2' > "$HOME/.argus/loop-wake/direction.thread"
 
   echo 'HOST-HSTC' > "$STUB/hostname.out"
   cat > "$STUB/hostname" <<EOF
@@ -216,7 +216,7 @@ printf '%s\n' "\$*" >> "$STUB/t3.log"
 [ -f "$STUB/t3_fails" ] && { echo "cannot reach the T3 server" >&2; exit 1; }
 exit 0
 EOF
-  echo '{"thread": {"threadId": "thread-direction-hstb", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
+  echo '{"thread": {"threadId": "thread-direction-wsl2", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
 
   # The standby-thread helper (example_conf#1556): a stand-in for envs/homelab/scripts/t3-open-thread.sh. It logs
   # its arguments to open-thread.log and answers from open-thread.out (one line, as the real one prints), or by
@@ -333,14 +333,14 @@ context() {
 }
 
 busy_thread() {
-  echo '{"thread": {"threadId": "thread-direction-hstb", "status": "running", "activeRunId": "run:1"}, "messages": []}' > "$STUB/thread_show.json"
+  echo '{"thread": {"threadId": "thread-direction-wsl2", "status": "running", "activeRunId": "run:1"}, "messages": []}' > "$STUB/thread_show.json"
 }
 
 compact_state() { echo "$HOME/.argus/loop-wake/direction.compact"; }
 
 
 # ── Compaction and ticks for a thread that holds no lease (example_conf#1279) ──
-# On 9 Nov 2026 the exhosta standby, holding neither lease (loop-state answered
+# On 9 Nov 2026 the homelab standby, holding neither lease (loop-state answered
 # primary_alive), was sent /compact three times on a figure that never moved. A thread that
 # holds no lease gets no /compact and no tick, unless loop-state's answer is a wake: failover,
 # standby_cadence or drain. A context figure read before the last compaction is not the
@@ -427,7 +427,7 @@ PYEOF
 
 # ── Flag watch, link expiry and hygiene in the work order (example_conf#1276) ─
 # loop-wake tells tick-prep which host it runs on (the T3 link and hygiene steps belong to the
-# HSTB primary) and, once the order has gone out, records in wake.seen what it woke the model
+# WSL2 primary) and, once the order has gone out, records in wake.seen what it woke the model
 # for: the link problem (so a standing one wakes once) and when a hygiene wake went out (so a
 # gated tick is not woken every poll).
 

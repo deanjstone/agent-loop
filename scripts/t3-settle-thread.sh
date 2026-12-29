@@ -17,8 +17,8 @@
 #
 # Output and exit status:
 #   0   stdout "settled<TAB><id>", or "already<TAB><id>" (settled, archived or deleted before)
-#   3   stderr "thread <id> is not on this T3 server"; nothing changed. A exhosta thread read
-#       from HSTB is not on this server: settle it with `t3_thread_organize settle` and its
+#   3   stderr "thread <id> is not on this T3 server"; nothing changed. A homelab thread read
+#       from WSL2 is not on this server: settle it with `t3_thread_organize settle` and its
 #       environmentId
 #   1   stderr reason; nothing was changed
 #   2   stderr "T3 rejected the settle (<reason>)"; the thread may have been stopped

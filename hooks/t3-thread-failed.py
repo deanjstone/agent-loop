@@ -6,7 +6,7 @@
 A worker killed by an OOM kill sends no wake: its T3 thread goes `failed` with a "Killed: out of
 memory." item, and its loop-state slot stays `running` until a model tick happens to look (two workers
 on 23 Nov 2026). tick-prep runs this to find such a thread, locally for a slot on its own host and over
-ssh for a exhosta slot, since each host's T3 state holds only its own threads.
+ssh for a homelab slot, since each host's T3 state holds only its own threads.
 
 A thread is failed when its latest provider turn (highest ordinal) has status `failed`: a completed
 or interrupted latest turn is not, and neither is a thread the state does not know. A `running` free

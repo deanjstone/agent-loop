@@ -24,8 +24,8 @@ load loop_wake_helper.bash
   local role
   for role in afk direction; do
     [ "$(body_of $role role)" = "\"$role\"" ]
-    [ "$(body_of $role host)" = '"hstb"' ]
-    [ "$(body_of $role thread_id)" = '"thread-direction-hstb"' ]
+    [ "$(body_of $role host)" = '"wsl2"' ]
+    [ "$(body_of $role thread_id)" = '"thread-direction-wsl2"' ]
     [ "$(body_of $role directives_version)" = '"7"' ]
     [ "$(body_of $role needs_owner)" = '["deanjstone/argus#12", "deanjstone/example_conf#5"]' ]
     [ "$(body_of $role window_used_percent)" = '42' ]
@@ -115,7 +115,7 @@ load loop_wake_helper.bash
   echo '{"wake": true, "reason": "free_slot", "recorded": false}' > "$STUB/answer.afk.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1
   [ "$(grep -c . "$STUB/t3.log")" -eq 1 ]
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   python3 - "$HOME/.argus/loop-wake" <<'PY'
 import json, os, sys
 d = sys.argv[1]
@@ -129,21 +129,21 @@ for v in (a, r):
     assert v["directives_version"] == "7", v
     assert v["needs_owner"] == ["deanjstone/argus#12", "deanjstone/example_conf#5"], v
     assert v["window_used_percent"] == 42 and v["errors"] == ["transcript: none"], v
-    assert v["thread_id"] == "thread-direction-hstb" and v["gathered_at"].endswith("Z"), v
+    assert v["thread_id"] == "thread-direction-wsl2" and v["gathered_at"].endswith("Z"), v
 PY
 
   : > "$STUB/t3.log"
   rm "$STUB/answer.afk.json"
   echo '{"wake": true, "reason": "changed:needs_owner", "recorded": false}' > "$STUB/answer.direction.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ] || { echo "case: direction role only" >&2; return 1; }
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ] || { echo "case: direction role only" >&2; return 1; }
 
   : > "$STUB/t3.log"
   rm "$STUB/answer.direction.json"
   answer '{"wake": true, "reason": "heartbeat", "recorded": false}'
   "$SCRIPT" direction > "$STUB/out" 2>&1
   [ "$(grep -c . "$STUB/t3.log")" -eq 1 ] || { echo "case: both roles" >&2; return 1; }
-  grep -q 'woke thread-direction-hstb' "$STUB/out" || { echo "case: both roles" >&2; return 1; }
+  grep -q 'woke thread-direction-wsl2' "$STUB/out" || { echo "case: both roles" >&2; return 1; }
 }
 
 @test "the tick prompt the client sends is the orchestrator charter's own, and the script carries no afk tick prompt" {
@@ -164,19 +164,19 @@ PY
   cmp "$STUB/t3.first" "$STUB/t3.log"
 }
 
-@test "on exhosta it posts host exhosta and wakes this host's standby thread, and LOOP_WAKE_HOST overrides the hostname" {
-  echo exhosta > "$STUB/hostname.out"
+@test "on homelab it posts host homelab and wakes this host's standby thread, and LOOP_WAKE_HOST overrides the hostname" {
+  echo homelab > "$STUB/hostname.out"
   echo 'thread-direction-standby' > "$HOME/.argus/loop-wake/direction.thread"
   answer '{"wake": true, "reason": "failover", "recorded": false}'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(body_of afk host)" = '"exhosta"' ]
-  [ "$(body_of direction host)" = '"exhosta"' ]
+  [ "$(body_of afk host)" = '"homelab"' ]
+  [ "$(body_of direction host)" = '"homelab"' ]
   [ "$(body_of afk thread_id)" = '"thread-direction-standby"' ]
   [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-standby $DIRECTION_PROMPT" ]
 
-  LOOP_WAKE_HOST=hstb "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(body_of afk host)" = '"hstb"' ]
-  [ "$(body_of direction host)" = '"hstb"' ]
+  LOOP_WAKE_HOST=wsl2 "$SCRIPT" direction > "$STUB/out" 2>&1
+  [ "$(body_of afk host)" = '"wsl2"' ]
+  [ "$(body_of direction host)" = '"wsl2"' ]
 }
 
 @test "never puts either token on a command line, in the saved state or in its output" {
@@ -271,7 +271,7 @@ PY
   "$SCRIPT" direction > "$STUB/out" 2>&1 && return 1
   [ ! -e "$STUB/urls" ]
   grep -q 'direction.thread' "$STUB/notify.log"
-  echo 'thread-direction-hstb' > "$HOME/.argus/loop-wake/direction.thread"
+  echo 'thread-direction-wsl2' > "$HOME/.argus/loop-wake/direction.thread"
 
   local role
   for role in afk direction; do
@@ -314,7 +314,7 @@ PY
   [ ! -e "$HOME/.argus/loop-wake/afk.json" ]
   grep -q '"role": "direction"' "$STUB/out"
   grep -q '"role": "afk"' "$STUB/out"
-  grep -q '"thread_id": "thread-direction-hstb"' "$STUB/out"
+  grep -q '"thread_id": "thread-direction-wsl2"' "$STUB/out"
   grep -q '"takeable": 2' "$STUB/out"
   grep -q '"weekly_used_percent": 61.5' "$STUB/out"
   grep -q "\"weekly_resets_at\": \"$RESETS\"" "$STUB/out"
@@ -339,7 +339,7 @@ PY
 # The units: a template per host, owner-enabled, never enabled by the installer.
 @test "both hosts ship loop-wake@ units marked owner-enables, at their cadence" {
   local host dir
-  for pair in wsl2:hstb homelab:exhosta; do
+  for pair in wsl2:wsl2 homelab:homelab; do
     env="${pair%%:*}"
     host="${pair##*:}"
     dir="$REPO_ROOT/envs/$env/systemd/user"
@@ -359,7 +359,7 @@ PY
   printf '#!/usr/bin/env bash\necho "$*" >> "%s"\n' "$SYSTEMCTL_LOG" > "$STUB/systemctl"
   chmod +x "$STUB/systemctl"
   local host
-  for pair in wsl2:hstb homelab:exhosta; do
+  for pair in wsl2:wsl2 homelab:homelab; do
     env="${pair%%:*}"
     host="${pair##*:}"
     install_systemd_user_units "$REPO_ROOT/envs/$env/systemd/user" "$HOME/units-$host" > "$STUB/install-$host.out"
@@ -488,7 +488,7 @@ PY
   [ "$(body_of afk weekly_resets_at)" = '"<absent>"' ]
   [ "$(body_of afk window_used_percent)" = '42' ]
   [ "$(body_of afk takeable)" = '2' ]
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ ! -s "$STUB/notify.log" ]
   python3 - "$HOME/.argus/loop-wake/afk.json" <<'PY'
 import json, sys

@@ -3,14 +3,14 @@
 # files the clients read (argus#477): the MCP headersHelper
 # (hooks/sample_board-mcp-headers.mjs) and the SessionStart hook (argus#476).
 #
-#   ~/.argus/sample_board/token                    sample_board-token-hstb
+#   ~/.argus/sample_board/token                    sample_board-token-wsl2
 #   <Windows home>/.argus/sample_board/token       sample_board-token-windows
-#   ~/.argus/sample_board/token (on exhosta)       sample_board-token-exhosta
+#   ~/.argus/sample_board/token (on homelab)       sample_board-token-homelab
 #
-# Run on HSTB or on the exhosta. Windows has no bws, so its token is written
-# over /mnt/c from HSTB, the same way sync-settings.sh reaches the Windows
+# Run on WSL2 or on the homelab. Windows has no bws, so its token is written
+# over /mnt/c from WSL2, the same way sync-settings.sh reaches the Windows
 # settings file. The machine is told apart by /mnt/c (WSL interop): present
-# means hstb, absent means exhosta. NOTICE_BOARD_DEVICE overrides it.
+# means wsl2, absent means homelab. NOTICE_BOARD_DEVICE overrides it.
 # Override the Windows home with NOTICE_BOARD_WINDOWS_HOME; a missing one is
 # skipped with a warning. Re-run after rotating a token.
 #
@@ -24,7 +24,7 @@ DRY_RUN=0
 export PATH="${PATH}:${HOME}/.local/bin"
 
 BWS_TOKEN_FILE="${BWS_TOKEN_FILE:-${HOME}/.bws_token}"
-if [[ -d /mnt/c ]]; then DEFAULT_DEVICE=hstb; else DEFAULT_DEVICE=exhosta; fi
+if [[ -d /mnt/c ]]; then DEFAULT_DEVICE=wsl2; else DEFAULT_DEVICE=homelab; fi
 DEVICE="${NOTICE_BOARD_DEVICE:-$DEFAULT_DEVICE}"
 WINDOWS_HOME="${NOTICE_BOARD_WINDOWS_HOME:-/mnt/c/Users/${WINDOWS_USER:-example}}"
 
@@ -61,12 +61,12 @@ write_token() {
   echo "  ✓ ${key} → ${dir}/token"
 }
 
-if [[ "$DEVICE" != "hstb" ]]; then
+if [[ "$DEVICE" != "wsl2" ]]; then
   write_token "sample_board-token-${DEVICE}" "$HOME"
   exit 0
 fi
 
-write_token sample_board-token-hstb "$HOME"
+write_token sample_board-token-wsl2 "$HOME"
 if [[ -d "$WINDOWS_HOME" ]]; then
   write_token sample_board-token-windows "$WINDOWS_HOME"
 else

@@ -8,16 +8,16 @@ load test_helper.bash
 load charter_helper.bash
 
 @test "host_caps: afk.json carries the directives' host_caps and the posted body does not" {
-  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1'
+  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(saved_host_caps afk)" = '{"exhosta": 1, "hstb": 2}' ]
+  [ "$(saved_host_caps afk)" = '{"homelab": 1, "wsl2": 2}' ]
   [ "$(python3 -c 'import json,sys; print("host_caps" in json.load(open(sys.argv[1])))' "$STUB/body.afk.json")" = False ]
 }
 
 @test "host_caps: a single host is carried as it stands" {
-  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  exhosta: 1'
+  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  homelab: 1'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(saved_host_caps afk)" = '{"exhosta": 1}' ]
+  [ "$(saved_host_caps afk)" = '{"homelab": 1}' ]
 }
 
 @test "host_caps: omitted from afk.json when the directives set none" {
@@ -26,9 +26,9 @@ load charter_helper.bash
 }
 
 @test "host_caps: only the afk file carries them" {
-  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1'
+  directives $'version: 8\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(saved_host_caps afk)" = '{"exhosta": 1, "hstb": 2}' ]
+  [ "$(saved_host_caps afk)" = '{"homelab": 1, "wsl2": 2}' ]
   [ "$(saved_host_caps direction)" = '"<absent>"' ]
 }
 
@@ -48,15 +48,15 @@ load charter_helper.bash
 }
 
 @test "overrides: a live host_caps override merges over the base per host" {
-  directives $'version: 11\nmax_slots: 3\nhost_caps:\n  hstb: 2\n  exhosta: 1\noverrides:\n  - {key: host_caps, value: {hstb: 0}, until: "2099-01-01T00:00:00+11:00", reason: "Owner: HSTC offline"}'
+  directives $'version: 11\nmax_slots: 3\nhost_caps:\n  wsl2: 2\n  homelab: 1\noverrides:\n  - {key: host_caps, value: {wsl2: 0}, until: "2099-01-01T00:00:00+11:00", reason: "Owner: HSTC offline"}'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(saved_host_caps afk)" = '{"exhosta": 1, "hstb": 0}' ]
+  [ "$(saved_host_caps afk)" = '{"homelab": 1, "wsl2": 0}' ]
 }
 
 @test "overrides: an expired host_caps override is ignored" {
-  directives $'version: 11\nmax_slots: 3\nhost_caps:\n  hstb: 2\noverrides:\n  - {key: host_caps, value: {hstb: 0}, until: "2020-01-01T00:00:00+11:00", reason: "Owner: HSTC offline"}'
+  directives $'version: 11\nmax_slots: 3\nhost_caps:\n  wsl2: 2\noverrides:\n  - {key: host_caps, value: {wsl2: 0}, until: "2020-01-01T00:00:00+11:00", reason: "Owner: HSTC offline"}'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(saved_host_caps afk)" = '{"hstb": 2}' ]
+  [ "$(saved_host_caps afk)" = '{"wsl2": 2}' ]
 }
 
 @test "overrides: the posted directives version is untouched by an override" {
@@ -91,7 +91,7 @@ load charter_helper.bash
   [ "$(body_of direction reserve_percent)" = '"<absent>"' ]
   [ "$(body_of afk reserve_percent)" = '"<absent>"' ]
   [ "$(body_of afk weekly_used_percent)" = '61.5' ]
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ ! -s "$STUB/notify.log" ]
 }
 
@@ -134,8 +134,8 @@ PY
 @test "compact: at 250k with the thread idle sends exactly /compact to the direction thread, records it and logs it" {
   context 250000
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ]
-  grep -q 'sent /compact to thread-direction-hstb at 250000 context tokens' "$STUB/out"
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ]
+  grep -q 'sent /compact to thread-direction-wsl2 at 250000 context tokens' "$STUB/out"
   grep -q 'compact' "$HOME/.argus/loop-wake/events.log"
   [ "$(cat "$(compact_state)")" -gt 1700000000 ]
   [ ! -s "$STUB/notify.log" ]
@@ -159,7 +159,7 @@ PY
   [ ! -e "$STUB/t3.show.log" ]
   date +%s | awk '{print $1 - 1900}' > "$(compact_state)"
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ]
 }
 
 @test "compact: a second run straight after the send does not send again" {
@@ -173,15 +173,15 @@ PY
   context 300000
   answer '{"wake": true, "reason": "heartbeat", "recorded": false}'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(sed -n 1p "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ]
-  [ "$(sed -n 2p "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(sed -n 1p "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ]
+  [ "$(sed -n 2p "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ "$(grep -c . "$STUB/t3.log")" -eq 2 ]
 }
 
 @test "compact: with no wake it still sends, which is the point (no tick had run for 9 hours)" {
   context 300000
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ]
   [ "$(posted)" = "afk,direction" ]
 }
 
@@ -192,7 +192,7 @@ PY
   local code=0
   "$SCRIPT" direction > "$STUB/out" 2>&1 || code=$?
   [ "$code" -eq 1 ]
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ "$(grep -c . "$STUB/notify.log")" -eq 1 ]
   grep -q 'compact' "$STUB/notify.log"
   [ ! -e "$(compact_state)" ]
@@ -205,7 +205,7 @@ PY
   local code=0
   "$SCRIPT" direction > "$STUB/out" 2>&1 || code=$?
   [ "$code" -eq 1 ]
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ "$(grep -c . "$STUB/notify.log")" -eq 1 ]
   [ ! -e "$(compact_state)" ]
 }
@@ -246,7 +246,7 @@ PY
   python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["context_tokens"] == 836709' "$HOME/.argus/loop-wake/direction.json"
 }
 
-@test "no lease: not_holder (a HSTB thread that lost both leases) gets no /compact either" {
+@test "no lease: not_holder (a WSL2 thread that lost both leases) gets no /compact either" {
   context 300000
   non_holder not_holder
   "$SCRIPT" direction > "$STUB/out" 2>&1
@@ -258,7 +258,7 @@ PY
   echo '{"wake": false, "reason": "primary_alive", "recorded": false}' > "$STUB/answer.direction.json"
   echo '{"wake": false, "reason": "quiet", "recorded": true}' > "$STUB/answer.afk.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ]
 }
 
 @test "no lease: a wake answered failover, standby_cadence or drain still gets /compact first and the tick after" {
@@ -268,8 +268,8 @@ PY
     context 300000
     answer "{\"wake\": true, \"reason\": \"$reason\", \"recorded\": false}"
     "$SCRIPT" direction > "$STUB/out" 2>&1
-    [ "$(sed -n 1p "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ] || { echo "$reason: no /compact"; return 1; }
-    [ "$(sed -n 2p "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ] || { echo "$reason: no tick"; return 1; }
+    [ "$(sed -n 1p "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ] || { echo "$reason: no /compact"; return 1; }
+    [ "$(sed -n 2p "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ] || { echo "$reason: no tick"; return 1; }
   done
 }
 
@@ -288,7 +288,7 @@ PY
   prep_stub; work_order true '["wave_check"]'
   answer '{"wake": true, "reason": "drain", "recorded": false}'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ "$(cat "$(since_file)")" = 2026-11-09T04:00:00Z ]
 }
 
@@ -301,7 +301,7 @@ PY
   grep -q 'before the last /compact' "$STUB/out"
   context_at -60
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ]
 }
 
 @test "stale context: a figure with no request after the last compaction boundary is the old context, so no /compact" {
@@ -315,7 +315,7 @@ PY
 @test "stale context: a compaction whose floor is known leaves the reading live, so a high floor still compacts" {
   echo '{"window_used_percent": 42, "context_tokens": 300000, "compaction": {"at": "2026-11-09T03:12:00.000Z", "pre_tokens": 836709, "post_tokens": 19873, "floor_tokens": 290000}, "errors": []}' > "$STUB/budget.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb /compact" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 /compact" ]
 }
 
 @test "stale context: a reading with no context_at, as an older budget-signals gives, falls back to the cooldown alone" {

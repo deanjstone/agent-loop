@@ -24,8 +24,8 @@ snapshot_with() {
   # $1 = extra thread JSON objects (comma-prefixed) appended to the thread list
   cat > "$STUB_BIN/snapshot.json" <<JSON
 {"projects": [
-   {"id": "proj-old", "title": "exhosta", "workspaceRoot": "/home/example/repos/exhosta", "deletedAt": "2026-01-01T00:00:00Z"},
-   {"id": "proj-hl", "title": "exhosta", "workspaceRoot": "/home/example/repos/exhosta", "deletedAt": null}],
+   {"id": "proj-old", "title": "homelab", "workspaceRoot": "/home/example/repos/exhosta", "deletedAt": "2026-01-01T00:00:00Z"},
+   {"id": "proj-hl", "title": "homelab", "workspaceRoot": "/home/example/repos/exhosta", "deletedAt": null}],
  "threads": [
    {"id": "t-1", "projectId": "proj-other", "title": "Something", "createdAt": "2026-09-30T00:00:00Z",
     "modelSelection": {"instanceId": "claudeAgent", "model": "claude-opus-5-6"}, "archivedAt": null, "deletedAt": null}$1]}
@@ -34,14 +34,14 @@ JSON
 
 @test "creates a thread in the matching project and starts a turn with the prompt" {
   snapshot_with ""
-  run "$SCRIPT" --project /home/example/repos/exhosta --title "exhosta#117 — rebuild" --prompt-file "$PROMPT_FILE"
+  run "$SCRIPT" --project /home/example/repos/exhosta --title "homelab#117 — rebuild" --prompt-file "$PROMPT_FILE"
   [ "$status" -eq 0 ]
-  [[ "$output" == "created"$'\t'"exhosta#117 — rebuild"$'\t'* ]]
+  [[ "$output" == "created"$'\t'"homelab#117 — rebuild"$'\t'* ]]
   thread_id="${output##*$'\t'}"
   launched "
 assert len(msgs) == 1 and msgs[0]['_tag'] == 'Request' and msgs[0]['tag'] == 'orchestration.launchThread', msgs
 assert launch['projectId'] == 'proj-hl', 'live project chosen, deleted one skipped'
-assert launch['title'] == 'exhosta#117 — rebuild'
+assert launch['title'] == 'homelab#117 — rebuild'
 assert launch['threadId'] == '$thread_id'
 assert launch['modelSelection'] == {'instanceId': 'claudeAgent', 'model': 'claude-opus-5-6'}, 'copied from latest thread'
 assert launch['runtimeMode'] == 'full-access' and launch['interactionMode'] == 'default'
@@ -83,32 +83,32 @@ assert launch['commandId'] != launch['threadId']
 }
 
 @test "--dedup-prefix skips when an unarchived thread with that prefix is open" {
-  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "exhosta#117 — earlier", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "deletedAt": null}'
-  run "$SCRIPT" --project /home/example/repos/exhosta --title "exhosta#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "exhosta#117"
+  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "homelab#117 — earlier", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "deletedAt": null}'
+  run "$SCRIPT" --project /home/example/repos/exhosta --title "homelab#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "homelab#117"
   [ "$status" -eq 10 ]
-  [ "$output" = "open"$'\t'"exhosta#117 — earlier" ]
+  [ "$output" = "open"$'\t'"homelab#117 — earlier" ]
   [ ! -f "$STUB_BIN/launched.jsonl" ]
   grep -q "^auth session revoke sess-1" "$STUB_BIN/t3.log"
 }
 
 @test "--dedup-prefix ignores archived threads and other projects" {
-  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "exhosta#117 — old", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": "2026-09-30T05:00:00Z", "deletedAt": null}, {"id": "t-3", "projectId": "proj-other", "title": "exhosta#117 — elsewhere", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "deletedAt": null}'
-  run "$SCRIPT" --project /home/example/repos/exhosta --title "exhosta#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "exhosta#117"
+  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "homelab#117 — old", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": "2026-09-30T05:00:00Z", "deletedAt": null}, {"id": "t-3", "projectId": "proj-other", "title": "homelab#117 — elsewhere", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "deletedAt": null}'
+  run "$SCRIPT" --project /home/example/repos/exhosta --title "homelab#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "homelab#117"
   [ "$status" -eq 0 ]
   [[ "$output" == created* ]]
 }
 
 @test "--dedup-prefix ignores threads settled in T3, but not ones marked active" {
-  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "exhosta#117 — settled", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "settledOverride": "settled", "settledAt": "2026-09-30T05:00:00Z", "deletedAt": null}'
-  run "$SCRIPT" --project /home/example/repos/exhosta --title "exhosta#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "exhosta#117"
+  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "homelab#117 — settled", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "settledOverride": "settled", "settledAt": "2026-09-30T05:00:00Z", "deletedAt": null}'
+  run "$SCRIPT" --project /home/example/repos/exhosta --title "homelab#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "homelab#117"
   [ "$status" -eq 0 ]
   [[ "$output" == created* ]]
 
   rm -f "$STUB_BIN/launched.jsonl"
-  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "exhosta#117 — reopened", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "settledOverride": "active", "settledAt": null, "deletedAt": null}'
-  run "$SCRIPT" --project /home/example/repos/exhosta --title "exhosta#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "exhosta#117"
+  snapshot_with ', {"id": "t-2", "projectId": "proj-hl", "title": "homelab#117 — reopened", "createdAt": "2026-09-30T01:00:00Z", "archivedAt": null, "settledOverride": "active", "settledAt": null, "deletedAt": null}'
+  run "$SCRIPT" --project /home/example/repos/exhosta --title "homelab#117 — rebuild" --prompt-file "$PROMPT_FILE" --dedup-prefix "homelab#117"
   [ "$status" -eq 10 ]
-  [ "$output" = "open"$'\t'"exhosta#117 — reopened" ]
+  [ "$output" = "open"$'\t'"homelab#117 — reopened" ]
 }
 
 @test "without --dedup-prefix an open thread with the same title does not block" {
@@ -225,7 +225,7 @@ assert launch['commandId'] != launch['threadId']
 }
 
 # ── --keep-thread and --reuse (example_conf#1556) ─────────────────────────────
-# The exhosta standby's thread is looked up by id (kept when live) and by title (reused,
+# The homelab standby's thread is looked up by id (kept when live) and by title (reused,
 # unsettled if need be), and a new thread is launched only when neither answers.
 
 # rpc_tags: one "<tag> <command type or ->" line per RPC the stub recorded, in order.

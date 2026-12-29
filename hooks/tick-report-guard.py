@@ -36,7 +36,7 @@ that check. A `[tick-report]` is also denied when:
   (e) it is a digest (a first line starting `[tick-report] digest`) with no line starting `CRITICAL:`
       and it is not the morning one (example_conf#1789): the digest goes only from the quiet
       hours' end for DIGEST_WINDOW_HOURS (default 6; TICK_GUARD_DIGEST_WINDOW_HOURS), and not
-      again once <state>/digest.last holds today's Sydney date. A exhosta standby that took over
+      again once <state>/digest.last holds today's Sydney date. A homelab standby that took over
       at 17:48 AEDT had no digest.last for the day and sent a digest of status lines.
   (f) an item line's first issue was already sent to the owner chat and that issue has not changed
       since (its updatedAt equals the one recorded in <state>/reported.json when it was sent). Every
@@ -370,7 +370,7 @@ def item_issues(lines):
 
 def card_keys(line):
     """'card:<repo>:<short sha>' for each SHA on a promotion card line (config#2701), else []. The repo comes from
-    the word before the SHA (`exhosta 907d0a1`, `[exhosta 907d0a1]`) or from a /promotions/<owner>/<repo> link on
+    the word before the SHA (`homelab 907d0a1`, `[homelab 907d0a1]`) or from a /promotions/<owner>/<repo> link on
     the line; with neither, the key is 'card:<short sha>'. A CRITICAL:, replaced or withdrawn card line is never
     a repeat, so it is not keyed."""
     text = line.strip()

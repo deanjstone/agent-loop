@@ -4,7 +4,7 @@
 #   source "$REPO_ROOT/scripts/lib/app-env.sh"
 #
 # The sanctioned path is ~/.config/argus/<app>.env (file 0600, directory 0700), the same on
-# HSTB and the exhosta. It sits outside the deploy copy, so an agent can create or fix one:
+# WSL2 and the homelab. It sits outside the deploy copy, so an agent can create or fix one:
 # the worktree-policy hook blocks every write into a ~/repos/* deploy copy, untracked files
 # included. The old path, apps/<app>/.env inside the deploy copy, still works for now and
 # warns (expand, migrate, contract); scripts/owner-steps/1267.sh in example_conf moves the

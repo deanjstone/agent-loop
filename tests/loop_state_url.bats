@@ -3,8 +3,8 @@ load test_helper.bash
 bats_require_minimum_version 1.5.0
 
 # The loop-state base URL has one resolver, hooks/directives_effective.py (loop_state_url, also its
-# --loop-state-url flag). With neither the URL variable nor the private value, exhosta reads
-# loop-state at http://127.0.0.1:3791 and HSTB reports `no loop-state URL` (example_conf#1492,
+# --loop-state-url flag). With neither the URL variable nor the private value, homelab reads
+# loop-state at http://127.0.0.1:3791 and WSL2 reports `no loop-state URL` (example_conf#1492,
 # after example_conf#1462 did the same for the notice board). The unit cases are in
 # tests/test_directives_effective.py; these run each reader: directives_effective.py,
 # backlog-labels.py queue --ranked and loop-wake.sh. t3-auto-update.sh is in
@@ -39,11 +39,11 @@ teardown() {
 
 # ---- the helper's flag ---------------------------------------------------------------------
 
-@test "--loop-state-url: exhosta prints the local server, HSTB exits 1 with the reason (example_conf#1492)" {
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host exhosta
+@test "--loop-state-url: homelab prints the local server, WSL2 exits 1 with the reason (example_conf#1492)" {
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host homelab
   [ "$status" -eq 0 ]
   [ "$output" = "http://127.0.0.1:3791" ]
-  run --separate-stderr python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host hstb
+  run --separate-stderr python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host wsl2
   [ "$status" -eq 1 ]
   [ -z "$output" ]
   [[ "$stderr" == *"no loop-state URL"* ]]
@@ -51,30 +51,30 @@ teardown() {
 
 @test "--loop-state-url: the URL variable, then the private value, win over the local server" {
   export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
-  run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host exhosta
+  run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host homelab
   [ "$output" = "https://box.example.invalid:3791" ]
-  LOOP_WAKE_URL=https://set.example.invalid:3791/ run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host exhosta
+  LOOP_WAKE_URL=https://set.example.invalid:3791/ run python3 "$REPO_ROOT/hooks/directives_effective.py" --loop-state-url --host homelab
   [ "$output" = "https://set.example.invalid:3791" ]
 }
 
 # ---- directives_effective.py ---------------------------------------------------------------
 
-@test "directives_effective.py: on exhosta with no URL variable and no private-value file it reads the local loop-state" {
-  LOOP_WAKE_HOST=exhosta run python3 "$REPO_ROOT/hooks/directives_effective.py" --field max_slots
+@test "directives_effective.py: on homelab with no URL variable and no private-value file it reads the local loop-state" {
+  LOOP_WAKE_HOST=homelab run python3 "$REPO_ROOT/hooks/directives_effective.py" --field max_slots
   [ "$status" -eq 1 ]
   [[ "$output" == *"unreachable at http://127.0.0.1:3791"* ]]
   [ "$(sort -u "$STUB/urls")" = "http://127.0.0.1:3791/mcp" ]
 }
 
-@test "directives_effective.py: on exhosta the private value still wins over the local loop-state" {
+@test "directives_effective.py: on homelab the private value still wins over the local loop-state" {
   export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
-  LOOP_WAKE_HOST=exhosta run python3 "$REPO_ROOT/hooks/directives_effective.py" --field max_slots
+  LOOP_WAKE_HOST=homelab run python3 "$REPO_ROOT/hooks/directives_effective.py" --field max_slots
   [ "$status" -eq 1 ]
   [ "$(sort -u "$STUB/urls")" = "https://box.example.invalid:3791/mcp" ]
 }
 
-@test "directives_effective.py: on hstb with no URL variable and no private-value file it reports no loop-state URL and does not try localhost" {
-  LOOP_WAKE_HOST=hstb run python3 "$REPO_ROOT/hooks/directives_effective.py" --field max_slots
+@test "directives_effective.py: on wsl2 with no URL variable and no private-value file it reports no loop-state URL and does not try localhost" {
+  LOOP_WAKE_HOST=wsl2 run python3 "$REPO_ROOT/hooks/directives_effective.py" --field max_slots
   [ "$status" -eq 1 ]
   [[ "$output" == *"no loop-state URL"* ]]
   [ ! -e "$STUB/urls" ]
@@ -82,22 +82,22 @@ teardown() {
 
 # ---- backlog-labels.py queue --ranked ------------------------------------------------------
 
-@test "backlog-labels.py queue --ranked: on exhosta with no URL variable and no private-value file it reads the local loop-state" {
-  LOOP_WAKE_HOST=exhosta run python3 "$REPO_ROOT/hooks/backlog-labels.py" queue --takeable --ranked
+@test "backlog-labels.py queue --ranked: on homelab with no URL variable and no private-value file it reads the local loop-state" {
+  LOOP_WAKE_HOST=homelab run python3 "$REPO_ROOT/hooks/backlog-labels.py" queue --takeable --ranked
   [ "$status" -ne 0 ]
   [[ "$output" == *"cannot read the directives"* ]]
   [ "$(sort -u "$STUB/urls")" = "http://127.0.0.1:3791/mcp" ]
 }
 
-@test "backlog-labels.py queue --ranked: on exhosta the private value still wins over the local loop-state" {
+@test "backlog-labels.py queue --ranked: on homelab the private value still wins over the local loop-state" {
   export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
-  LOOP_WAKE_HOST=exhosta run python3 "$REPO_ROOT/hooks/backlog-labels.py" queue --takeable --ranked
+  LOOP_WAKE_HOST=homelab run python3 "$REPO_ROOT/hooks/backlog-labels.py" queue --takeable --ranked
   [ "$status" -ne 0 ]
   [ "$(sort -u "$STUB/urls")" = "https://box.example.invalid:3791/mcp" ]
 }
 
-@test "backlog-labels.py queue --ranked: on hstb with no URL variable and no private-value file it reports no loop-state URL and does not try localhost" {
-  LOOP_WAKE_HOST=hstb run python3 "$REPO_ROOT/hooks/backlog-labels.py" queue --takeable --ranked
+@test "backlog-labels.py queue --ranked: on wsl2 with no URL variable and no private-value file it reports no loop-state URL and does not try localhost" {
+  LOOP_WAKE_HOST=wsl2 run python3 "$REPO_ROOT/hooks/backlog-labels.py" queue --takeable --ranked
   [ "$status" -ne 0 ]
   [[ "$output" == *"no loop-state URL"* ]]
   [ ! -e "$STUB/urls" ]
@@ -110,22 +110,22 @@ loop_wake() {  # loop_wake HOST: the dry run against this checkout as the deploy
     LOOP_WAKE_NOTIFY_CMD=true run bash "$REPO_ROOT/hooks/loop-wake.sh" direction --dry-run
 }
 
-@test "loop-wake.sh: on exhosta with no URL variable and no private-value file it reads the local loop-state" {
-  loop_wake exhosta
+@test "loop-wake.sh: on homelab with no URL variable and no private-value file it reads the local loop-state" {
+  loop_wake homelab
   [ "$status" -eq 1 ]
   [[ "$output" == *"unreachable at http://127.0.0.1:3791"* ]]
   [ "$(sort -u "$STUB/urls")" = "http://127.0.0.1:3791/mcp" ]
 }
 
-@test "loop-wake.sh: on exhosta the private value still wins over the local loop-state" {
+@test "loop-wake.sh: on homelab the private value still wins over the local loop-state" {
   export EXAMPLE_REPO_TAILNET_HOST_EXHOSTA=box.example.invalid
-  loop_wake exhosta
+  loop_wake homelab
   [ "$status" -eq 1 ]
   [ "$(sort -u "$STUB/urls")" = "https://box.example.invalid:3791/mcp" ]
 }
 
-@test "loop-wake.sh: on hstb with no URL variable and no private-value file it reports no loop-state URL and does not try localhost" {
-  loop_wake hstb
+@test "loop-wake.sh: on wsl2 with no URL variable and no private-value file it reports no loop-state URL and does not try localhost" {
+  loop_wake wsl2
   [ "$status" -eq 1 ]
   [[ "$output" == *"no loop-state URL"* ]]
   [ ! -e "$STUB/urls" ]

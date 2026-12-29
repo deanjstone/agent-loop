@@ -53,7 +53,7 @@ exit "$(cat "$STUB/merge.exit" 2>/dev/null || echo 0)"
 EOF
   cat > "$STUB/lease" <<'EOF'
 #!/usr/bin/env bash
-echo '{"holder_host":"'"${LEASE_HOST:-hstb}"'"}'
+echo '{"holder_host":"'"${LEASE_HOST:-wsl2}"'"}'
 EOF
   echo OPEN > "$STUB/prstate"
   pr_body "Refs #10" deanjstone
@@ -70,7 +70,7 @@ esac
 EOF
   chmod +x "$STUB/slots" "$STUB/gh" "$STUB/systemctl"
   export TICK_PREP_SLOTS="$STUB/slots" TICK_PREP_GH="$STUB/gh" CI_WATCH_SYSTEMCTL="$STUB/systemctl"
-  export LOOP_WAKE_STATE_DIR="$STATE" LOOP_WAKE_HOST=hstb
+  export LOOP_WAKE_STATE_DIR="$STATE" LOOP_WAKE_HOST=wsl2
   echo '{"slots":[]}' > "$STUB/slots.json"
 }
 
@@ -92,7 +92,7 @@ started() { grep -c "start --no-block loop-wake@direction.service" "$STUB/system
 }
 
 @test "a slot whose checks finished starts loop-wake once" {
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
   run python3 "$SCRIPT" direction
   [ "$status" -eq 0 ]
@@ -101,7 +101,7 @@ started() { grep -c "start --no-block loop-wake@direction.service" "$STUB/system
 }
 
 @test "a pass that read checks uses the loop token and leaves a ledger line (example_conf#1698)" {
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"IN_PROGRESS","conclusion":"","detailsUrl":"u"}]}' > "$STUB/checks.json"
   EXAMPLE_REPO_GH_LOOP_TOKEN=loop-token-fixture run python3 "$SCRIPT" direction
   [ "$status" -eq 0 ]
@@ -124,14 +124,14 @@ PY2
 }
 
 @test "a red finish wakes too" {
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"u"}]}' > "$STUB/checks.json"
   run python3 "$SCRIPT" direction
   [ "$(started)" = 1 ]
 }
 
 @test "a pending check starts nothing" {
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"IN_PROGRESS","conclusion":"","detailsUrl":"u"}]}' > "$STUB/checks.json"
   run python3 "$SCRIPT" direction
   [ "$status" -eq 0 ]
@@ -139,7 +139,7 @@ PY2
 }
 
 @test "a slot already handed to a tick (wake.seen) starts nothing" {
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
   printf '{"awaiting_ci_done":["deanjstone/argus#10 %s"]}' "$PR" > "$STATE/wake.seen"
   run python3 "$SCRIPT" direction
@@ -147,25 +147,25 @@ PY2
 }
 
 @test "the same finished slot is not re-triggered within 10 minutes" {
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
   run python3 "$SCRIPT" direction
   run python3 "$SCRIPT" direction
   [ "$(started)" = 1 ]
 }
 
-@test "a exhosta slot counts when TICK_PREP_SLOT_HOSTS lists exhosta" {
-  slot exhosta
+@test "a homelab slot counts when TICK_PREP_SLOT_HOSTS lists homelab" {
+  slot homelab
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
   run python3 "$SCRIPT" direction
   [ "$(started)" = 0 ]
-  TICK_PREP_SLOT_HOSTS=hstb,exhosta run python3 "$SCRIPT" direction
+  TICK_PREP_SLOT_HOSTS=wsl2,homelab run python3 "$SCRIPT" direction
   [ "$(started)" = 1 ]
 }
 
 @test "the loop-wake timer disabled on this host: nothing is read or started" {
   touch "$STUB/timer_disabled"
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
   run python3 "$SCRIPT" direction
   [ "$status" -eq 0 ]
@@ -186,14 +186,14 @@ PY2
   [ "$status" -eq 64 ]
 }
 
-@test "the HSTB tree ships tick-ci-watch units the installer enables (it no-ops without loop-wake@direction.timer)" {
+@test "the WSL2 tree ships tick-ci-watch units the installer enables (it no-ops without loop-wake@direction.timer)" {
   local dir="$REPO_ROOT/envs/wsl2/systemd/user"
   grep -qx 'OnCalendar=\*:0/2' "$dir/tick-ci-watch.timer"
   grep -qx '\[Install\]' "$dir/tick-ci-watch.timer"
   ! grep -q '^# argus-install: owner-enables' "$dir/tick-ci-watch.timer"
   grep -qx 'ExecStart=/usr/bin/python3 %h/repos/agent-loop/hooks/ci-watch.py direction' "$dir/tick-ci-watch.service"
-  grep -qx 'Environment=TICK_PREP_SLOT_HOSTS=hstb,exhosta' "$dir/tick-ci-watch.service"
-  grep -qx 'Environment=TICK_PREP_SLOT_HOSTS=hstb,exhosta' "$dir/loop-wake@.service"
+  grep -qx 'Environment=TICK_PREP_SLOT_HOSTS=wsl2,homelab' "$dir/tick-ci-watch.service"
+  grep -qx 'Environment=TICK_PREP_SLOT_HOSTS=wsl2,homelab' "$dir/loop-wake@.service"
 }
 
 # example_conf#1613: the 22 Nov 2026 gap was read as "ci-watch counts 0 while slot_list holds three".
@@ -220,9 +220,9 @@ EOF
 
 three_trunk_slots() {
   printf '{"slots":[
-{"issue":"acme-org/example_conf#1583","thread_id":"t1","state":"awaiting_ci","host":"hstb","ci_ref":"%s"},
-{"issue":"acme-org/example_conf#1585","thread_id":"t2","state":"awaiting_ci","host":"hstb","ci_ref":"%s"},
-{"issue":"acme-org/example_conf#1578","thread_id":"t3","state":"awaiting_ci","host":"hstb","ci_ref":"%s"}]}' \
+{"issue":"acme-org/example_conf#1583","thread_id":"t1","state":"awaiting_ci","host":"wsl2","ci_ref":"%s"},
+{"issue":"acme-org/example_conf#1585","thread_id":"t2","state":"awaiting_ci","host":"wsl2","ci_ref":"%s"},
+{"issue":"acme-org/example_conf#1578","thread_id":"t3","state":"awaiting_ci","host":"wsl2","ci_ref":"%s"}]}' \
     "$SHA_A" "$SHA_B" "$SHA_C" > "$STUB/slots.json"
 }
 
@@ -254,20 +254,20 @@ three_trunk_slots() {
   [[ "$output" != *"debug"* ]]
   CI_WATCH_DEBUG=1 run python3 "$SCRIPT" direction
   [[ "$output" == *"debug: slot_list returned 3 awaiting_ci slot(s)"* ]]
-  [[ "$output" == *"debug: acme-org/example_conf#1583 $SHA_A host=hstb: pending"* ]]
-  [[ "$output" == *"debug: acme-org/example_conf#1578 $SHA_C host=hstb: pending"* ]]
+  [[ "$output" == *"debug: acme-org/example_conf#1583 $SHA_A host=wsl2: pending"* ]]
+  [[ "$output" == *"debug: acme-org/example_conf#1578 $SHA_C host=wsl2: pending"* ]]
 }
 
 @test "debug names a slot skipped for its host" {
-  slot exhosta
+  slot homelab
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"IN_PROGRESS","conclusion":"","detailsUrl":"u"}]}' > "$STUB/checks.json"
   CI_WATCH_DEBUG=1 run python3 "$SCRIPT" direction
   [[ "$output" == *"debug: slot_list returned 1 awaiting_ci slot(s)"* ]]
-  [[ "$output" == *"debug: deanjstone/argus#10 $PR host=exhosta: skipped, host not watched (hstb)"* ]]
+  [[ "$output" == *"debug: deanjstone/argus#10 $PR host=homelab: skipped, host not watched (wsl2)"* ]]
 }
 
 @test "a finished slot already handed to a tick is named, not reported as nothing waiting" {
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
   printf '{"awaiting_ci_done":["deanjstone/argus#10 %s"]}' "$PR" > "$STATE/wake.seen"
   run python3 "$SCRIPT" direction
@@ -300,7 +300,7 @@ PY
   export TICK_PREP_T3_DB="$STUB/state.sqlite"
 }
 running_slot_on() {
-  printf '{"slots":[{"issue":"acme-org/example_conf#1633","thread_id":"thr-1633","state":"running","host":"hstb","ci_ref":null}]}' > "$STUB/slots-running.json"
+  printf '{"slots":[{"issue":"acme-org/example_conf#1633","thread_id":"thr-1633","state":"running","host":"wsl2","ci_ref":null}]}' > "$STUB/slots-running.json"
 }
 
 @test "a running slot whose worker thread failed starts loop-wake once" {
@@ -365,7 +365,7 @@ EOF
 @test "a failed worker and a finished slot are one wake naming both" {
   running_slot_on
   setup_failed_worker failed
-  slot hstb
+  slot wsl2
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
   run python3 "$SCRIPT" direction
   [ "$(started)" = 1 ]
@@ -417,7 +417,7 @@ EOF
 
 # Merge-on-green (config#2237): a green handed-over slot's PR is merged by merge.sh, then loop-wake starts once.
 handover_slot() {
-  printf '{"slots":[{"issue":"deanjstone/argus#10","thread_id":"thr-10","state":"awaiting_ci","host":"hstb","ci_ref":"%s","merge_on_green":true}]}' "$PR" > "$STUB/slots.json"
+  printf '{"slots":[{"issue":"deanjstone/argus#10","thread_id":"thr-10","state":"awaiting_ci","host":"wsl2","ci_ref":"%s","merge_on_green":true}]}' "$PR" > "$STUB/slots.json"
 }
 merges() { [ -f "$STUB/merge.log" ] && wc -l < "$STUB/merge.log" || echo 0; }
 
@@ -441,7 +441,7 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location('tp', '$REPO_ROOT/hooks/tick-prep.py')
 tp = importlib.util.module_from_spec(spec); spec.loader.exec_module(tp)
 import json
-result = tp.awaiting_ci('$STUB/slots', '$STUB/gh', 'hstb', {}, [])
+result = tp.awaiting_ci('$STUB/slots', '$STUB/gh', 'wsl2', {}, [])
 assert result['done'] == [], result
 assert len(result['handover']) == 1, result
 print('ok')
@@ -535,15 +535,15 @@ green_checks() {
 @test "the lease held elsewhere: no merge" {
   handover_slot
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
-  LEASE_HOST=exhosta run python3 "$SCRIPT" direction
+  LEASE_HOST=homelab run python3 "$SCRIPT" direction
   [ "$(merges)" = 0 ]
-  [[ "$output" == *"lease is held on exhosta"* ]]
+  [[ "$output" == *"lease is held on homelab"* ]]
 }
 
-@test "a host that is not hstb merges nothing" {
+@test "a host that is not wsl2 merges nothing" {
   handover_slot
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
-  TICK_PREP_SLOT_HOSTS=hstb LOOP_WAKE_HOST=exhosta run python3 "$SCRIPT" direction
+  TICK_PREP_SLOT_HOSTS=wsl2 LOOP_WAKE_HOST=homelab run python3 "$SCRIPT" direction
   [ "$(merges)" = 0 ]
   [[ "$output" == *"merges nothing"* ]]
 }
@@ -575,10 +575,10 @@ direction_record() {
 }
 fresh() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-@test "a fresh holding answer on hstb reads the lease as held: merge" {
+@test "a fresh holding answer on wsl2 reads the lease as held: merge" {
   handover_slot
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
-  direction_record hstb "$(fresh)" quiet
+  direction_record wsl2 "$(fresh)" quiet
   CI_WATCH_LEASE_COMMAND= run python3 "$SCRIPT" direction
   [ "$(merges)" = 1 ]
 }
@@ -586,7 +586,7 @@ fresh() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 @test "a stale direction answer fails closed: no merge" {
   handover_slot
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
-  direction_record hstb "2020-01-01T00:00:00Z" quiet
+  direction_record wsl2 "2020-01-01T00:00:00Z" quiet
   CI_WATCH_LEASE_COMMAND= run python3 "$SCRIPT" direction
   [ "$(merges)" = 0 ]
   [[ "$output" == *"stale"* ]]
@@ -603,24 +603,24 @@ fresh() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 @test "a not_holder answer means no merge" {
   handover_slot
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
-  direction_record hstb "$(fresh)" not_holder
+  direction_record wsl2 "$(fresh)" not_holder
   CI_WATCH_LEASE_COMMAND= run python3 "$SCRIPT" direction
   [ "$(merges)" = 0 ]
   [[ "$output" == *"holds no lease"* ]]
 }
 
-@test "a fresh answer saved by exhosta reads the lease as held elsewhere: no merge" {
+@test "a fresh answer saved by homelab reads the lease as held elsewhere: no merge" {
   handover_slot
   echo '{"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"u"}]}' > "$STUB/checks.json"
-  direction_record exhosta "$(fresh)" quiet
+  direction_record homelab "$(fresh)" quiet
   CI_WATCH_LEASE_COMMAND= run python3 "$SCRIPT" direction
   [ "$(merges)" = 0 ]
-  [[ "$output" == *"lease is held on exhosta"* ]]
+  [[ "$output" == *"lease is held on homelab"* ]]
 }
 
 # opencode guard (config#2291 step 5): an opencode slot's PR is checked before merge.sh runs; a Claude slot is not.
 opencode_handover_slot() {
-  printf '{"slots":[{"issue":"deanjstone/argus#10","thread_id":"thr-10","state":"awaiting_ci","host":"hstb","ci_ref":"%s","merge_on_green":true,"provider":"opencode","model":"opencode/big-pickle"}]}' "$PR" > "$STUB/slots.json"
+  printf '{"slots":[{"issue":"deanjstone/argus#10","thread_id":"thr-10","state":"awaiting_ci","host":"wsl2","ci_ref":"%s","merge_on_green":true,"provider":"opencode","model":"opencode/big-pickle"}]}' "$PR" > "$STUB/slots.json"
 }
 guard_calls() { [ -f "$STUB/guard.log" ] && wc -l < "$STUB/guard.log" || echo 0; }
 setup_guard_stub() {

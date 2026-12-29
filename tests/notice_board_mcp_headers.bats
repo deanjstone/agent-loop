@@ -1,7 +1,7 @@
 # hooks/sample_board-mcp-headers.mjs is the headersHelper for the sample_board
 # MCP server (argus#477). Claude Code runs it in the session's working
 # directory, so it sends the device token and names the repo; the server
-# normalises the origin. Node and builtins only, so the same file serves HSTB
+# normalises the origin. Node and builtins only, so the same file serves WSL2
 # and native Windows.
 
 load test_helper.bash

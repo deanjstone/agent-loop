@@ -19,7 +19,7 @@ iso_ago() { date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%S.000Z; }
 
 # stuck_thread <pendingRequestCount> <seconds since the last activity>: a thread busy with a turn.
 stuck_thread() {
-  echo "{\"thread\": {\"threadId\": \"thread-direction-hstb\", \"status\": \"running\", \"activeRunId\": \"run:1\", \"pendingRequestCount\": $1, \"updatedAt\": \"$(iso_ago "$2")\"}, \"messages\": []}" > "$STUB/thread_show.json"
+  echo "{\"thread\": {\"threadId\": \"thread-direction-wsl2\", \"status\": \"running\", \"activeRunId\": \"run:1\", \"pendingRequestCount\": $1, \"updatedAt\": \"$(iso_ago "$2")\"}, \"messages\": []}" > "$STUB/thread_show.json"
 }
 
 # queue_tick: a tick already sent and still queued, seeded straight into the state the wake keeps
@@ -37,9 +37,9 @@ queue_tick() {
 @test "tick lifecycle: an idle wake sends, a busy poll skips and merges, the stuck alert fires once, clears on idle, and the next wake sends" {
   wake_afk
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ "$(cat "$(state_dir)/direction.tick")" -gt 1700000000 ]
-  grep -q 'tick sent thread-direction-hstb' "$(state_dir)/events.log"
+  grep -q 'tick sent thread-direction-wsl2' "$(state_dir)/events.log"
   [ -s "$(state_dir)/tick-queued" ]
 
   stuck_thread 1 1200
@@ -53,7 +53,7 @@ queue_tick() {
   [ "$(grep -c 'tick stuck' "$STUB/notify.log")" -eq 1 ]
   [ -e "$(state_dir)/tick-stuck.alerted" ]
 
-  echo '{"thread": {"threadId": "thread-direction-hstb", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
+  echo '{"thread": {"threadId": "thread-direction-wsl2", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
   "$SCRIPT" direction > "$STUB/out2" 2>&1
   [ ! -e "$(state_dir)/tick-stuck.alerted" ]
   grep -q 'tick stuck cleared' "$(state_dir)/events.log"
@@ -110,7 +110,7 @@ queue_tick() {
 @test "tick stuck: an idle thread with a queued marker is not stuck" {
   wake_afk
   date +%s > "$(state_dir)/tick-queued"
-  echo "{\"thread\": {\"threadId\": \"thread-direction-hstb\", \"status\": \"completed\", \"activeRunId\": null, \"pendingRequestCount\": 1, \"updatedAt\": \"$(iso_ago 4000)\"}, \"messages\": []}" > "$STUB/thread_show.json"
+  echo "{\"thread\": {\"threadId\": \"thread-direction-wsl2\", \"status\": \"completed\", \"activeRunId\": null, \"pendingRequestCount\": 1, \"updatedAt\": \"$(iso_ago 4000)\"}, \"messages\": []}" > "$STUB/thread_show.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1
   [ ! -s "$STUB/notify.log" ]
 }

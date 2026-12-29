@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 #
 # scripts/worker/local-check.sh (config#1880, 1821 step 2): worker local-check wrapper that
-# runs checks through the host-local heavy-lock.sh, applies ci-bats-scope.sh on exhosta,
-# refuses bare installs and whole-suite runs on exhosta, prints a Verified: line with the
+# runs checks through the host-local heavy-lock.sh, applies ci-bats-scope.sh on homelab,
+# refuses bare installs and whole-suite runs on homelab, prints a Verified: line with the
 # HEAD SHA, and appends a receipt to $(git rev-parse --git-path t3-worker)/steps.jsonl.
 
 load test_helper.bash
@@ -28,8 +28,8 @@ STUB
   export STUB_LOG
   export GIT_CONFIG_GLOBAL=/dev/null
   export LOCAL_CHECK_HEAVY_LOCK="$STUB_LOCK"
-  export LOCAL_CHECK_HOST="hstb"
-  unset HEAVY_LOCK_HELD HEAVY_LOCK_MEMORY_MAX NODE_OPTIONS LOCAL_CHECK_EXHOSTA_MAX_FILES LOCAL_CHECK_SKIP_INSTALL_CHECK
+  export LOCAL_CHECK_HOST="wsl2"
+  unset HEAVY_LOCK_HELD HEAVY_LOCK_MEMORY_MAX NODE_OPTIONS LOCAL_CHECK_HOMELAB_MAX_FILES LOCAL_CHECK_SKIP_INSTALL_CHECK
 }
 
 # make_repo <dir>: create a minimal git repo with an origin/main ref and one commit.
@@ -95,7 +95,7 @@ rec = lines[0]
 assert rec["step"] == "local-check", rec
 assert rec["sha"] == sys.argv[2], rec
 assert rec["exit"] == 0, rec
-assert rec["host"] == "hstb", rec
+assert rec["host"] == "wsl2", rec
 assert rec["at"], rec
 PY
 }
@@ -175,7 +175,7 @@ CHK
   [[ "$output" == *"no gate script"* ]]
 }
 
-@test "on exhosta, local-check.sh applies scripts/ci-bats-scope.sh when no files are passed" {
+@test "on homelab, local-check.sh applies scripts/ci-bats-scope.sh when no files are passed" {
   make_repo "$WORK/repo"
   mkdir -p "$WORK/repo/scripts" "$WORK/repo/tests"
   cat >"$WORK/repo/scripts/check.sh" <<'CHK'
@@ -190,26 +190,26 @@ SCOPE
   chmod +x "$WORK/repo/scripts/check.sh" "$WORK/repo/scripts/ci-bats-scope.sh"
   echo "change" >>"$WORK/repo/README.md"
 
-  run bash "$SCRIPT" --host exhosta --repo "$WORK/repo"
+  run bash "$SCRIPT" --host homelab --repo "$WORK/repo"
   [ "$status" -eq 0 ]
   [[ "$output" == *"check_args=[tests/one.bats tests/two.bats]"* ]]
   [[ "$output" == *"Verified: local-check passed"* ]]
 }
 
-@test "on exhosta, local-check.sh refuses when ci-bats-scope.sh returns all" {
+@test "on homelab, local-check.sh refuses when ci-bats-scope.sh returns all" {
   make_repo "$WORK/repo"
   mkdir -p "$WORK/repo/scripts"
   printf '#!/usr/bin/env bash\necho "SHOULD_NOT_RUN"\n' >"$WORK/repo/scripts/check.sh"
   printf '#!/usr/bin/env bash\ncat >/dev/null\necho all\n' >"$WORK/repo/scripts/ci-bats-scope.sh"
   chmod +x "$WORK/repo/scripts/check.sh" "$WORK/repo/scripts/ci-bats-scope.sh"
 
-  run bash "$SCRIPT" --host exhosta --repo "$WORK/repo"
+  run bash "$SCRIPT" --host homelab --repo "$WORK/repo"
   [ "$status" -eq 1 ]
   [[ "$output" != *"SHOULD_NOT_RUN"* ]]
   [[ "$output" == *"whole suite"* ]]
 }
 
-@test "on exhosta, local-check.sh refuses when ci-bats-scope.sh returns more files than LOCAL_CHECK_EXHOSTA_MAX_FILES" {
+@test "on homelab, local-check.sh refuses when ci-bats-scope.sh returns more files than LOCAL_CHECK_HOMELAB_MAX_FILES" {
   make_repo "$WORK/repo"
   mkdir -p "$WORK/repo/scripts"
   printf '#!/usr/bin/env bash\necho "SHOULD_NOT_RUN"\n' >"$WORK/repo/scripts/check.sh"
@@ -220,38 +220,38 @@ printf 'tests/1.bats\ntests/2.bats\ntests/3.bats\n'
 SCOPE
   chmod +x "$WORK/repo/scripts/check.sh" "$WORK/repo/scripts/ci-bats-scope.sh"
 
-  LOCAL_CHECK_EXHOSTA_MAX_FILES=2 run bash "$SCRIPT" --host exhosta --repo "$WORK/repo"
+  LOCAL_CHECK_HOMELAB_MAX_FILES=2 run bash "$SCRIPT" --host homelab --repo "$WORK/repo"
   [ "$status" -eq 1 ]
   [[ "$output" != *"SHOULD_NOT_RUN"* ]]
   [[ "$output" == *"exceeds"* ]]
 }
 
-@test "on exhosta, local-check.sh does not run whole check.sh when ci-bats-scope.sh returns empty" {
+@test "on homelab, local-check.sh does not run whole check.sh when ci-bats-scope.sh returns empty" {
   make_repo "$WORK/repo"
   mkdir -p "$WORK/repo/scripts"
   printf '#!/usr/bin/env bash\necho "WHOLE_SUITE_RAN"\n' >"$WORK/repo/scripts/check.sh"
   printf '#!/usr/bin/env bash\ncat >/dev/null\n' >"$WORK/repo/scripts/ci-bats-scope.sh"
   chmod +x "$WORK/repo/scripts/check.sh" "$WORK/repo/scripts/ci-bats-scope.sh"
 
-  run bash "$SCRIPT" --host exhosta --repo "$WORK/repo"
+  run bash "$SCRIPT" --host homelab --repo "$WORK/repo"
   [ "$status" -eq 0 ]
   [[ "$output" != *"WHOLE_SUITE_RAN"* ]]
   [[ "$output" == *"Verified: local-check passed"* ]]
 }
 
-@test "on exhosta, local-check.sh refuses whole-suite check.sh when repo has no ci-bats-scope.sh and no files given" {
+@test "on homelab, local-check.sh refuses whole-suite check.sh when repo has no ci-bats-scope.sh and no files given" {
   make_repo "$WORK/repo"
   mkdir -p "$WORK/repo/scripts"
   printf '#!/usr/bin/env bash\necho "WHOLE_SUITE_RAN"\n' >"$WORK/repo/scripts/check.sh"
   chmod +x "$WORK/repo/scripts/check.sh"
 
-  run bash "$SCRIPT" --host exhosta --repo "$WORK/repo"
+  run bash "$SCRIPT" --host homelab --repo "$WORK/repo"
   [ "$status" -eq 1 ]
   [[ "$output" != *"WHOLE_SUITE_RAN"* ]]
   [[ "$output" == *"whole suite"* ]]
 }
 
-@test "on exhosta, local-check.sh refuses a Node repo with missing node_modules and prints heavy-lock install command" {
+@test "on homelab, local-check.sh refuses a Node repo with missing node_modules and prints heavy-lock install command" {
   make_repo "$WORK/repo"
   mkdir -p "$WORK/repo/scripts"
   printf '#!/usr/bin/env bash\necho "SHOULD_NOT_RUN"\n' >"$WORK/repo/scripts/check.sh"
@@ -259,36 +259,36 @@ SCOPE
   printf '{"name":"x","scripts":{"check":"echo ok"}}\n' >"$WORK/repo/package.json"
   touch "$WORK/repo/pnpm-lock.yaml"
 
-  run bash "$SCRIPT" --host exhosta --repo "$WORK/repo" tests/a.test.ts
+  run bash "$SCRIPT" --host homelab --repo "$WORK/repo" tests/a.test.ts
   [ "$status" -eq 1 ]
   [[ "$output" != *"SHOULD_NOT_RUN"* ]]
   [[ "$output" == *"node_modules"* ]]
   [[ "$output" == *"heavy-lock.sh"* ]]
 }
 
-@test "on exhosta, local-check.sh refuses a bare install command passed directly or via --" {
+@test "on homelab, local-check.sh refuses a bare install command passed directly or via --" {
   make_repo "$WORK/repo"
 
-  run bash "$SCRIPT" --host exhosta --repo "$WORK/repo" -- pnpm install
+  run bash "$SCRIPT" --host homelab --repo "$WORK/repo" -- pnpm install
   [ "$status" -eq 1 ]
   [[ "$output" == *"heavy-lock.sh"* ]]
 
-  run bash "$SCRIPT" --host exhosta --repo "$WORK/repo" pnpm install
+  run bash "$SCRIPT" --host homelab --repo "$WORK/repo" pnpm install
   [ "$status" -eq 1 ]
   [[ "$output" == *"heavy-lock.sh"* ]]
 }
 
-@test "on exhosta, local-check.sh refuses HEAVY_LOCK_MEMORY_MAX=0 or off" {
+@test "on homelab, local-check.sh refuses HEAVY_LOCK_MEMORY_MAX=0 or off" {
   make_repo "$WORK/repo"
   mkdir -p "$WORK/repo/scripts"
   printf '#!/usr/bin/env bash\necho ok\n' >"$WORK/repo/scripts/check.sh"
   chmod +x "$WORK/repo/scripts/check.sh"
 
-  HEAVY_LOCK_MEMORY_MAX=0 run bash "$SCRIPT" --host exhosta --repo "$WORK/repo" tests/a.bats
+  HEAVY_LOCK_MEMORY_MAX=0 run bash "$SCRIPT" --host homelab --repo "$WORK/repo" tests/a.bats
   [ "$status" -eq 1 ]
   [[ "$output" == *"HEAVY_LOCK_MEMORY_MAX"* ]]
 
-  HEAVY_LOCK_MEMORY_MAX=off run bash "$SCRIPT" --host exhosta --repo "$WORK/repo" tests/a.bats
+  HEAVY_LOCK_MEMORY_MAX=off run bash "$SCRIPT" --host homelab --repo "$WORK/repo" tests/a.bats
   [ "$status" -eq 1 ]
   [[ "$output" == *"HEAVY_LOCK_MEMORY_MAX"* ]]
 }

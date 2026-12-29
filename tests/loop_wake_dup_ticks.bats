@@ -15,18 +15,18 @@ wake_afk() { answer '{"wake": true, "reason": "free_slot", "recorded": false}'; 
   busy_thread
   wake_afk
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   [ -e "$(tick_state)" ]
 }
 
 # A tick this script sent stays on record until a poll sees the thread idle. When the tick ran and
 # finished between two polls and an owner turn is running at the next one, the thread is busy but no
 # tick is outstanding (example_conf#1567): the skip left finished awaiting_ci slots waiting a full
-# poll, 10 minutes on HSTB. The messages show which turn is active: only a tick prompt in the
+# poll, 10 minutes on WSL2. The messages show which turn is active: only a tick prompt in the
 # messages of the active run or a later one means a tick is waiting or running.
 turn() { printf '{"role": "user", "runId": "run:thread:t:ordinal:%s", "text": "%s"}' "$1" "$2"; }
 show_turns() {
-  echo "{\"thread\": {\"threadId\": \"thread-direction-hstb\", \"status\": \"running\", \"activeRunId\": \"run:thread:t:ordinal:$1\"}, \"messages\": [$2]}" > "$STUB/thread_show.json"
+  echo "{\"thread\": {\"threadId\": \"thread-direction-wsl2\", \"status\": \"running\", \"activeRunId\": \"run:thread:t:ordinal:$1\"}, \"messages\": [$2]}" > "$STUB/thread_show.json"
 }
 
 @test "dup ticks: the tick finished and an owner turn is running, so the next wake sends and tick-prep runs" {
@@ -145,7 +145,7 @@ show_turns() {
   date +%s > "$HOME/.argus/loop-wake/tick-queued"
   : > "$(tick_state)"
   date +%s > "$(tick_state)"
-  echo '{"thread": {"threadId": "thread-direction-hstb", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
+  echo '{"thread": {"threadId": "thread-direction-wsl2", "status": "completed", "activeRunId": null}, "messages": []}' > "$STUB/thread_show.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1
   [ "$(grep -cF "$DIRECTION_PROMPT" "$STUB/t3.log")" -eq 1 ]
 }
@@ -175,7 +175,7 @@ show_turns() {
   wake_afk
   touch "$STUB/t3_show_fails"
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
 }
 
 @test "dup ticks: a failed tick send leaves no pending record" {

@@ -28,20 +28,20 @@ load loop_wake_helper.bash
 }
 
 @test "host gates: max_load comes from the host's own host_gates entry" {
-  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  hstb:\n    max_load: 8\n  exhosta:\n    max_load: 2'
+  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  wsl2:\n    max_load: 8\n  homelab:\n    max_load: 2'
   gate_load 7.4
   run_wake
   [ "$(gates_ok)" = true ]
-  LOOP_WAKE_HOST=exhosta run_wake
+  LOOP_WAKE_HOST=homelab run_wake
   [ "$(gates_ok)" = false ]
   [ "$(saved_errors | tail -n1)" = "load gate: load5 7.4 >= max_load 2" ]
 }
 
-@test "host gates: quiet_window is per host, a fixture at 02:00 AEDT passes on hstb 04:00-05:00 and blocks on the exhosta default" {
-  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  hstb:\n    quiet_window: "04:00-05:00"'
+@test "host gates: quiet_window is per host, a fixture at 02:00 AEDT passes on wsl2 04:00-05:00 and blocks on the homelab default" {
+  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  wsl2:\n    quiet_window: "04:00-05:00"'
   LOOP_WAKE_SYDNEY_TIME=02:00 run_wake
   [ "$(gates_ok)" = true ]
-  LOOP_WAKE_HOST=exhosta LOOP_WAKE_SYDNEY_TIME=02:00 run_wake
+  LOOP_WAKE_HOST=homelab LOOP_WAKE_SYDNEY_TIME=02:00 run_wake
   [ "$(gates_ok)" = false ]
   saved_errors | tail -n1 | grep -Eq "^load gate: 02:00 (AEDT|AEST), quiet window 00:30–05:00 \(load5 1\.00\)$"
 }
@@ -56,7 +56,7 @@ load loop_wake_helper.bash
     LOOP_WAKE_SYDNEY_TIME=$t run_wake
     [ "$(gates_ok)" = true ]
   done
-  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  hstb:\n    quiet_window: "04:00-05:00"'
+  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  wsl2:\n    quiet_window: "04:00-05:00"'
   for t in 04:00 04:59; do
     LOOP_WAKE_SYDNEY_TIME=$t run_wake
     [ "$(gates_ok)" = false ]
@@ -66,7 +66,7 @@ load loop_wake_helper.bash
     LOOP_WAKE_SYDNEY_TIME=$t run_wake
     [ "$(gates_ok)" = true ]
   done
-  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  hstb:\n    quiet_window: "23:00-05:00"'
+  directives $'version: 7\nmax_slots: 3\nmax_load: 6\nhost_gates:\n  wsl2:\n    quiet_window: "23:00-05:00"'
   for t in 23:00 00:00 04:59; do
     LOOP_WAKE_SYDNEY_TIME=$t run_wake
     [ "$(gates_ok)" = false ]
@@ -209,8 +209,8 @@ PY
 @test "tick-prep: a work order that needs the model wakes the thread although loop-state answers quiet, and names why" {
   prep_stub; work_order true '["wave_check","map_close"]'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
-  grep -q 'woke thread-direction-hstb: .*tick-prep: wave_check, map_close' "$STUB/out"
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
+  grep -q 'woke thread-direction-wsl2: .*tick-prep: wave_check, map_close' "$STUB/out"
   [ "$(cat "$(since_file)")" = 2026-11-09T04:00:00Z ]
 }
 
@@ -234,7 +234,7 @@ PY
   [ ! -e "$HOME/.argus/loop-wake/work-order.json" ]
   [ "$(grep -c 'tick-prep' "$STUB/notify.log")" -eq 1 ]
   grep -q 'gh exploded' "$STUB/notify.log"
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
 }
 
 @test "tick-prep: an unreadable work order is a tick-prep failure, not a wake" {
@@ -277,7 +277,7 @@ PY
 @test "trunk health: a failing repo wakes the thread and, once the order has gone out, is recorded as seen" {
   prep_stub; failing_order
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   grep -q 'tick-prep: trunk_health' "$STUB/out"
   [ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])))' "$(seen_file)")" = "{'deanjstone/budget': 'HEALTH: fail force-push'}" ]
   [ "$(stat -c %a "$(seen_file)")" = 600 ]
@@ -320,19 +320,19 @@ PY
   [ ! -e "$(seen_file)" ]
 }
 
-@test "flag watch: tick-prep is told the host, hstb by default and exhosta when it runs there" {
+@test "flag watch: tick-prep is told the host, wsl2 by default and homelab when it runs there" {
   prep_stub; work_order false '[]'
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  grep -q -- '--host hstb' "$STUB/prep.log"
+  grep -q -- '--host wsl2' "$STUB/prep.log"
   : > "$STUB/prep.log"
-  LOOP_WAKE_HOST=exhosta "$SCRIPT" direction > "$STUB/out" 2>&1
-  grep -q -- '--host exhosta' "$STUB/prep.log"
+  LOOP_WAKE_HOST=homelab "$SCRIPT" direction > "$STUB/out" 2>&1
+  grep -q -- '--host homelab' "$STUB/prep.log"
 }
 
 @test "flag watch: a woken order's link problem and hygiene wake are recorded in wake.seen, mode 600" {
   prep_stub; problem_order
   "$SCRIPT" direction > "$STUB/out" 2>&1
-  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-hstb $DIRECTION_PROMPT" ]
+  [ "$(cat "$STUB/t3.log")" = "thread send thread-direction-wsl2 $DIRECTION_PROMPT" ]
   grep -q 'tick-prep: t3_link, hygiene_due' "$STUB/out"
   [ "$(jq -S -c . "$(wake_seen_file)")" = '{"hygiene_woke_at":"2026-11-09T04:00:00Z","t3_link":"expired"}' ]
   [ "$(stat -c %a "$(wake_seen_file)")" = 600 ]
@@ -366,8 +366,8 @@ wake_kind_rows=(
   'promoted_followup|.flags = {decision_queue_keys: ["acme-org/example_hub bbbb"]}|{"promoted_followup": ["deanjstone/argus aaaa"], "t3_link": null}|{"promoted_followup":["deanjstone/argus aaaa","acme-org/example_hub bbbb"],"t3_link":null}|tick-prep: promoted_followup'
   'awaiting_ci_done|.awaiting_ci = {waiting: 0, done: [{issue: "deanjstone/example_conf#1373", ci_ref: "f234c3c", result: "green", failing: [], key: "deanjstone/example_conf#1373 f234c3c", new: true}]}|{"awaiting_ci_done": ["deanjstone/argus#9 https://github.com/deanjstone/argus/pull/9"], "t3_link": null}|{"awaiting_ci_done":["deanjstone/argus#9 https://github.com/deanjstone/argus/pull/9","deanjstone/example_conf#1373 f234c3c"],"t3_link":null}|tick-prep: awaiting_ci_done'
   'approval_cleared|.approval_cleared = {waiting: 0, cleared: [{issue: "acme-org/example_conf#1004", thread_id: "thr-1", key: "acme-org/example_conf#1004 thr-1 t2", new: true}]}|{"approval_cleared": ["acme-org/example_conf#9 thr-9 t1"], "t3_link": null}|{"approval_cleared":["acme-org/example_conf#9 thr-9 t1","acme-org/example_conf#1004 thr-1 t2"],"t3_link":null}|tick-prep: approval_cleared'
-  'worker_failed|.worker_failed = {checked: 1, failed: [{issue: "acme-org/example_conf#1633", thread_id: "thr-1", host: "exhosta", error: "Killed: out of memory.", failed_at: "t2", key: "acme-org/example_conf#1633 thr-1 t2", new: true}]}|{"worker_failed": ["acme-org/example_conf#9 thr-9 t1"], "t3_link": null}|{"t3_link":null,"worker_failed":["acme-org/example_conf#9 thr-9 t1","acme-org/example_conf#1633 thr-1 t2"]}|tick-prep: worker_failed'
-  'worker_idle|.worker_idle = {checked: 1, idle: [{issue: "acme-org/example_conf#1633", thread_id: "thr-1", host: "hstb", last_turn_end: "t2", idle_minutes: 14, key: "acme-org/example_conf#1633 thr-1 t2", new: true}]}|{"worker_idle": ["acme-org/example_conf#9 thr-9 t1"], "t3_link": null}|{"t3_link":null,"worker_idle":["acme-org/example_conf#9 thr-9 t1","acme-org/example_conf#1633 thr-1 t2"]}|-'
+  'worker_failed|.worker_failed = {checked: 1, failed: [{issue: "acme-org/example_conf#1633", thread_id: "thr-1", host: "homelab", error: "Killed: out of memory.", failed_at: "t2", key: "acme-org/example_conf#1633 thr-1 t2", new: true}]}|{"worker_failed": ["acme-org/example_conf#9 thr-9 t1"], "t3_link": null}|{"t3_link":null,"worker_failed":["acme-org/example_conf#9 thr-9 t1","acme-org/example_conf#1633 thr-1 t2"]}|tick-prep: worker_failed'
+  'worker_idle|.worker_idle = {checked: 1, idle: [{issue: "acme-org/example_conf#1633", thread_id: "thr-1", host: "wsl2", last_turn_end: "t2", idle_minutes: 14, key: "acme-org/example_conf#1633 thr-1 t2", new: true}]}|{"worker_idle": ["acme-org/example_conf#9 thr-9 t1"], "t3_link": null}|{"t3_link":null,"worker_idle":["acme-org/example_conf#9 thr-9 t1","acme-org/example_conf#1633 thr-1 t2"]}|-'
   'flag_new|.flags = {open: [{repo: "acme-org/config", sha: "d5b00a5", raised_at: "t2", card_kind: "new", key: "acme-org/config d5b00a5 t2", new: true}, {repo: "deanjstone/argus", sha: "e1", raised_at: "t3", card_kind: "replacement", key: "deanjstone/argus e1 t3", new: false}]}|{"flag_new": ["deanjstone/argus aaaa t1"], "t3_link": null}|{"flag_new":["deanjstone/argus aaaa t1","acme-org/config d5b00a5 t2"],"t3_link":null}|-'
   'promotion_queued|.flags = {queued: [{repo: "acme-org/argus", sha: "d5b00a5", key: "acme-org/argus d5b00a5", new: true}, {repo: "acme-org/example_app_8", sha: "e1", key: "acme-org/example_app_8 e1", new: false}]}|{"promotion_queued": ["deanjstone/argus aaaa"], "t3_link": null}|{"promotion_queued":["deanjstone/argus aaaa","acme-org/argus d5b00a5"],"t3_link":null}|tick-prep: promotion_queued'
   'unflagged|.unflagged = {repos: [{repo: "deanjstone/budget", sha: "20c97eb", key: "deanjstone/budget 20c97eb", new: true}]}|{"unflagged": ["deanjstone/email c377fb4"], "t3_link": null}|{"t3_link":null,"unflagged":["deanjstone/email c377fb4","deanjstone/budget 20c97eb"]}|tick-prep: unflagged'
@@ -407,7 +407,7 @@ wake_kind_rows=(
 
 @test "overnight: the day key also goes to the shared record both hosts see, and a failure to write it only logs (example_conf#1510)" {
   export TICK_PREP_OVERNIGHT_SEEN="$HOME/overnight.shared"
-  export LOOP_WAKE_HOST=exhosta
+  export LOOP_WAKE_HOST=homelab
   prep_stub; work_order true '["overnight"]'
   jq '.overnight = {date: "2026-11-09", key: "overnight 2026-11-09", due: true, new: true}' "$STUB/work-order.json" > "$STUB/order.tmp" && mv "$STUB/order.tmp" "$STUB/work-order.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1
@@ -422,7 +422,7 @@ wake_kind_rows=(
 
 @test "overnight: an order with nothing due leaves the shared record alone" {
   export TICK_PREP_OVERNIGHT_SEEN="$HOME/overnight.shared"
-  export LOOP_WAKE_HOST=exhosta
+  export LOOP_WAKE_HOST=homelab
   prep_stub; work_order true '["hygiene_due"]'
   jq '.overnight = {date: "2026-11-09", key: "overnight 2026-11-09", due: false, new: false}' "$STUB/work-order.json" > "$STUB/order.tmp" && mv "$STUB/order.tmp" "$STUB/work-order.json"
   "$SCRIPT" direction > "$STUB/out" 2>&1

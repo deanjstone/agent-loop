@@ -298,7 +298,7 @@ A close counts as verified only when its closeout Resolution carries a `Verified
 
 **Main health** (example_conf#1763; owner decision, 27 Nov 2026 06:43 AEDT). Every repo uses the branch + PR flow (`step-details.md`, Main health). Any number of workers may run in a repo, except one slot each in a `budget_exempt_repos` repo. **Green main first:** start no worker in a repo until every push-triggered run on its `main`'s newest SHA has concluded `success`, and raise no promotion flag while `main` is red; a red after a merge is fixed by reverting the merged PR first. The work order's `trunk_health` verdict `fail` pauses the repo (no slot, treated as a `repo_holds` entry; running workers carry on): file one `needs:owner` issue in example_conf with the report and the removal as the owner's step. Read `docs/reference/tick-charter/trunk-repos.md` when a `trunk_health` entry is `fail` or `none`, a `main` is red or a new repo takes its first PR.
 
-**Starting homelab slots** (example_conf#1568): the `afk` lease holder fills free slots on both hosts, and the host follows the lease. Read `docs/reference/tick-charter/homelab-slots.md` before you start a `host: homelab` slot, for the launch line, the homelab gate read and the refusal rule. After a `keep` handover you fill no homelab slot (Cross-env control).
+**Starting exhosta slots** (example_conf#1568): the `afk` lease holder fills free slots on both hosts, and the host follows the lease. Read `docs/reference/tick-charter/homelab-slots.md` before you start a `host: exhosta` slot, for the launch line, the exhosta gate read and the refusal rule. After a `keep` handover you fill no exhosta slot (Cross-env control).
 
 
 **Launch:**

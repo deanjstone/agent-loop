@@ -2,3 +2,6 @@
 # Replace with your own.
 acme-org/tracker
 deanjstone/email
+# Planned home for the mail app (folder email/). Kept so the exclusion holds once it moves.
+# Excludes all of deanjstone/apps; narrow later if needed.
+deanjstone/apps

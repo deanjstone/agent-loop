@@ -94,8 +94,9 @@ export function createPlansRoutes(resolveDeps: () => PlansDeps | null): Hono {
     }
 
     try {
-      const { plan, created } = await deps.store.publish(parsed.value);
       const options = deps.origin === undefined ? undefined : { origin: deps.origin };
+      routeUrl('shell', '/plans/:slug', { slug: parsed.value.slug }, options);
+      const { plan, created } = await deps.store.publish(parsed.value);
       const url = routeUrl('shell', '/plans/:slug', { slug: plan.slug }, options);
       return c.json({ plan, created, url }, created ? 201 : 200);
     } catch (err) {

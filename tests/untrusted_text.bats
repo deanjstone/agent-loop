@@ -20,6 +20,18 @@ SH
   export BATCHES="$BATS_TEST_TMPDIR/batches.json"
   trusted="$(jq -r '.trusted_authors[0]' "$REPO_ROOT/hooks/trusted-issue-authors.json")"
   export trusted
+  export AGENT_LOOP_SETTINGS="$BATS_TEST_TMPDIR/settings.env"
+  cat >"$AGENT_LOOP_SETTINGS" <<EOF
+AGENT_LOOP_GH_OWNER=deanjstone
+AGENT_LOOP_GH_ORG=acme-org
+AGENT_LOOP_CONFIG_REPO_OLD=acme-org/example_conf
+AGENT_LOOP_CONFIG_REPO_NEW=acme-org/config
+ARGUS_CONFIG_DIRNAME=example_conf
+AGENT_LOOP_HUB_REPO=acme-org/example_hub
+AGENT_LOOP_PROMOTION_REPOS_PATH=apps/example_hub/promotion-repos.txt
+AGENT_LOOP_MEMORY_REPO=deanjstone/example_memory
+TICK_PREP_CAPTURE_DIR=$BATS_TEST_TMPDIR/inbox
+EOF
 }
 
 @test "read-issue prints trusted text only and counts what it left out" {

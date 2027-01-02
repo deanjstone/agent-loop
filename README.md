@@ -55,7 +55,9 @@ both exit 1 with a message instead of succeeding with 0 keys.
 ## Deploy
 
 A push to the `deploy` branch deploys only the apps whose files changed. The jobs run on self-hosted deploy
-runners that you register for your own repository. Nothing deploys from `main` or from a pull request.
+runners that you register for your own repository, configured via the `AGENT_LOOP_WSL2_RUNNER` and
+`AGENT_LOOP_HOMELAB_RUNNER` GitHub Actions repository variables (JSON label arrays, see `settings.example.env`).
+Nothing deploys from `main` or from a pull request.
 
 ## Licence
 

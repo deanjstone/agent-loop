@@ -15,6 +15,7 @@ import { createSupabaseGraphReader, createSupabaseLiveNoteStore } from '../core/
 import { createTransformersEmbedder } from '../models/TransformersEmbedder.js';
 import { browserAccessConfigFromEnv, createBrowserAccess } from './browserAccess.js';
 import { createIdentityRoutes, loadIdentity } from './identity.js';
+import { requireSetting } from '../lib/settings.js';
 import type {
   DAGPlan,
   FeedbackLoopTask,
@@ -40,11 +41,11 @@ app.use('*', browserAccess.cors);
 // Every route that reads or acts on data needs the owner's token from a browser.
 for (const path of ['/chat', '/task/*', '/vector/*', '/context/*']) app.use(path, browserAccess.requireOwner);
 const PORT = parseInt(process.env['ARGUS_PORT'] ?? '3747', 10);
-const VAULT_ROOT = resolve(process.env['ARGUS_VAULT_ROOT'] ?? '/mnt/c/Users/example/Obsidian/EXAMPLE_VAULT');
 
 function resolveVaultPath(fileName: string): string {
-  const resolved = resolve(VAULT_ROOT, fileName);
-  if (!resolved.startsWith(VAULT_ROOT + '/') && resolved !== VAULT_ROOT) {
+  const vaultRoot = resolve(requireSetting('ARGUS_VAULT_ROOT'));
+  const resolved = resolve(vaultRoot, fileName);
+  if (!resolved.startsWith(vaultRoot + '/') && resolved !== vaultRoot) {
     throw new Error('Path traversal denied');
   }
   return resolved;

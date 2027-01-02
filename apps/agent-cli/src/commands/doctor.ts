@@ -6,9 +6,9 @@ import { Command } from 'commander';
 import { ENGINE_URL, isEngineRunning } from '../lib/engine.js';
 import { checkBitwarden, queryBwStatus } from '../lib/bitwarden-check.js';
 import { fail, ok as okColor } from '../lib/ui.js';
+import { requireSetting } from '../lib/settings.js';
 
 const HOME = homedir();
-const EXAMPLE_VAULT_DIR = process.env['ARGUS_VAULT_ROOT'] ?? join(HOME, 'EXAMPLE_VAULT');
 const CLAUDE_MD = join(HOME, '.claude/CLAUDE.md');
 const SKILLS_DIR = join(HOME, '.claude/skills');
 
@@ -56,8 +56,16 @@ export function makeDoctorCommand(): Command {
             : 'not enabled — run: bash ~/repos/agent-loop/apps/agent-engine/systemd/install-agent-engine.sh'
         ) && allOk;
 
-      const example_vaultOk = existsSync(EXAMPLE_VAULT_DIR);
-      allOk = report('example_vault', example_vaultOk, example_vaultOk ? `${EXAMPLE_VAULT_DIR} reachable` : `not found: ${EXAMPLE_VAULT_DIR}`) && allOk;
+      let vaultOk = false;
+      let vaultDetail: string;
+      try {
+        const vaultDir = requireSetting('ARGUS_VAULT_ROOT');
+        vaultOk = existsSync(vaultDir);
+        vaultDetail = vaultOk ? `${vaultDir} reachable` : `not found: ${vaultDir}`;
+      } catch (err) {
+        vaultDetail = err instanceof Error ? err.message : String(err);
+      }
+      allOk = report('vault', vaultOk, vaultDetail) && allOk;
 
       const claudeMdOk = existsSync(CLAUDE_MD);
       allOk =

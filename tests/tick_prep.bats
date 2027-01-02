@@ -19,6 +19,18 @@ setup() {
   REPO_ROOT="$(repo_root)"
   SCRIPT="$REPO_ROOT/hooks/tick-prep.py"
   setup_fake_home
+  export AGENT_LOOP_SETTINGS="$HOME/settings.env"
+  cat > "$AGENT_LOOP_SETTINGS" <<EOF
+AGENT_LOOP_GH_OWNER=deanjstone
+AGENT_LOOP_GH_ORG=acme-org
+AGENT_LOOP_CONFIG_REPO_OLD=acme-org/example_conf
+AGENT_LOOP_CONFIG_REPO_NEW=acme-org/config
+ARGUS_CONFIG_DIRNAME=example_conf
+AGENT_LOOP_HUB_REPO=acme-org/example_hub
+AGENT_LOOP_PROMOTION_REPOS_PATH=apps/example_hub/promotion-repos.txt
+AGENT_LOOP_MEMORY_REPO=deanjstone/example_memory
+TICK_PREP_CAPTURE_DIR=$HOME/example_memory/00.INBOX
+EOF
   STUB="$(mktemp -d)"
   STATE="$STUB/state"
   mkdir -p "$STATE"
@@ -5171,4 +5183,12 @@ hygiene_open() { printf '%s\n' "$1" > "$STUB/hygiene-open.json"; }
   hygiene_batch "$(batch_issue "[$BATCH_POSTED,${ANSWER_1000/acme-org/stranger}]")"
   run_prep
   [ "$(field 'd.get("hygiene_answered", {}).get("batches", [])')" = "[]" ]
+}
+
+@test "settings: missing AGENT_LOOP_GH_OWNER fails naming the key and settings file" {
+  rm -f "$AGENT_LOOP_SETTINGS"
+  run --separate-stderr python3 "$SCRIPT" --help
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"AGENT_LOOP_PROMOTION_REPOS_PATH"* || "$stderr" == *"AGENT_LOOP_GH_OWNER"* ]]
+  [[ "$stderr" == *"$AGENT_LOOP_SETTINGS"* ]]
 }

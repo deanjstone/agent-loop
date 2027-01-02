@@ -8,6 +8,21 @@ import { createPlansRoutes, plansConfigFromEnv } from '../src/server/plans.js';
 
 const TOKEN = 'test-token-not-a-secret';
 
+const prevDomain = process.env['AGENT_LOOP_DOMAIN'];
+const prevTailnet = process.env['ARGUS_CONFIG_TAILNET_HOST_HOMELAB'];
+
+beforeAll(() => {
+  process.env['AGENT_LOOP_DOMAIN'] = 'example.com';
+  process.env['ARGUS_CONFIG_TAILNET_HOST_HOMELAB'] = 'invented-tailnet.ts.net';
+});
+
+afterAll(() => {
+  if (prevDomain === undefined) delete process.env['AGENT_LOOP_DOMAIN'];
+  else process.env['AGENT_LOOP_DOMAIN'] = prevDomain;
+  if (prevTailnet === undefined) delete process.env['ARGUS_CONFIG_TAILNET_HOST_HOMELAB'];
+  else process.env['ARGUS_CONFIG_TAILNET_HOST_HOMELAB'] = prevTailnet;
+});
+
 function publishedFrom(input: PlanInput, created: boolean): PublishResult {
   return {
     created,

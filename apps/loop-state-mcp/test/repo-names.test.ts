@@ -75,3 +75,44 @@ it('keeps any other repo and any other owner apart', async () => {
   }
   expect((await afk.ok('slot_list')).slots).toHaveLength(4)
 })
+
+describe('repo-names settings file reader', () => {
+  it('reads AGENT_LOOP_CONFIG_REPO_OLD and AGENT_LOOP_CONFIG_REPO_NEW from AGENT_LOOP_SETTINGS and fails when missing', async () => {
+    const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { repoKey, otherIssueName } = await import('../src/repo-names.js')
+
+    const dir = mkdtempSync(join(tmpdir(), 'repo-names-settings-'))
+    const settingsFile = join(dir, 'settings.env')
+    writeFileSync(
+      settingsFile,
+      'AGENT_LOOP_CONFIG_REPO_OLD=test-org/old-cfg\nAGENT_LOOP_CONFIG_REPO_NEW=test-org/new-cfg\n',
+    )
+
+    const prevOld = process.env['AGENT_LOOP_CONFIG_REPO_OLD']
+    const prevNew = process.env['AGENT_LOOP_CONFIG_REPO_NEW']
+    const prevSettings = process.env['AGENT_LOOP_SETTINGS']
+    delete process.env['AGENT_LOOP_CONFIG_REPO_OLD']
+    delete process.env['AGENT_LOOP_CONFIG_REPO_NEW']
+    process.env['AGENT_LOOP_SETTINGS'] = settingsFile
+    try {
+      expect(repoKey('test-org/old-cfg')).toBe('test-org/new-cfg')
+      expect(otherIssueName('test-org/new-cfg#9')).toBe('test-org/old-cfg#9')
+
+      const missingFile = join(dir, 'missing.env')
+      process.env['AGENT_LOOP_SETTINGS'] = missingFile
+      expect(() => repoKey('test-org/old-cfg')).toThrow(
+        new RegExp(`AGENT_LOOP_CONFIG_REPO_OLD.*${missingFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+      )
+    } finally {
+      if (prevOld === undefined) delete process.env['AGENT_LOOP_CONFIG_REPO_OLD']
+      else process.env['AGENT_LOOP_CONFIG_REPO_OLD'] = prevOld
+      if (prevNew === undefined) delete process.env['AGENT_LOOP_CONFIG_REPO_NEW']
+      else process.env['AGENT_LOOP_CONFIG_REPO_NEW'] = prevNew
+      if (prevSettings === undefined) delete process.env['AGENT_LOOP_SETTINGS']
+      else process.env['AGENT_LOOP_SETTINGS'] = prevSettings
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

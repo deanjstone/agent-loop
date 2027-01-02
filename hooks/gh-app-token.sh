@@ -40,6 +40,7 @@
 set -euo pipefail
 
 PRIVATE_DIR="${GH_APP_PRIVATE_DIR:-$HOME/.argus/private}"
+SETTINGS_FILE="${AGENT_LOOP_SETTINGS:-${HOME:-/nonexistent}/.config/agent-loop/settings.env}"
 API="${GH_APP_API_URL:-https://api.github.com}"
 CURL="${GH_APP_CURL:-curl}"
 REFRESH_BELOW="${GH_APP_REFRESH_SECONDS:-600}"
@@ -57,12 +58,38 @@ resolve() {
   printf '%s' "$value"
 }
 
+# require_setting KEY: read from env or AGENT_LOOP_SETTINGS; fail naming KEY and SETTINGS_FILE when missing.
+require_setting() {
+  local key="$1" value="${!1:-}"
+  if [ -z "${value//[[:space:]]/}" ] && [ -r "$SETTINGS_FILE" ]; then
+    value="$(sed -nE "s/^${key}=[\"']?([^\"']*)[\"']?[[:space:]]*$/\1/p;T;q" "$SETTINGS_FILE")"
+  fi
+  if [ -z "${value//[[:space:]]/}" ]; then
+    fail "$key is not set: add it as $key=<value> to $SETTINGS_FILE (see settings.example.env) or set it in the environment"
+  fi
+  printf '%s' "${value,,}"
+}
+
+GH_ORG=""
+GH_OWNER=""
+OWNERS_WITH_PAIRS=""
+
+load_owners() {
+  if [ -z "$OWNERS_WITH_PAIRS" ]; then
+    GH_ORG="$(require_setting AGENT_LOOP_GH_ORG)" || exit 1
+    GH_OWNER="$(require_setting AGENT_LOOP_GH_OWNER)" || exit 1
+    OWNERS_WITH_PAIRS="$GH_ORG $GH_OWNER"
+  fi
+}
+
 # pair_prefix OWNER: the BWS key prefix of the pair that belongs to OWNER, empty for an owner with none of its own.
 pair_prefix() {
-  case "$1" in
-    acme-org) printf '%s' ARGUS_CONFIG_GH_APP_ORG_LOOP ;;
-    deanjstone) printf '%s' ARGUS_CONFIG_GH_APP_PERS_LOOP ;;
-  esac
+  load_owners
+  if [ "$1" = "$GH_ORG" ]; then
+    printf '%s' ARGUS_CONFIG_GH_APP_ORG_LOOP
+  elif [ "$1" = "$GH_OWNER" ]; then
+    printf '%s' ARGUS_CONFIG_GH_APP_PERS_LOOP
+  fi
 }
 
 APP_ID=""
@@ -83,6 +110,7 @@ load_pair() {
 
 # load_config OWNER: the owner's own pair, else the old single pair. PAIR names the one chosen.
 load_config() {
+  load_owners
   local prefix
   prefix="$(pair_prefix "${1:-}")"
   if [ -n "$prefix" ] && load_pair "${prefix}_ID" "${prefix}_PRIVATE_KEY"; then
@@ -100,8 +128,6 @@ load_config() {
   PRIVATE_KEY=""
   return 1
 }
-
-OWNERS_WITH_PAIRS="acme-org deanjstone"
 
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
@@ -140,6 +166,7 @@ fi
 [ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
 
 if [ "$1" = "--configured" ]; then
+  load_owners
   if [ "$#" -eq 2 ]; then
     load_config "${2,,}"
     exit $?
@@ -153,6 +180,7 @@ fi
 
 if [ "$1" = "--report" ]; then
   [ "$#" -eq 1 ] || usage
+  load_owners
   missing=0
   for owner in $OWNERS_WITH_PAIRS; do
     load_config "$owner" || missing=1

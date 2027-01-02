@@ -40,7 +40,7 @@ jobs:
   deploy:
     needs: scope
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/deploy' && needs.scope.outputs.deploy == 'true'
-    runs-on: [self-hosted, homelab, deploy]
+    runs-on: ${{ fromJSON(vars.AGENT_LOOP_HOMELAB_RUNNER) }}
     timeout-minutes: 90
     steps:
       - name: Make host tools and user systemd available

@@ -452,6 +452,46 @@ import directives_effective  # noqa: E402  (beside this file: the same parser lo
 import overnight_seen  # noqa: E402  (beside this file: the record of overnight dates both hosts see, example_conf#1510)
 import gh_etag  # noqa: E402  (beside this file: `gh api` GET with conditional requests, example_conf#1726)
 
+def _settings_file_path():
+    configured = os.environ.get("AGENT_LOOP_SETTINGS", "").strip()
+    return configured or str(Path.home() / ".config" / "agent-loop" / "settings.env")
+
+
+def _read_settings_file(path):
+    values = {}
+    try:
+        content = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return values
+    for raw_line in content.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+            v = v[1:-1]
+        if k and v:
+            values[k] = v
+    return values
+
+
+def require_setting(key):
+    val = os.environ.get(key, "").strip()
+    if val:
+        return val
+    path = _settings_file_path()
+    val = _read_settings_file(path).get(key, "").strip()
+    if val:
+        return val
+    raise RuntimeError(
+        "Missing required setting {}: set {}=<value> in {} (see settings.example.env) or in the environment".format(
+            key, key, path
+        )
+    )
+
+
 STEP_TIMEOUT_SECONDS = 120
 WAVE_CAP = 10
 TOPUP_CAP = 5
@@ -467,7 +507,7 @@ REPORT_BUDGET = 6000
 LINE_CAP = 300
 BOARD_TIMEOUT_SECONDS = 15
 LOCAL_BOARD_URL = "http://127.0.0.1:3790"
-PROMOTION_REPOS_PATH = "apps/example_hub/promotion-repos.txt"
+PROMOTION_REPOS_PATH = require_setting("AGENT_LOOP_PROMOTION_REPOS_PATH")
 COMPARE_FILES_CAP = 300
 PROMOTED_KEEP = timedelta(hours=24)
 PROMOTED_SHOWN = 15
@@ -488,7 +528,7 @@ OVERNIGHT_GIVE_UP_FROM = 9
 OVERNIGHT_GIVE_UP_UNTIL = 12
 OVERNIGHT_LOG_TAIL = 20000
 OVERNIGHT_LIST_CAP = 10
-OVERNIGHT_CONSOLIDATION_REPO = "deanjstone/example_memory"
+OVERNIGHT_CONSOLIDATION_REPO = require_setting("AGENT_LOOP_MEMORY_REPO")
 OVERNIGHT_CONSOLIDATION_BRANCH = "memory-consolidation"
 BRIEFING_FLAGGED_SECTION = "flagged"
 HEARTBEAT_HEAD = "=== heartbeat ("
@@ -499,7 +539,7 @@ SETTINGS_OWNER_HOST = {"wsl2": "WSL2", "windows": "WSL2", "homelab": "homelab"}
 # The deploy copy's directory name under ~/repos on the other hosts, as their shell expands it
 # (example_conf#1403): the old name until the repo is renamed, then `config`. The same name
 # scripts/config-root.sh resolves; the remote hosts are not probed, so the override is the switch.
-CONFIG_REMOTE_DIRNAME = os.environ.get("ARGUS_CONFIG_DIRNAME") or "example_conf"
+CONFIG_REMOTE_DIRNAME = require_setting("ARGUS_CONFIG_DIRNAME")
 SETTINGS_REMOTE_SCRIPT = "~/repos/{}/scripts/sync-settings.sh".format(CONFIG_REMOTE_DIRNAME)
 THREAD_FAILED_REMOTE_SCRIPT = "~/repos/{}/hooks/t3-thread-failed.py".format(CONFIG_REMOTE_DIRNAME)
 THREAD_FAILED_TIMEOUT_SECONDS = 30
@@ -526,7 +566,7 @@ HYGIENE_FROM_HOUR = 10
 HYGIENE_QUIET_FROM = (0, 30)
 HYGIENE_QUIET_UNTIL = (5, 0)
 HYGIENE_REWAKE = timedelta(hours=6)
-HYGIENE_BATCH_REPO = "acme-org/example_conf"
+HYGIENE_BATCH_REPO = require_setting("AGENT_LOOP_CONFIG_REPO_OLD")
 HYGIENE_BATCH_TITLE = "backlog hygiene batch"
 HYGIENE_BATCH_LIMIT = 50
 ANSWER_LINE = re.compile(r"^\s*owner answered:", re.IGNORECASE)
@@ -540,11 +580,13 @@ SECURITY_PACKAGES_SHOWN = 5
 RUN_PASSED = ("success", "skipped", "neutral")
 CROSS_REPO_TARGET = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
 SYDNEY = ZoneInfo("Australia/Sydney")
-OWNER = "deanjstone"
-# Orgs whose repos are the owner's too (example_conf#1464): `gh repo list deanjstone` no longer lists a
-# repo moved to acme-org. Unset is acme-org, a value replaces it, an empty value means none.
-ORGS = os.environ.get("TICK_PREP_ORGS", "acme-org").split()
-RENAMED_REPOS = {"example_conf": "config"}  # old name -> new name, as in backlog-labels.py
+OWNER = require_setting("AGENT_LOOP_GH_OWNER")
+# Orgs whose repos are the owner's too (example_conf#1464): `gh repo list <owner>` no longer lists a
+# repo moved to the org. Unset uses AGENT_LOOP_GH_ORG, a value replaces it, an empty value means none.
+ORGS = (os.environ["TICK_PREP_ORGS"] if "TICK_PREP_ORGS" in os.environ else require_setting("AGENT_LOOP_GH_ORG")).split()
+RENAMED_REPOS = {
+    require_setting("AGENT_LOOP_CONFIG_REPO_OLD").partition("/")[2]: require_setting("AGENT_LOOP_CONFIG_REPO_NEW").partition("/")[2]
+}
 ISSUE_REF = re.compile(r"(?:(?P<owner>[A-Za-z0-9_.-]+)/)?(?P<name>[A-Za-z][A-Za-z0-9_.-]*)(?:#|/)(?P<number>\d+)")
 
 
@@ -626,7 +668,7 @@ def call_owner(args):
         if args[:1] == ["api"] and (arg == "user" or arg.startswith("user/") or arg.startswith("user?")):
             return None
         previous = arg
-    return os.environ.get("GH_LOOP_DEFAULT_OWNER") or "acme-org"
+    return os.environ.get("GH_LOOP_DEFAULT_OWNER") or require_setting("AGENT_LOOP_GH_ORG")
 
 
 def owner_of_repo(value):
@@ -1034,7 +1076,7 @@ def active_repos(gh, now):
         raise StepError("the repo list was not readable: {}".format(exc))
 
 
-PAUSE_ISSUE_REPO = os.environ.get("TICK_PREP_PAUSE_REPO") or "acme-org/example_conf"
+PAUSE_ISSUE_REPO = os.environ.get("TICK_PREP_PAUSE_REPO") or require_setting("AGENT_LOOP_CONFIG_REPO_OLD")
 PAUSE_ISSUE_LIMIT = 100
 
 
@@ -2544,7 +2586,7 @@ def promotion_repos(gh):
             raise StepError("the deploy repo list could not be read ({})".format(exc.strerror or exc))
     else:
         try:
-            body = json.loads(run(gh, ["api", "repos/acme-org/example_hub/contents/" + PROMOTION_REPOS_PATH + "?ref=deploy"]))
+            body = json.loads(run(gh, ["api", "repos/" + require_setting("AGENT_LOOP_HUB_REPO") + "/contents/" + PROMOTION_REPOS_PATH + "?ref=deploy"]))
             text = base64.b64decode(body["content"]).decode()
         except (StepError, ValueError, KeyError, TypeError, binascii.Error) as exc:
             raise StepError("the deploy repo list could not be read ({})".format(exc))
@@ -3031,7 +3073,7 @@ def overnight_stars(gh, since):
 
 def overnight_captures(since):
     """{files: [names]} of capture files in the inbox changed after `since`, or {error}."""
-    directory = Path(os.environ.get("TICK_PREP_CAPTURE_DIR") or Path.home() / "example_memory" / "00.INBOX")
+    directory = Path(require_setting("TICK_PREP_CAPTURE_DIR"))
     try:
         found = sorted(entry.name for entry in directory.iterdir()
                        if CAPTURE_NAME.search(entry.name) and entry.is_file()

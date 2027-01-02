@@ -27,4 +27,19 @@ describe('agent-engine deploy workflow', () => {
     expect(step).toMatch(/^\s+env:\n\s+ARGUS_PORT: "?\d+"?$/m);
     expect(step).toContain('127.0.0.1:${ARGUS_PORT}/health');
   });
+
+  it('reads deploy runner labels from repository variables instead of hard-coding them', async () => {
+    const cliWorkflow = await readFile(path.join(REPO_ROOT, '.github/workflows/agent-cli-deploy.yml'), 'utf8');
+    const engineWorkflow = await readFile(WORKFLOW_PATH, 'utf8');
+    const mcpWorkflow = await readFile(path.join(REPO_ROOT, '.github/workflows/loop-state-mcp-deploy.yml'), 'utf8');
+
+    expect(cliWorkflow).toContain('runs-on: ${{ fromJSON(vars.AGENT_LOOP_WSL2_RUNNER) }}');
+    expect(cliWorkflow).not.toMatch(/runs-on:\s*\[.*wsl2-deploy/);
+
+    expect(engineWorkflow).toContain('runs-on: ${{ fromJSON(vars.AGENT_LOOP_WSL2_RUNNER) }}');
+    expect(engineWorkflow).not.toMatch(/runs-on:\s*\[.*wsl2-deploy/);
+
+    expect(mcpWorkflow).toContain('runs-on: ${{ fromJSON(vars.AGENT_LOOP_HOMELAB_RUNNER) }}');
+    expect(mcpWorkflow).not.toMatch(/runs-on:\s*\[.*homelab/);
+  });
 });

@@ -10,6 +10,21 @@ setup_fake_home() {
   export HOME="$FAKE_HOME"
   # The one private value the hooks read (example_conf#1430): a fake, never the real tailnet name.
   export ARGUS_CONFIG_TAILNET_HOST_HOMELAB="homelab.example.invalid"
+  mkdir -p "$HOME/.config/agent-loop"
+  cat > "$HOME/.config/agent-loop/settings.env" <<EOF
+AGENT_LOOP_DOMAIN=example.invalid
+ARGUS_CONFIG_TAILNET_HOST_HOMELAB=homelab.example.invalid
+ARGUS_VAULT_ROOT=$HOME/vault
+AGENT_LOOP_GH_OWNER=deanjstone
+AGENT_LOOP_GH_ORG=acme-org
+AGENT_LOOP_CONFIG_REPO_OLD=acme-org/example_conf
+AGENT_LOOP_CONFIG_REPO_NEW=acme-org/config
+ARGUS_CONFIG_DIRNAME=example_conf
+AGENT_LOOP_HUB_REPO=acme-org/example_hub
+AGENT_LOOP_PROMOTION_REPOS_PATH=apps/example_hub/promotion-repos.txt
+AGENT_LOOP_MEMORY_REPO=deanjstone/example_memory
+TICK_PREP_CAPTURE_DIR=$HOME/example_memory/00.INBOX
+EOF
   # board-items.sh retries a failed read after a backoff; tests must not wait it out.
   export BOARD_RETRY_DELAY=0
 }

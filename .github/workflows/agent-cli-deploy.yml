@@ -56,7 +56,7 @@ jobs:
     # filter by branch, so this line is the filter.
     needs: scope
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/deploy' && needs.scope.outputs.deploy == 'true'
-    runs-on: [self-hosted, wsl2-deploy]
+    runs-on: ${{ fromJSON(vars.AGENT_LOOP_WSL2_RUNNER) }}
     timeout-minutes: 30
     steps:
       # The runner is a `systemd --user` unit with an explicit PATH (fnm's alias bin, then

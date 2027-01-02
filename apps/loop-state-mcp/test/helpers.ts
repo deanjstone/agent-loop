@@ -10,6 +10,9 @@ import { createApp } from '../src/app.js'
 import { parseTokens, type Role } from '../src/roles.js'
 import { openStore, type StoreOptions, type TickingRole } from '../src/store.js'
 
+process.env['AGENT_LOOP_CONFIG_REPO_OLD'] ??= 'acme-org/example_conf'
+process.env['AGENT_LOOP_CONFIG_REPO_NEW'] ??= 'acme-org/config'
+
 export const MINUTE = 60_000
 
 // A migration test builds an old-schema db on disk and reopens it, so it is I/O bound: well

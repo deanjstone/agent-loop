@@ -20,6 +20,9 @@ setup() {
   openssl genrsa -out "$KEY" 2048 2>/dev/null
   openssl rsa -in "$KEY" -pubout -out "$BATS_TEST_TMPDIR/app.pub" 2>/dev/null
   export GH_APP_PRIVATE_DIR="$HOME/.argus/private"
+  export AGENT_LOOP_SETTINGS="$HOME/settings.env"
+  printf 'AGENT_LOOP_GH_ORG=acme-org\nAGENT_LOOP_GH_OWNER=deanjstone\n' >"$AGENT_LOOP_SETTINGS"
+  unset AGENT_LOOP_GH_ORG AGENT_LOOP_GH_OWNER
   export ARGUS_CONFIG_GH_APP_ID=12345
   export ARGUS_CONFIG_GH_APP_PRIVATE_KEY
   ARGUS_CONFIG_GH_APP_PRIVATE_KEY="$(cat "$KEY")"
@@ -574,4 +577,12 @@ jwt_part() { local s="$(cut -d. -f"$2" <<<"$1" | tr '_-' '/+')"; while [ $(( ${#
   [ "$status" -eq 0 ]
   [[ "$output$stderr" != *"PRIVATE KEY"* ]]
   [ -z "$(ls -A "$HOME/.argus/private" 2>/dev/null)" ]
+}
+
+@test "settings: missing AGENT_LOOP_GH_ORG fails naming the key and settings file" {
+  rm -f "$AGENT_LOOP_SETTINGS"
+  run --separate-stderr bash "$MINT" --report
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"AGENT_LOOP_GH_ORG"* ]]
+  [[ "$stderr" == *"$AGENT_LOOP_SETTINGS"* ]]
 }

@@ -50,6 +50,7 @@ async function startWithOutsideEnv(envFilePath: string): Promise<ChildProcess> {
   })
   children.push(child)
 
+  let stdout = ''
   let stderr = ''
   child.stderr?.on('data', (chunk: Buffer) => {
     stderr += chunk.toString()
@@ -58,7 +59,8 @@ async function startWithOutsideEnv(envFilePath: string): Promise<ChildProcess> {
   await new Promise<void>((resolve, reject) => {
     child.once('exit', (code) => reject(new Error(`loop-state-mcp exited early with code ${code}: ${stderr}`)))
     child.stdout?.on('data', (chunk: Buffer) => {
-      if (chunk.toString().includes('listening')) resolve()
+      stdout += chunk.toString()
+      if (stdout.includes('listening')) resolve()
     })
   })
   return child
@@ -101,11 +103,13 @@ describe('loop-state-mcp outside settings and scratch database copy', () => {
     const sourceDbPath = join(outsideDir, 'source-loop.db')
     const seeded = openStore({ path: sourceDbPath })
     seeded.slotStart('afk', 'example-owner/example-repo#42', 'thread-invented-1', 'wsl2')
-    seeded.statusTick('afk', {
+    seeded.leaseMove('direction', { role: 'afk', to_thread_id: 'tick-invented-1' })
+    const tick = seeded.statusTick('afk', {
       thread_id: 'tick-invented-1',
       directives_version: 'invented-v1',
       needs_owner: [],
     })
+    expect(tick.recorded).toBe(true)
     seeded.close()
 
     const scratchDbPath = join(outsideDir, 'scratch-copy-loop.db')
@@ -122,7 +126,6 @@ describe('loop-state-mcp outside settings and scratch database copy', () => {
         'LOOP_STATE_HOST=127.0.0.1',
         `LOOP_STATE_PORT=${port}`,
         `LOOP_STATE_DB=${scratchDbPath}`,
-        'LOOP_STATE_CADENCE_MINUTES=45',
       ].join('\n') + '\n',
     )
 
@@ -157,12 +160,35 @@ describe('loop-state-mcp outside settings and scratch database copy', () => {
       ]),
     )
 
-    // Authenticated status_read reflects the current schema from the scratch copy.
-    const statusRes = await callMcpTool(port, INVENTED_TOKENS.afk, 'status_read', {})
+    // Authenticated status_read with the invented direction token reflects the seeded tick.
+    const statusRes = await callMcpTool(port, INVENTED_TOKENS.direction, 'status_read', {})
     expect(statusRes.status).toBe(200)
     const statusText = ((statusRes.body['result'] as { content: Array<{ text: string }> }).content[0]?.text) ?? ''
-    const statusPayload = JSON.parse(statusText) as { pressure: { level: string } }
-    expect(typeof statusPayload.pressure.level).toBe('string')
+    const statusPayload = JSON.parse(statusText) as {
+      thread_id: string
+      directives_version: string
+    }
+    expect(statusPayload).toMatchObject({
+      thread_id: 'tick-invented-1',
+      directives_version: 'invented-v1',
+    })
+
+    // Promotion route honours the invented LOOP_STATE_PROMOTION_TOKEN from the outside env file.
+    const promoRes = await fetch(`http://127.0.0.1:${port}/events/promoted`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${INVENTED_TOKENS.promotion}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        repo: 'example-owner/example-repo',
+        from_sha: 'a'.repeat(40),
+        to_sha: 'b'.repeat(40),
+        at: '2027-01-01T00:05:00.000Z',
+        source: 'approve',
+      }),
+    })
+    expect(promoRes.status).toBe(200)
 
     // Worker token from the outside env file can report against the seeded slot on the scratch copy.
     const reportRes = await callMcpTool(port, INVENTED_TOKENS.worker, 'slot_report', {
@@ -185,5 +211,24 @@ describe('loop-state-mcp outside settings and scratch database copy', () => {
     ])
     expect(result).toEqual({ code: 0, signal: null })
     expect(existsSync(`${scratchDbPath}-wal`)).toBe(false)
+
+    // Reopen the scratch copy and confirm the slot_report write persisted.
+    const reopened = openStore({ path: scratchDbPath })
+    try {
+      const persisted = reopened.slotList('afk')
+      expect(persisted).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            issue: 'example-owner/example-repo#42',
+            report: expect.objectContaining({
+              outcome: 'complete',
+              note: 'scratch copy write verified',
+            }),
+          }),
+        ]),
+      )
+    } finally {
+      reopened.close()
+    }
   })
 })

@@ -98,6 +98,7 @@ describe('agent-engine outside settings', () => {
     });
     children.push(child);
 
+    let stdout = '';
     let stderr = '';
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr += chunk.toString();
@@ -106,7 +107,8 @@ describe('agent-engine outside settings', () => {
     await new Promise<void>((resolve, reject) => {
       child.once('exit', (code) => reject(new Error(`agent-engine exited early with code ${code}: ${stderr}`)));
       child.stdout?.on('data', (chunk: Buffer) => {
-        if (chunk.toString().includes(`listening on port ${port}`)) resolve();
+        stdout += chunk.toString();
+        if (stdout.includes(`listening on port ${port}`)) resolve();
       });
     });
 
@@ -129,6 +131,17 @@ describe('agent-engine outside settings', () => {
       headers: { Host: 'unlisted-host.example' },
     });
     expect(rejectedHost.status).toBe(403);
+
+    // Allowed browser origin from ARGUS_CORS_ORIGINS is accepted; unlisted origin is rejected.
+    const allowedOrigin = await httpRequest(port, 'GET', '/health', {
+      headers: { Origin: 'https://invented-ui.example' },
+    });
+    expect(allowedOrigin.status).toBe(200);
+
+    const rejectedOrigin = await httpRequest(port, 'GET', '/health', {
+      headers: { Origin: 'https://unlisted-ui.example' },
+    });
+    expect(rejectedOrigin.status).toBe(403);
 
     // Context route reads from the invented ARGUS_VAULT_ROOT.
     const contextRead = await httpRequest(port, 'POST', '/context/read', {

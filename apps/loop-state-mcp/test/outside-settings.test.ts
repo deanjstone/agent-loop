@@ -99,6 +99,12 @@ describe('loop-state-mcp outside settings and scratch database copy', () => {
     const outsideDir = mkdtempSync(join(tmpdir(), 'loop-state-outside-'))
     tempDirs.push(outsideDir)
 
+    const prevOld = process.env['AGENT_LOOP_CONFIG_REPO_OLD']
+    const prevNew = process.env['AGENT_LOOP_CONFIG_REPO_NEW']
+    process.env['AGENT_LOOP_CONFIG_REPO_OLD'] = 'example-org/example_conf'
+    process.env['AGENT_LOOP_CONFIG_REPO_NEW'] = 'example-org/config'
+    try {
+
     // 1. Create a database with the current schema and seed invented state, then copy it to a scratch file.
     const sourceDbPath = join(outsideDir, 'source-loop.db')
     const seeded = openStore({ path: sourceDbPath })
@@ -126,6 +132,8 @@ describe('loop-state-mcp outside settings and scratch database copy', () => {
         'LOOP_STATE_HOST=127.0.0.1',
         `LOOP_STATE_PORT=${port}`,
         `LOOP_STATE_DB=${scratchDbPath}`,
+        'AGENT_LOOP_CONFIG_REPO_OLD=example-org/example_conf',
+        'AGENT_LOOP_CONFIG_REPO_NEW=example-org/config',
       ].join('\n') + '\n',
     )
 
@@ -229,6 +237,12 @@ describe('loop-state-mcp outside settings and scratch database copy', () => {
       )
     } finally {
       reopened.close()
+    }
+    } finally {
+      if (prevOld === undefined) delete process.env['AGENT_LOOP_CONFIG_REPO_OLD']
+      else process.env['AGENT_LOOP_CONFIG_REPO_OLD'] = prevOld
+      if (prevNew === undefined) delete process.env['AGENT_LOOP_CONFIG_REPO_NEW']
+      else process.env['AGENT_LOOP_CONFIG_REPO_NEW'] = prevNew
     }
   })
 })

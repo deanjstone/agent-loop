@@ -3073,7 +3073,10 @@ def overnight_stars(gh, since):
 
 def overnight_captures(since):
     """{files: [names]} of capture files in the inbox changed after `since`, or {error}."""
-    directory = Path(require_setting("TICK_PREP_CAPTURE_DIR"))
+    try:
+        directory = Path(require_setting("TICK_PREP_CAPTURE_DIR"))
+    except RuntimeError as exc:
+        return {"error": str(exc)}
     try:
         found = sorted(entry.name for entry in directory.iterdir()
                        if CAPTURE_NAME.search(entry.name) and entry.is_file()

@@ -49,6 +49,15 @@ jobs:
           fetch-depth: 0
       - id: scope
         run: node scripts/deploy/deploy-scope.mjs --importer apps/agent-engine --prefix apps/agent-engine/ --prefix .github/workflows/agent-engine-deploy.yml --before "$(jq -r '.before // empty' "$GITHUB_EVENT_PATH")" --after "$GITHUB_SHA"
+      - name: Verify runner label variable is set
+        if: steps.scope.outputs.deploy == 'true'
+        env:
+          RUNNER_VAR: ${{ vars.AGENT_LOOP_WSL2_RUNNER }}
+        run: |
+          if [ -z "$RUNNER_VAR" ]; then
+            echo "::error::Missing repository variable AGENT_LOOP_WSL2_RUNNER (see settings.example.env)"
+            exit 1
+          fi
 
   deploy:
     name: Deploy agent-engine on WSL2

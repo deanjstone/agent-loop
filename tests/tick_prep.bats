@@ -5185,10 +5185,10 @@ hygiene_open() { printf '%s\n' "$1" > "$STUB/hygiene-open.json"; }
   [ "$(field 'd.get("hygiene_answered", {}).get("batches", [])')" = "[]" ]
 }
 
-@test "settings: missing AGENT_LOOP_GH_OWNER fails naming the key and settings file" {
+@test "settings: missing AGENT_LOOP_PROMOTION_REPOS_PATH fails naming the key and settings file" {
   rm -f "$AGENT_LOOP_SETTINGS"
   run --separate-stderr python3 "$SCRIPT" --help
   [ "$status" -ne 0 ]
-  [[ "$stderr" == *"AGENT_LOOP_PROMOTION_REPOS_PATH"* || "$stderr" == *"AGENT_LOOP_GH_OWNER"* ]]
+  [[ "$stderr" == *"AGENT_LOOP_PROMOTION_REPOS_PATH"* ]]
   [[ "$stderr" == *"$AGENT_LOOP_SETTINGS"* ]]
 }

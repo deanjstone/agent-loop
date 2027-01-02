@@ -62,9 +62,12 @@ resolve() {
 require_setting() {
   local key="$1" value="${!1:-}"
   if [ -z "${value//[[:space:]]/}" ] && [ -r "$SETTINGS_FILE" ]; then
-    value="$(sed -nE "s/^${key}=[\"']?([^\"']*)[\"']?[[:space:]]*$/\1/p;T;q" "$SETTINGS_FILE")"
+    value="$(sed -nE "s/^${key}=[\"']?([^\"'\r]*)[\"']?[[:space:]\r]*$/\1/p;T;q" "$SETTINGS_FILE")"
   fi
-  if [ -z "${value//[[:space:]]/}" ]; then
+  value="${value//$'\r'/}"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  if [ -z "$value" ]; then
     fail "$key is not set: add it as $key=<value> to $SETTINGS_FILE (see settings.example.env) or set it in the environment"
   fi
   printf '%s' "${value,,}"
